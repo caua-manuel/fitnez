@@ -1,7 +1,17 @@
 import { expect, test } from '@playwright/test';
+import { backupFile, importBackup } from './support/adr011';
 
 const worker = 'https://fitnez-push.exemplo.workers.dev';
-test.skip(process.env.VITE_PUSH_URL !== worker, 'Requer build com o Worker simulado.');
+const mockConfigured = process.env.VITE_PUSH_URL === worker;
+
+test('sem URL, os lembretes ficam ocultos e a CSP não ganha outra origem', async ({ page }) => {
+ test.skip(!!process.env.VITE_PUSH_URL, 'Requer build sem configuração de push.');
+ await page.goto('#perfil');
+ await expect(page.getByRole('switch', { name: 'Notificações' })).toBeVisible();
+ await expect(page.getByRole('group', { name: 'Lembretes diários' })).toHaveCount(0);
+ const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+ expect(csp?.split(';').map(part => part.trim()).find(part => part.startsWith('connect-src'))).toBe("connect-src 'self'");
+});
 const mockBrowser = () => {
  let subscription: { unsubscribe: () => Promise<boolean>; toJSON: () => object } | null = null;
  let permissions = 0;
@@ -24,6 +34,7 @@ const mockBrowser = () => {
 
 for (const colorScheme of ['light', 'dark'] as const) {
  test.describe(colorScheme, () => {
+  test.skip(!mockConfigured, 'Requer build com o Worker simulado.');
   test.use({ viewport: { width: 390, height: 844 }, colorScheme, timezoneId: 'America/Sao_Paulo', serviceWorkers: 'block' });
   test('liga, muda horário, envia teste e desliga; falha mantém desligado', async ({ page }) => {
    await page.addInitScript(mockBrowser);
@@ -86,3 +97,62 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
  });
 }
+
+test('service worker lê o resumo local atualizado e mostra o lembrete', async ({ page, context }) => {
+ test.skip(!mockConfigured, 'Requer build com o Worker simulado.');
+ await page.addInitScript(mockBrowser);
+ await context.grantPermissions(['notifications']);
+ await page.route(worker + '/**', route => route.fulfill({ status: 204, headers: {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+  'Access-Control-Allow-Methods': 'PUT, DELETE, POST, OPTIONS',
+ } }));
+ await page.goto('#perfil');
+ const dieta = page.getByRole('switch', { name: 'Anotar a comida' });
+ await dieta.click();
+ await expect(dieta).toHaveAttribute('aria-checked', 'true');
+
+ const readSummary = () => page.evaluate(async () => {
+  const path = location.pathname;
+  const response = await caches.match(path + '__push-summary', { cacheName: 'fitnez:push-summary:' + path });
+  return response?.json();
+ });
+ await expect.poll(async () => (await readSummary())?.diet.pending).toBe(5);
+ const day = (await readSummary()).diet.day;
+ const backup = backupFile({ [day]: { diet: { eaten: { cafe: true, almoco: true } } } });
+ const workout = backup.state.catalog.plan.sess.UA;
+ workout.name = 'Treino atualizado';
+ await importBackup(page, backup);
+ await expect.poll(async () => (await readSummary())?.diet.pending).toBe(3);
+ expect((await readSummary()).workouts).toContain('Treino atualizado');
+ await expect(dieta).toHaveAttribute('aria-checked', 'true');
+
+ await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+ const serviceWorker = context.serviceWorkers().find(item => item.url().endsWith('/sw.js'));
+ expect(serviceWorker).toBeTruthy();
+ const notification = await serviceWorker!.evaluate(async () => {
+  // Injeta o evento e captura a entrega ao navegador, sem depender das notificações do Windows.
+  const scope = globalThis as unknown as EventTarget & { registration: ServiceWorkerRegistration };
+  const original = scope.registration.showNotification;
+  let shown: NotificationOptions | undefined;
+  scope.registration.showNotification = async (_, options) => { shown = options; };
+  try {
+   const push = new Event('push');
+   let done: Promise<void> | undefined;
+   Object.assign(push, { data: { text: () => 'dieta' }, waitUntil: (task: Promise<void>) => { done = task; } });
+   scope.dispatchEvent(push);
+   await done;
+   return shown;
+  } finally {
+   scope.registration.showNotification = original;
+  }
+ });
+ expect(notification).toMatchObject({
+  body: 'Faltam 3 refeições para anotar hoje.',
+  tag: 'lembrete-dieta',
+  data: { url: new URL(page.url()).pathname + '#dieta' },
+ });
+ await dieta.click();
+ await expect(dieta).toHaveAttribute('aria-checked', 'false');
+ await expect.poll(readSummary).toBeUndefined();
+});

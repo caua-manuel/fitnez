@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { StateV3 } from '../application/repository';
+import { appMode } from '../app/mode';
 import { isStartConfirmed } from '../domain/planStart';
 
 export function usePwa(state: StateV3 | null) {
@@ -39,6 +40,18 @@ export function usePwa(state: StateV3 | null) {
   }).catch(()=>active&&setError('Não foi possível preparar o uso offline. Reabra com conexão e tente novamente.'));
   return ()=>{active=false;window.removeEventListener('online',connectivity);window.removeEventListener('offline',connectivity);navigator.serviceWorker.removeEventListener('message',message);navigator.serviceWorker.removeEventListener('controllerchange',change);};
  },[]);
+ useEffect(() => {
+  if (!import.meta.env.VITE_PUSH_URL || !import.meta.env.VITE_PUSH_PUBLIC_KEY || !state || appMode() === 'demo' || !window.caches) return;
+  const times = state.settings.notifications?.push?.times;
+  const name = `fitnez:push-summary:${import.meta.env.BASE_URL}`;
+  if (!times?.treino && !times?.dieta) {
+   void caches.delete(name).catch(() => {});
+   return;
+  }
+  const controller = new AbortController();
+  void import('./push-summary').then(module => module.trackPushSummary(name, state, controller.signal)).catch(() => {});
+  return () => controller.abort();
+ }, [state]);
  const exerciseIds = state && isStartConfirmed(state.settings)
   ? JSON.stringify([...new Set(Object.values(state.catalog.plan.sess).flatMap(session => session.ex))])
   : null;

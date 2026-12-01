@@ -6,7 +6,7 @@ import type { DayIso } from '../../domain/calendar';
 import type { DietDay, DietOption, MealKey } from '../../domain/diet';
 
 /** Cola entre a interface e as regras de domínio: só leitura e formatação, sem regra nova. */
-export const MEALS: readonly MealKey[] = ['cafe', 'almoco', 'lanche', 'pos', 'jantar'];
+export { MEALS, isGeneratedDiet, visibleMeals } from '../../domain/diet';
 export const MEAL_NAME: Record<MealKey, string> = { cafe: 'Café da manhã', almoco: 'Almoço', lanche: 'Pré-treino ou lanche', pos: 'Pós-treino', jantar: 'Jantar' };
 export const MEAL_LOWER: Record<MealKey, string> = { cafe: 'café da manhã', almoco: 'almoço', lanche: 'pré-treino ou lanche', pos: 'pós-treino', jantar: 'jantar' };
 export const DAY_TYPE_LABEL: Record<AnyDayType, string> = { perna: 'Dia de perna', academia: 'Dia de academia', jiujitsu: 'Dia de jiu-jitsu', volei: 'Dia de vôlei', esporte: 'Dia de esporte', descanso: 'Dia de descanso' };
@@ -88,10 +88,6 @@ export function weeklyAverages(measurements: Record<string, Payload>): { weights
  };
 }
 
-/** Cardápio gerado pelo assistente (ADR 013): as opções trazem `foods`. O plano padrão não traz. */
-export const isGeneratedDiet = (catalog: Record<MealKey, DietOption[]>): boolean => MEALS.some(m => catalog[m].some(o => Array.isArray((o as { foods?: unknown }).foods)));
-/** Refeições mostradas: no cardápio gerado, as sem opção (fora do molde) ficam escondidas. */
-export const visibleMeals = (catalog: Record<MealKey, DietOption[]>): readonly MealKey[] => (isGeneratedDiet(catalog) ? MEALS.filter(m => catalog[m].length) : MEALS);
 const ALLERGY_KEYS = ['ovo', 'peixe', 'amendoim', 'soja'];
 export const hasAllergy = (state: StateV3): boolean => (state.settings.onboarding?.answers.food?.restrictions ?? []).some(r => ALLERGY_KEYS.includes(r));
 export const LABEL_NOTE = 'Confira os rótulos. O app só tira da sugestão os alimentos com alergia marcada e não garante que um produto seja livre de alérgenos. Em caso de alergia, siga a orientação do seu médico.';

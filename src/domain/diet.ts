@@ -16,13 +16,23 @@ export interface DietDay {
 }
 export interface Totals { kcal: number; p: number; c: number; g: number }
 
+/** Cardápio gerado pelo assistente (ADR 013): as opções trazem foods. */
+export function isGeneratedDiet(catalog: Partial<Record<MealKey, DietOption[]>>): boolean {
+ return MEALS.some(meal => catalog[meal]?.some(option => Array.isArray((option as DietOption & { foods?: unknown }).foods)));
+}
+
+/** No cardápio gerado, as refeições sem opção ficam escondidas. */
+export function visibleMeals(catalog: Partial<Record<MealKey, DietOption[]>>): readonly MealKey[] {
+ return isGeneratedDiet(catalog) ? MEALS.filter(meal => catalog[meal]?.length) : MEALS;
+}
+
 export function editDietOption(option: DietOption, fields: DietOptionFields): DietOption {
  const sameItems = option.items.length === fields.items.length && option.items.every((item, i) => item === fields.items[i]);
  if (sameItems && option.name === fields.name && option.kcal === fields.kcal && option.p === fields.p && option.c === fields.c && option.g === fields.g) return option;
  return { ...option, ...fields, edited: true };
 }
 
-const MEALS: MealKey[] = ['cafe', 'almoco', 'lanche', 'pos', 'jantar'];
+export const MEALS: readonly MealKey[] = ['cafe', 'almoco', 'lanche', 'pos', 'jantar'];
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
 const TARGETS: Record<AnyDayType, { kcal: number; carbs: number; focus: string; adjustments: string[] }> = {

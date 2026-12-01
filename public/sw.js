@@ -54,6 +54,47 @@ self.addEventListener('message', event => {
   event.waitUntil(exerciseJob);
  }
 });
+function notificationForPush(type, summary, day) {
+ if (type === 'teste') return { body: 'Lembretes ativados', route: '#perfil', tag: 'lembrete-teste' };
+ if (type === 'treino') {
+  let body = 'Hora do treino de hoje.';
+  const workouts = summary?.workouts;
+  if (Array.isArray(workouts) && workouts.length === 7 && workouts.every(name => name === null || typeof name === 'string')) {
+   const weekday = (new Date(day + 'T12:00:00Z').getUTCDay() + 6) % 7;
+   const override = summary.todayWorkout;
+   const name = override?.day === day && typeof override.name === 'string' ? override.name : workouts[weekday];
+   body = name ? `Hoje é ${name}. Toque para começar.` : 'Hoje é dia de descanso. Que tal alongar 10 minutos?';
+  }
+  return { body, route: '#treino/_/hoje', tag: 'lembrete-treino' };
+ }
+ if (type === 'dieta') {
+  let body = 'Hora de anotar a comida.';
+  const diet = summary?.diet;
+  if (diet?.day === day && Number.isInteger(diet.pending) && diet.pending >= 0 && diet.pending <= 5) {
+   body = diet.pending ? `Faltam ${diet.pending} refeições para anotar hoje.` : 'Dieta do dia anotada. Bom trabalho!';
+  }
+  return { body, route: '#dieta', tag: 'lembrete-dieta' };
+ }
+ return { body: 'Abra o Fitnez para ver seus lembretes.', route: '#inicio', tag: 'lembrete-fitnez' };
+}
+
+self.addEventListener('push', event => {
+ event.waitUntil((async () => {
+  let type, summary;
+  try {
+   type = event.data?.text();
+   if (type === 'treino' || type === 'dieta') {
+    const cached = await caches.match(BASE + '__push-summary', { cacheName: 'fitnez:push-summary:' + BASE });
+    summary = await cached?.json();
+   }
+  } catch { /* Sempre mostra um aviso, mesmo sem cache ou com um payload inválido. */ }
+  const now = new Date();
+  const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(part => String(part).padStart(2, '0')).join('-');
+  const { body, route, tag } = notificationForPush(type, summary, day);
+  await self.registration.showNotification('Fitnez', { body, tag, data: { url: BASE + route } });
+ })());
+});
+
 self.addEventListener('notificationclick', event => {
  event.notification.close();
  const target = new URL(event.notification.data?.url || `${BASE}#treino`, self.location.origin);

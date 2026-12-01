@@ -4,6 +4,9 @@ import { createLimits } from './limits.ts';
 import { runSchedule, type Record } from './schedule.ts';
 import { sendPush, type VapidKeys } from './web-push.ts';
 
+// Até dois pushes por inscrição, abaixo das 50 subrequisições por execução no plano grátis.
+const PAGE_SIZE = 24;
+
 interface Env {
   REMINDERS: DurableObjectNamespace<Reminders>;
   VAPID: string;
@@ -59,17 +62,21 @@ export class Reminders extends DurableObject<Env> {
     return sendPush(subscription, type, JSON.parse(this.env.VAPID) as VapidKeys);
   }
 
-  async tick(scheduled: number): Promise<void> {
+  async tick(scheduled: number, after: string): Promise<string | null> {
     const now = Date.now();
-    this.sql.exec('DELETE FROM limits WHERE expires <= ?', now);
+    if (!after) this.sql.exec('DELETE FROM limits WHERE expires <= ?', now);
+    const rows = this.sql.exec<{ hash: string; data: string }>(
+      'SELECT hash, data FROM enrollments WHERE hash > ? ORDER BY hash LIMIT ?', after, PAGE_SIZE,
+    ).toArray();
     await runSchedule({
-      list: () => this.sql.exec<{ data: string }>('SELECT data FROM enrollments').toArray().map(row => JSON.parse(row.data) as Record),
+      list: () => rows.map(row => JSON.parse(row.data) as Record),
       reserve: (previous, next) => this.sql.exec(
         'UPDATE enrollments SET data = ? WHERE hash = ? AND data = ?',
         JSON.stringify(next), previous.hash, JSON.stringify(previous),
       ).rowsWritten === 1,
       remove: record => this.remove(record),
     }, scheduled, now, (subscription, type) => this.send(subscription, type));
+    return rows.length === PAGE_SIZE ? rows[PAGE_SIZE - 1].hash : null;
   }
 }
 
@@ -78,6 +85,8 @@ export default {
     return handleRequest(request, env.REMINDERS.getByName('fitnez'));
   },
   async scheduled(event, env) {
-    await env.REMINDERS.getByName('fitnez').tick(event.scheduledTime);
+    const coordinator = env.REMINDERS.getByName('fitnez');
+    let after: string | null = '';
+    while (after !== null) after = await coordinator.tick(event.scheduledTime, after);
   },
 } satisfies ExportedHandler<Env>;

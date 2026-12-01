@@ -7,7 +7,6 @@ import { Icon } from '../ui/icons';
 import { TabBar } from '../ui/TabBar';
 import { PageTransition } from '../ui/motion';
 import { Inicio } from '../features/inicio/Inicio';
-import { Perfil } from '../features/perfil/Perfil';
 import { Treino } from '../features/treino/Treino';
 import { Dieta } from '../features/dieta/Dieta';
 import { MEAL_NAME } from '../features/dieta/dietData';
@@ -25,6 +24,7 @@ import { storageKey } from './mode';
 const Assistente = lazy(() => import('../features/assistente/Assistente').then(m => ({ default: m.Assistente })));
 // Compartilhar plano (ADR 011, 1.3): chunk à parte, só ao abrir a tela.
 const Compartilhar = lazy(() => import('../features/compartilhar/Compartilhar').then(m => ({ default: m.Compartilhar })));
+const Perfil = lazy(() => import('../features/perfil/Perfil').then(m => ({ default: m.Perfil })));
 
 /** Tempo em que o aviso de sucesso fica na tela; ele também some ao trocar de tela ou ao ser dispensado. */
 const NOTICE_MS = 8000;
@@ -111,7 +111,7 @@ export function App() {
     {data.initialization?.status === 'migration-conflict' && route.tab !== 'perfil' ? <aside className="warning"><strong>Encontramos duas fontes diferentes</strong><p>Escolha no Perfil qual histórico será usado. As fontes originais continuam preservadas.</p><a href={hrefFor({ tab: 'perfil' })}>Escolher origem dos dados</a></aside> : null}
     <PageTransition routeKey={routeKey}>
      {sharing ? <Suspense fallback={<p className="loading" role="status">Abrindo…</p>}><Compartilhar /></Suspense>
-      : route.tab === 'perfil' ? <Perfil offlineStatus={offlineText} />
+      : route.tab === 'perfil' ? <Suspense fallback={<p className="loading" role="status">Abrindo…</p>}><Perfil offlineStatus={offlineText} /></Suspense>
       : route.tab === 'dieta' ? <Dieta route={route} />
       : route.tab === 'evolucao' ? <Suspense fallback={<p className="loading" role="status">Abrindo…</p>}><Evolucao /></Suspense>
       : route.tab === 'treino' ? <Treino route={route} />
