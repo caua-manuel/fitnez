@@ -98,7 +98,7 @@ export const CIB_2DIAS_SUB = 'Pernas, peito, costas e abdômen';
 /** Nome do Superior B quando a divisão de 5 dias não tem Superior A (ADR 014). */
 export const SUPERIOR_UNICO_NAME = 'Superior';
 /** Nome e subtítulo do treino. `days` = número final de treinos da divisão. */
-function sessionLabel(key: SessionKey, days: number): { name: string; sub: string } {
+export function sessionLabel(key: SessionKey, days: number): { name: string; sub: string } {
  const tpl = SESSION_TEMPLATES[key];
  if (key === 'SUPB' && days === 5) return { name: SUPERIOR_UNICO_NAME, sub: tpl.sub };
  if (key === 'CIB' && days === 2) return { name: tpl.name, sub: CIB_2DIAS_SUB };
@@ -116,7 +116,7 @@ export const DURATION_TEXT: Readonly<Record<Duration, string>> = { curto: '30 a 
  * Divisão por número de treinos (ADR 014). 5 dias: Superior/Pernas + Empurrar/Puxar (cada grupo grande 2 a 3 vezes,
  * só 2 dias de pernas). 6 dias: Empurrar, Puxar, Pernas duas vezes (cada grupo 2 vezes, pernas com 2 dias de intervalo).
  */
-function splitFor(days: number, exp: Experience): SessionKey[] {
+export function splitFor(days: number, exp: Experience): SessionKey[] {
  if (days <= 2) return ['CIA', 'CIB'];
  if (days === 3) return exp === 'intermediario' ? ['SUPA', 'PERA', 'CIB'] : ['CIA', 'CIB', 'CIA'];
  if (days === 4) return ['SUPA', 'PERA', 'SUPB', 'PERB'];

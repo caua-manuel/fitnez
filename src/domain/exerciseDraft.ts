@@ -54,24 +54,31 @@ export function restLabel(sec: number): string {
 
 const DASH_RANGE = /(\d)\s*-\s*(\d)/g;
 
-export function validateDraft(d: ExerciseDraft, base?: Exercise): { errors: DraftErrors; value?: Exercise } {
+export function validatePrescription(setsInput: readonly string[], repsInput: readonly string[]) {
  const errors: DraftErrors = {};
- const n = d.n.trim();
- if (!n) errors.n = 'Informe o nome do exercício.';
- else if (n.length > NAME_MAX) errors.n = `Use no máximo ${NAME_MAX} caracteres.`;
- const sets = d.sets.map((s, i) => {
+ const sets = setsInput.map((s, i) => {
   const t = s.trim();
   if (!/^\d+$/.test(t)) { errors[`sets${i}` as DraftField] = 'Use um número inteiro de séries, por exemplo 3.'; return 0; }
   const v = Number(t);
   if (v < 1 || v > MAX_SETS) errors[`sets${i}` as DraftField] = `Use de 1 a ${MAX_SETS} séries.`;
   return v;
  });
- const reps = d.reps.map((r, i) => {
+ const reps = repsInput.map((r, i) => {
   const t = r.trim().replace(DASH_RANGE, '$1–$2');
   if (!t) errors[`reps${i}` as DraftField] = 'Informe as repetições, por exemplo 8–12.';
   else if (t.length > 24) errors[`reps${i}` as DraftField] = 'Use no máximo 24 caracteres.';
   return t;
  });
+ return { errors, sets, reps };
+}
+
+export function validateDraft(d: ExerciseDraft, base?: Exercise): { errors: DraftErrors; value?: Exercise } {
+ const errors: DraftErrors = {};
+ const n = d.n.trim();
+ if (!n) errors.n = 'Informe o nome do exercício.';
+ else if (n.length > NAME_MAX) errors.n = `Use no máximo ${NAME_MAX} caracteres.`;
+ const prescription = validatePrescription(d.sets, d.reps);
+ Object.assign(errors, prescription.errors);
  const restText = d.rest.trim();
  let rest = 0;
  if (!restText) errors.rest = 'Informe o descanso em segundos. Use 0 para não ter descanso.';
@@ -79,7 +86,7 @@ export function validateDraft(d: ExerciseDraft, base?: Exercise): { errors: Draf
  else { rest = Number(restText); if (rest > MAX_REST) errors.rest = `O descanso máximo é ${restLabel(MAX_REST)} (${MAX_REST.toLocaleString('pt-BR')} s).`; }
  if (!RECORD_TYPES.some(t => t.id === d.m)) return { errors };
  if (Object.keys(errors).length) return { errors };
- const value: Exercise = { ...(base ?? {}), n, s: sets, r: reps, m: d.m, rest, g: d.g };
+ const value: Exercise = { ...(base ?? {}), n, s: prescription.sets, r: prescription.reps, m: d.m, rest, g: d.g };
  const note = d.t.trim();
  if (note) value.t = note; else delete value.t;
  return { errors, value };
