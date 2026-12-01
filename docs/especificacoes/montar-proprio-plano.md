@@ -60,7 +60,7 @@ Continuam vindo das perguntas do assistente (`buildDietTargetsFromAnswers`). O p
 2. **LIBERADA PARA O CODEX:** terceira opção na primeira tela e telas 2 a 4 (nível e tempo, dias, nome e tipo), reaproveitando os componentes do assistente; 390x844 nos dois temas.
 3. **LIBERADA PARA O CODEX:** telas 5 a 7 (exercícios por busca e grupo, séries e repetições, ordem por botões e arrastar), reaproveitando `Biblioteca.tsx`, `EditarTreino.tsx` e `EditarExercicio.tsx`.
 4. **LIBERADA PARA O CODEX:** função pura de feedback de volume (cores, detecção dos 7 avisos com os textos EXATOS da seção 3) e tela de revisão com aplicar e desfazer. Testes 1, 5 a 8 e 10.
-5. **BLOQUEADA PARA O CODEX: o dono revisa quando voltar ao Claude.** Ligação do fluxo à segurança: bloqueios, avisos, tetos e faixa efetiva (seção 2; testes 2 e 3).
-6. **BLOQUEADA PARA O CODEX: o dono revisa quando voltar ao Claude.** Revisão profissional dos textos de aviso e das faixas aplicadas ao plano manual.
+5. **LIBERADA PARA O CODEX COM REUSO ESTRITO.** Ligação do fluxo aos bloqueios, avisos, liberação, tetos e faixa efetiva já usados pelo assistente (seção 2, testes 2 e 3). Implementada para testes locais.
+6. **PENDENTE COM O DONO.** Revisão profissional dos textos de aviso e das faixas aplicadas ao plano manual.
 
-Ordem: 1, 2, 3, 4. As tarefas 5 e 6 ficam para o Claude. Sem a 5, a opção "Eu mesmo monto" **não pode ficar visível no app publicado**.
+As tarefas 1 a 5 estão na branch `codex/eu-mesmo-monto`. O build padrão mantém a opção "Eu mesmo monto" oculta. A ativação em produção fica com o dono após a tarefa 6.
