@@ -10,7 +10,8 @@ import { countDoneSets, parseNumber, sessionVolume, setsForWeek } from '../../do
 import { confirmSet, lastWorkingSession, placeholderFor, workingHistory } from '../../domain/setPlaceholder';
 import type { Placeholder } from '../../domain/setPlaceholder';
 import { personalRecords, recordForSet } from '../../domain/records';
-import { NO_SWAP_TEXT, exercisesWithSwaps, setDaySwap, swapOptions, swapPrescription } from '../../domain/swap';
+import { exercisesWithSwaps, extraSwapOptions, setDaySwap, swapOptions, swapPrescription } from '../../domain/swap';
+import { TrocarExercicio } from './TrocarExercicio';
 import { GENERAL_WARMUP_TEXT, WARMUP_TEXT, warmupSets } from '../../domain/warmup';
 import { BARBELL_EXERCISES } from '../../domain/plates';
 import { Menu } from '../../ui/Menu';
@@ -434,7 +435,6 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
  const swaps = (state.history.days[day]?.swaps ?? {}) as Record<string, string>;
  const original = Object.keys(swaps).find(k => swaps[k] === exId) ?? exId;
  const answers = state.settings.onboarding?.answers;
- const options = open === 'swap' ? swapOptions(original, answers?.place, answers?.experience, exIds) : [];
  const note = ((state.settings.exerciseNotes ?? {}) as Record<string, string>)[exId];
  const hasWarm = list.some(s => s.kind === 'warm');
  const kgCol = hasKgField(ex);
@@ -585,10 +585,11 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
    </div>
    <div className="sheet-actions"><button type="button" className="button secondary" onClick={() => setOpen(null)}>Fechar</button></div>
   </Sheet> : null}
-  {open === 'swap' ? <Sheet title={`Trocar ${plan.ex[original]?.n ?? ''} só hoje`} className="ex-tap" onClose={() => setOpen(null)}>
-   <div className="sheet-body">{options.length === 0 ? <p>{NO_SWAP_TEXT}</p> : <ul className="sw-list">{options.filter(o => plan.ex[o]).map(o => <li key={o}><button type="button" className="button secondary block" onClick={() => void doSwap(o)}>{plan.ex[o]!.n}</button></li>)}</ul>}
-    <p className="muted ev-hint">A troca vale só para hoje; o plano não muda.</p></div>
-   <div className="sheet-actions">{original !== exId ? <button type="button" className="button secondary" onClick={() => void doSwap(null)}>Voltar ao original</button> : null}<button type="button" className="button secondary" onClick={() => setOpen(null)}>Fechar</button></div>
-  </Sheet> : null}
+  {open === 'swap' ? <TrocarExercicio
+   title={`Trocar ${plan.ex[original]?.n ?? ''} só hoje`} catalog={plan.ex}
+   options={swapOptions(original, answers?.place, answers?.experience, exIds).filter(o => plan.ex[o])}
+   extras={extraSwapOptions(original, plan.ex, answers?.place, answers?.experience, exIds)}
+   swapped={original !== exId} onSwap={to => void doSwap(to)} onClose={() => setOpen(null)}
+  /> : null}
  </div>;
 }

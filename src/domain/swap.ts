@@ -1,5 +1,7 @@
+import seed from '../../data/plan.json';
 import type { DayRecord, Exercise } from '../application/repository';
 import { exerciseImageId } from './exerciseImages';
+import { muscleGroupOf } from './muscleGroups';
 import type { MuscleGroup } from './muscleGroups';
 import type { Experience, Place } from './onboarding';
 import { setsForWeek } from './workout';
@@ -31,6 +33,7 @@ export const BEGINNER_SWAP_EXCLUDED: readonly string[] = ['nordic', 'roll', 'med
 export const NO_SWAP_TEXT = 'Sem troca equivalente aqui. Você pode fazer depois ou pular hoje.';
 
 const allIds = (g: SwapGroup) => [...g.academia, ...g.casa_equip, ...g.casa_livre];
+const builtIn = new Set([...Object.keys(seed.plan.ex), ...SWAP_GROUPS.flatMap(allIds)]);
 
 /**
  * Opções de troca: primeiro o mesmo padrão, depois os outros padrões do mesmo grupo; filtradas pelo local
@@ -48,6 +51,27 @@ export function swapOptions(exId: string, place: Place | null | undefined = 'aca
  for (const g of ordered) for (const id of g[where]) {
   const identity = exerciseImageId(id);
   if (seen.has(identity)) continue;
+  if (beginner && BEGINNER_SWAP_EXCLUDED.includes(id)) continue;
+  seen.add(identity);
+  out.push(id);
+ }
+ return out;
+}
+
+/** A biblioteca não guarda a origem. IDs fora do catálogo de fábrica são tratados como próprios. */
+export function extraSwapOptions(exId: string, catalog: Readonly<Record<string, Exercise>>, place?: Place | null, experience?: Experience | null, present: readonly string[] = []): string[] {
+ const original = catalog[exId];
+ const group = original && muscleGroupOf(exId, original);
+ if (!group) return [];
+ const where = place ?? 'academia';
+ const beginner = experience === 'nunca' || experience === 'iniciante';
+ const compatible = new Set(SWAP_GROUPS.flatMap(row => row[where]));
+ const seen = new Set([exId, ...present, ...swapOptions(exId, where, experience, present)].map(exerciseImageId));
+ const out: string[] = [];
+ for (const [id, exercise] of Object.entries(catalog)) {
+  const identity = exerciseImageId(id);
+  if (seen.has(identity) || muscleGroupOf(id, exercise) !== group) continue;
+  if (builtIn.has(id) && !compatible.has(id)) continue;
   if (beginner && BEGINNER_SWAP_EXCLUDED.includes(id)) continue;
   seen.add(identity);
   out.push(id);

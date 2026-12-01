@@ -135,12 +135,58 @@ test('Ondas: trocar exercício só hoje', async ({ page }) => {
  await page.getByRole('button', { name: 'Mais opções de Supino com halteres' }).click();
  await page.getByRole('menuitem', { name: 'Trocar exercício só hoje' }).click();
  const dlg = page.getByRole('dialog', { name: /Trocar Supino com halteres só hoje/ });
+ await expect(dlg.getByRole('button', { name: 'Ver mais do mesmo grupo' })).toHaveCount(0);
  const first = dlg.locator('.sw-list button').first();
  const name = (await first.textContent())!;
  await first.click();
  await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible();
  await expect(page.getByText(/no lugar de Supino com halteres/)).toBeVisible();
  await expect.poll(async () => (await dayRecord(page))?.swaps?.supino).toBeTruthy();
+});
+
+test.describe('mais trocas em 390 × 844', () => {
+ test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+ for (const theme of ['light', 'dark'] as const) {
+  test(`cria exercício, troca e desfaz no tema ${theme}`, async ({ page }) => {
+   await page.emulateMedia({ colorScheme: theme });
+   await seed(page);
+   await page.goto('#treino/LW/editar');
+   await page.getByRole('button', { name: 'Adicionar exercício' }).click();
+   await page.getByRole('link', { name: 'Criar exercício novo' }).click();
+   await page.getByLabel('Nome do exercício').fill('Meu supino');
+   await page.getByLabel('Grupo muscular').selectOption('peito');
+   await page.getByRole('button', { name: 'Adicionar ao treino' }).click();
+   await expect(page.getByRole('heading', { name: 'Meu supino', exact: true })).toBeVisible();
+   await page.goto('#treino/UA/executar');
+   const openSwap = async (name: string) => {
+    await page.getByRole('button', { name: `Mais opções de ${name}` }).click();
+    await page.getByRole('menuitem', { name: 'Trocar exercício só hoje' }).click();
+   };
+   await openSwap('Supino com halteres');
+   const sheet = page.getByRole('dialog', { name: /Trocar Supino com halteres só hoje/ });
+   const more = sheet.getByRole('button', { name: 'Ver mais do mesmo grupo' });
+   await more.click();
+   const option = sheet.getByRole('button', { name: 'Meu supino' });
+   await expect(option).toBeFocused();
+   expect((await option.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+   expect(await noHScroll(page)).toBe(true);
+   await page.screenshot({ path: `capturas/troca/mais-${theme}.png` });
+   await sheet.getByRole('button', { name: 'Voltar', exact: true }).click();
+   await expect(more).toBeFocused();
+   await page.screenshot({ path: `capturas/troca/curada-${theme}.png` });
+   await page.keyboard.press('Escape');
+   await expect(sheet).toHaveCount(0);
+   await openSwap('Supino com halteres');
+   await more.click();
+   await option.press('Enter');
+   await expect(page.getByRole('heading', { name: 'Meu supino', level: 2 })).toBeVisible();
+   await expect.poll(async () => (await dayRecord(page))?.swaps?.supino).toBe('meu_supino');
+   await openSwap('Meu supino');
+   await sheet.getByRole('button', { name: 'Voltar ao original' }).click();
+   await expect(page.getByRole('heading', { name: 'Supino com halteres', level: 2 })).toBeVisible();
+   await expect.poll(async () => (await dayRecord(page))?.swaps?.supino).toBeUndefined();
+  });
+ }
 });
 
 test('Ondas: séries por grupo na semana na Evolução', async ({ page }) => {

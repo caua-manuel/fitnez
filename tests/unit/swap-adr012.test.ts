@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SWAP_GROUPS, swapOptions } from '../../src/domain/swap';
+import { SWAP_GROUPS, extraSwapOptions, swapOptions } from '../../src/domain/swap';
 import { guideFor } from '../../src/domain/exerciseNotes';
 import seed from '../../data/plan.json';
 
@@ -16,6 +16,28 @@ describe('identidades das trocas', () => {
    const names = swapOptions(id, place, experience).flatMap(option => exercises[option]?.n ?? []);
    expect(new Set(names).size, `${id}, ${place}, ${experience}`).toBe(names.length);
   }
+ });
+});
+
+describe('mais opções do mesmo grupo', () => {
+ const original = seed.plan.ex.supino;
+ const catalog = {
+  ...seed.plan.ex,
+  proprio: { ...original, n: 'Meu supino', g: 'peito' },
+  no_treino: { ...original, n: 'Outro supino', g: 'peito' },
+  outro_grupo: { ...original, n: 'Minha remada', g: 'costas' },
+  sem_grupo: { ...original, n: 'Sem grupo', g: '' },
+ };
+ it('só oferece exercícios próprios do grupo que estão fora do treino, em qualquer local', () => {
+  for (const place of ['academia', 'casa_equip', 'casa_livre'] as const) {
+   expect(extraSwapOptions('supino', catalog, place, 'nunca', ['supino', 'no_treino'])).toEqual(['proprio']);
+  }
+  expect(extraSwapOptions('proprio', catalog, 'casa_livre', 'nunca', ['no_treino'])).toEqual(['flexao']);
+  expect(extraSwapOptions('sem_grupo', catalog)).toEqual([]);
+ });
+ it('respeita o local, as exclusões, os aliases e a lista curada', () => {
+  expect(extraSwapOptions('stiff', seed.plan.ex)).toEqual([]);
+  expect(extraSwapOptions('proprio', { ...catalog, proprio: { ...original, g: 'costas' } }, 'academia', 'nunca')).not.toContain('barra');
  });
 });
 
