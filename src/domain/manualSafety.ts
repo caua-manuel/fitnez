@@ -1,3 +1,4 @@
+import { exerciseSourceId } from './exerciseImages';
 import { PAIN_AVOID } from './painRules';
 import { DEFAULT_EQUIPMENT, usable } from './planEngine';
 import {
@@ -33,7 +34,8 @@ export function manualExerciseAllowed(id: string, answers: OnboardingAnswers): b
  if (!older && !conservative && !isMinor(answers)) return true;
  const equipment = answers.equipment ?? DEFAULT_EQUIPMENT[answers.place];
  const avoid = (answers.pains ?? []).flatMap(region => PAIN_AVOID[region]);
- return ASSISTANT_EXERCISE_IDS.includes(id) && usable(id, {
+ const source = exerciseSourceId(id);
+ return ASSISTANT_EXERCISE_IDS.includes(source) && usable(source, {
   place: answers.place, exp: effectiveExperience(answers), older, conservative,
   equipment: new Set(equipment), avoid: new Set(avoid),
  });

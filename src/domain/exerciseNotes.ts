@@ -1,4 +1,5 @@
 import guideData from '../../data/exercise-guide.json';
+import { exerciseSourceId } from './exerciseImages';
 
 // Nota fixa por exercício (settings.exerciseNotes[exId], ex.: "Banco na posição 4") e instruções da biblioteca
 // (data/exercise-guide.json, gerado de docs/handoffs/conteudo-instrucoes-exercicios.md).
@@ -26,7 +27,8 @@ export const GUIDE_SAFETY: readonly string[] = EXERCISE_GUIDE.seguranca;
 
 /** Instrução do exercício: passos quebrados por frase e o erro comum. ID sem texto: null (não mostra a seção). */
 export function guideFor(exId: string, guide: ExerciseGuide = EXERCISE_GUIDE): { passos: string[]; erro: string } | null {
- const it = Object.prototype.hasOwnProperty.call(guide.itens, exId) ? guide.itens[exId] : undefined;
+ const source = exerciseSourceId(exId);
+ const it = Object.prototype.hasOwnProperty.call(guide.itens, source) ? guide.itens[source] : undefined;
  if (!it) return null;
  return { passos: it.passos.split(/(?<=\.)\s+/).map(s => s.trim()).filter(Boolean), erro: it.erro };
 }

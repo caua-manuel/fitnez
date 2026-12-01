@@ -42,10 +42,10 @@ describe('rascunho de treino manual', () => {
   let draft = addManualExercise(addManualExercise(start(), 0, 'supino', catalog), 0, 'supino', catalog);
   draft = addManualExercise(draft, 1, 'agach', catalog);
   draft = editManualPrescription(draft, 0, 1, ['7', '7', '7'], ['8', '8', '8']).draft;
-  const generated = manualPlanForMerge(draft, catalog, { exercises: ['manual-ex-1'], sessions: ['manual-treino-1'] });
+  const generated = manualPlanForMerge(draft, catalog, { exercises: ['manual-ex-1-supino'], sessions: ['manual-treino-1'] });
   expect(generated.order).toEqual(['manual-treino-2', 'manual-treino-3']);
   const day = generated.sess[generated.order[0]];
-  expect(day.ex).toEqual(['manual-ex-2', 'manual-ex-3']);
+  expect(day.ex).toEqual(['manual-ex-2-supino', 'manual-ex-3-supino']);
   expect(generated.ex[day.ex[0]].n).toBe(generated.ex[day.ex[1]].n);
   expect(generated.ex[day.ex[1]].s).toEqual([7, 7, 7]);
   expect(() => manualPlanForMerge(start(), catalog)).toThrow('Escolha ao menos um exercício');

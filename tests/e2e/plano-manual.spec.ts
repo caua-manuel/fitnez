@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { StateV3 } from '../../src/application/repository';
 
 test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 const enabled = process.env.VITE_MANUAL_PLAN === '1';
@@ -31,6 +32,8 @@ for (const theme of ['light', 'dark'] as const) {
   await next(page);
   await expect(heading(page, 'Seus dados para a dieta')).toBeFocused();
   await capture(page, '02-dados', theme);
+  await wizard(page).getByRole('radio', { name: 'Manter as metas atuais' }).evaluate(element => element.scrollIntoView({ block: 'start' }));
+  await capture(page, '02-objetivo-opcional', theme);
   await wizSkip(page);
   await expect(heading(page, 'Seu nível e seu tempo')).toBeFocused();
   await wizard(page).getByRole('radio', { name: 'Treino há 1 ano ou mais' }).check();
@@ -138,6 +141,70 @@ test('busca, edição e ordem pelos botões e por arraste', async ({ page }) => 
  await expect(wizard(page).getByText(/9–11/)).toBeVisible();
  await next(page);
  await expect.poll(names).toEqual(['Supino com halteres', 'Flexão de braço']);
+});
+
+async function savedState(page: Page): Promise<StateV3> {
+ return page.evaluate(async () => {
+  const { name } = (await indexedDB.databases()).find(entry => entry.name?.startsWith('treino12'))!;
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+   const open = indexedDB.open(name!);
+   open.onsuccess = () => resolve(open.result);
+   open.onerror = () => reject(open.error);
+  });
+  try {
+   return await new Promise<StateV3>((resolve, reject) => {
+    const read = db.transaction('state').objectStore('state').get('active');
+    read.onsuccess = () => resolve(read.result);
+    read.onerror = () => reject(read.error);
+   });
+  } finally { db.close(); }
+ });
+}
+
+for (const theme of ['light', 'dark'] as const) test(`aplica três dias e desfaz no tema ${theme}`, async ({ page }) => {
+ test.skip(!enabled, 'Requer build com VITE_MANUAL_PLAN=1');
+ await page.emulateMedia({ colorScheme: theme });
+ const names = ['Meu treino A', 'Meu treino B', 'Meu treino C'];
+ await prepareDays(page, names);
+ const before = await savedState(page);
+ await addExercise(page, 'supino', 'Supino com halteres');
+ await addExercise(page, 'flexao', 'Flexão de braço');
+ await capture(page, '07-exercicios', theme);
+ await wizard(page).getByText(/Volume semanal ·/).click();
+ await capture(page, '07-volume-ao-vivo', theme);
+ await wizard(page).getByText(/Volume semanal ·/).click();
+ for (const [day, query, name] of [['1', 'stiff', 'Stiff com barra ou halteres'], ['2', 'remada', 'Remada curvada ou apoiada no banco']]) {
+  await wizard(page).getByLabel('Treino do dia').selectOption(day);
+  await addExercise(page, query, name);
+ }
+ await next(page);
+ await wizard(page).getByLabel('Treino do dia').selectOption('0');
+ await capture(page, '08-series-e-repeticoes', theme);
+ await wizard(page).getByRole('button', { name: 'Editar séries e repetições de Supino com halteres' }).click();
+ await capture(page, '08-editar-series', theme);
+ await page.getByRole('dialog', { name: 'Supino com halteres' }).getByRole('button', { name: 'Cancelar' }).click();
+ await next(page);
+ await capture(page, '09-ordem', theme);
+ await next(page);
+ await expect(heading(page, 'Revise seu plano')).toBeFocused();
+ await expect(wizard(page).getByRole('heading', { name: 'Volume semanal' })).toBeVisible();
+ await expect(wizard(page).getByRole('heading', { name: 'Avisos' })).toBeVisible();
+ await capture(page, '10-revisao', theme);
+ await wizard(page).getByRole('heading', { name: 'Volume semanal' }).evaluate(element => element.scrollIntoView({ block: 'start' }));
+ await capture(page, '10-revisao-volume', theme);
+ await wizard(page).getByRole('heading', { name: 'Avisos' }).evaluate(element => element.scrollIntoView({ block: 'start' }));
+ await capture(page, '10-revisao-avisos', theme);
+ await wizard(page).getByRole('button', { name: 'Aplicar plano' }).click();
+ await expect(wizard(page)).toHaveCount(0);
+ const applied = await savedState(page);
+ expect(applied.catalog.plan.order.map(id => applied.catalog.plan.sess[id].name)).toEqual(names);
+ expect(applied.settings.sched.filter(day => day.k === 'gym')).toHaveLength(3);
+ await page.locator('.ui-toast').getByRole('button', { name: 'Desfazer' }).click();
+ await expect.poll(async () => (await savedState(page)).catalog.plan).toEqual(before.catalog.plan);
+ const undone = await savedState(page);
+ expect(undone.settings.sched).toEqual(before.settings.sched);
+ expect(undone.settings.dietTargets).toEqual(before.settings.dietTargets);
+ expect(undone.history).toEqual(before.history);
 });
 
 test('idade informada abaixo de 14 bloqueia ao pular as metas', async ({ page }) => {

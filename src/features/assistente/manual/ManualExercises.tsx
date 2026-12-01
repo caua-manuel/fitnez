@@ -4,7 +4,7 @@ import { exerciseFrames, exerciseImageId } from '../../../domain/exerciseImages'
 import { BLOCKS, MAX_SETS, type DraftErrors, type DraftField } from '../../../domain/exerciseDraft';
 import { GROUP_LABEL, MUSCLE_GROUPS, muscleGroupOf, type MuscleGroup } from '../../../domain/muscleGroups';
 import { MANUAL_MAX_EXERCISES, manualPrescription, type ExerciseCatalog, type ManualDraft } from '../../../domain/manualPlan';
-import type { ManualFeedback } from '../../../domain/manualFeedback';
+import { VOLUME_STATUS_LABEL, type ManualFeedback } from '../../../domain/manualFeedback';
 import { Icon } from '../../../ui/icons';
 import { Sheet } from '../../../ui/Sheet';
 import { Thumb } from '../../../ui/Thumb';
@@ -99,13 +99,15 @@ function PrescriptionSheet({ draft, day, index, catalog, onSave, onClose }: {
      const setsError = errors[`sets${i}` as DraftField];
      return <fieldset key={block.label} className="manual-prescription">
       <legend>{block.label} · {block.weeks}</legend>
-      <Campo id={`manual-sets-${i}`} label={`Séries do bloco ${i + 1}`} error={setsError}>{props =>
-       <Stepper id={props.id} label={`séries do bloco ${i + 1}`} value={sets[i]} onChange={value => setSets(values => values.map((s, at) => at === i ? value : s))}
-        min={1} max={MAX_SETS} invalid={!!setsError} describedBy={props['aria-describedby']} />}
-      </Campo>
-      <Campo id={`manual-reps-${i}`} label={`Repetições do bloco ${i + 1}`} error={errors[`reps${i}` as DraftField]}>{props =>
-       <input {...props} type="text" value={reps[i]} onChange={event => setReps(values => values.map((r, at) => at === i ? event.target.value : r))} />}
-      </Campo>
+      <div className="manual-prescription-row">
+       <Campo id={`manual-sets-${i}`} label={`Séries do bloco ${i + 1}`} error={setsError}>{props =>
+        <Stepper id={props.id} label={`séries do bloco ${i + 1}`} value={sets[i]} onChange={value => setSets(values => values.map((s, at) => at === i ? value : s))}
+         min={1} max={MAX_SETS} invalid={!!setsError} describedBy={props['aria-describedby']} />}
+       </Campo>
+       <Campo id={`manual-reps-${i}`} label={`Repetições do bloco ${i + 1}`} error={errors[`reps${i}` as DraftField]}>{props =>
+        <input {...props} type="text" value={reps[i]} onChange={event => setReps(values => values.map((r, at) => at === i ? event.target.value : r))} />}
+       </Campo>
+      </div>
      </fieldset>;
     })}
    </div>
@@ -182,5 +184,10 @@ export function OrderExercises({ draft, day, catalog, onMove }: { draft: ManualD
 export function VolumeSummary({ volume }: Pick<ManualFeedback, 'volume'>) {
  const inRange = volume.filter(row => row.status === 'dentro').length;
  const absent = volume.filter(row => row.status === 'ausente').length;
- return <p className="muted" aria-live="polite">Volume semanal · {inRange} na faixa, {volume.length - inRange - absent} fora da faixa, {absent} ausentes</p>;
+ return <details className="manual-volume-preview">
+  <summary className="muted"><span aria-live="polite">Volume semanal · {inRange} na faixa, {volume.length - inRange - absent} fora, {absent} ausentes</span></summary>
+  <dl>{volume.map(row => <div key={row.group}><dt>{row.label}</dt>
+   <dd><span className={`manual-volume-${row.status}`}>{row.sets} · {VOLUME_STATUS_LABEL[row.status]}</span></dd>
+  </div>)}</dl>
+ </details>;
 }

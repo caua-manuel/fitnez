@@ -1,10 +1,10 @@
 import type { Exercise, Payload, Session } from '../application/repository';
-import { exerciseImageId } from './exerciseImages';
+import { exerciseImageId, exerciseSourceId } from './exerciseImages';
 import { manualPrescription, manualRole, manualSchedule } from './manualPlan';
 import type { ExerciseCatalog, ManualDraft } from './manualPlan';
 import { GROUP_LABEL, MUSCLE_GROUPS, muscleGroupOf, type MuscleGroup } from './muscleGroups';
 import { DURATION_MAX_MIN, estimateMinutes, orderClass, type Role } from './planEngine';
-import { groupRange, plannedSetsByGroup } from './weeklySets';
+import { GROUP_STATUS_TEXT, groupRange, plannedSetsByGroup } from './weeklySets';
 
 export const MANUAL_FEEDBACK_TEXT = {
  ausente: '{G} ainda não aparece na semana. Se quiser treinar esse grupo, adicione um exercício de {G} em qualquer dia.',
@@ -18,6 +18,7 @@ export const MANUAL_FEEDBACK_TEXT = {
 
 type WarningKind = keyof typeof MANUAL_FEEDBACK_TEXT;
 export type VolumeStatus = 'ausente' | 'abaixo' | 'dentro' | 'acima';
+export const VOLUME_STATUS_LABEL: Record<VolumeStatus, string> = { ...GROUP_STATUS_TEXT, ausente: 'Ausente' };
 export interface VolumeRow { group: MuscleGroup; label: string; sets: number; min: number; max: number; status: VolumeStatus }
 export interface ManualFeedback { volume: VolumeRow[]; warnings: { kind: WarningKind; text: string }[] }
 
@@ -57,7 +58,7 @@ export function manualFeedback(draft: ManualDraft, catalog: ExerciseCatalog, sch
     repeated.add(identity);
    }
    seen.add(identity);
-   const order = group === 'core' ? 2 : orderClass(id);
+   const order = group === 'core' ? 2 : orderClass(exerciseSourceId(id));
    const before = prior[2] ?? (order === 0 ? prior[1] : undefined);
    if (order < 2 && before) warn('ordem', { nome: name, isolador: before, composto: exercise.n });
    prior[order] ??= exercise.n;

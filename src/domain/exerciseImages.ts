@@ -1,9 +1,15 @@
+/** As cópias prescritas pelo plano manual têm ID próprio e mantêm a referência visual do exercício. */
+export function exerciseSourceId(id: string): string {
+ return /^manual-ex-\d+-([a-z0-9_][a-z0-9_-]*)$/.exec(id)?.[1] ?? id;
+}
+
 export function exerciseImageId(id: string): string {
- switch (id) {
+ const source = exerciseSourceId(id);
+ switch (source) {
   case 'hip_b': return 'hip_l';
   case 'salto_b': return 'salto_l';
   case 'copen_b': return 'copen_l';
-  default: return id;
+  default: return source;
  }
 }
 

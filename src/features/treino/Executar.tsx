@@ -11,6 +11,7 @@ import { confirmSet, lastWorkingSession, placeholderFor, workingHistory } from '
 import type { Placeholder } from '../../domain/setPlaceholder';
 import { personalRecords, recordForSet } from '../../domain/records';
 import { exercisesWithSwaps, extraSwapOptions, setDaySwap, swapOptions, swapPrescription } from '../../domain/swap';
+import { exerciseSourceId } from '../../domain/exerciseImages';
 import { TrocarExercicio } from './TrocarExercicio';
 import { GENERAL_WARMUP_TEXT, WARMUP_TEXT, warmupSets } from '../../domain/warmup';
 import { BARBELL_EXERCISES } from '../../domain/plates';
@@ -438,7 +439,7 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
  const note = ((state.settings.exerciseNotes ?? {}) as Record<string, string>)[exId];
  const hasWarm = list.some(s => s.kind === 'warm');
  const kgCol = hasKgField(ex);
- const barbell = BARBELL_EXERCISES.includes(exId) && weighted(ex);
+ const barbell = BARBELL_EXERCISES.includes(exerciseSourceId(exId)) && weighted(ex);
  // Série ativa: a primeira série de trabalho ainda não concluída (recebe o botão de anilhas).
  const activeIdx = list.findIndex(s => !s.done && s.kind !== 'warm');
  const antesText = (s: SetEntry | null | undefined) => !s ? '—' : kgCol && s.kg !== '' ? `${s.kg.replace('.', ',')}×${s.reps}` : s.reps || '—';

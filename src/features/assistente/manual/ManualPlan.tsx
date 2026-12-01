@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useData } from '../../../app/DataProvider';
+import { applyManualPlan } from '../../../application/manualPlan';
 import {
  DAYS_OPTIONS, answersFromStored, planBlockedReason, validateOnboardingAnswers,
  type DaysPerWeek, type Duration, type Experience, type Goal, type SafetyAnswer,
@@ -7,13 +8,18 @@ import {
 import { MANUAL_DAY_NAME_MAX, MANUAL_DAY_TYPES, addManualExercise, createManualDraft, editManualPrescription, moveManualExercise, removeManualExercise, resizeManualDraft, updateManualDay, validateManualDraft, type ExerciseCatalog, type ManualDayType, type ManualDraft } from '../../../domain/manualPlan';
 import { manualFeedback } from '../../../domain/manualFeedback';
 import { manualExerciseAllowed, manualSafety } from '../../../domain/manualSafety';
+import { localDayOf } from '../../../domain/planStart';
 import { Icon } from '../../../ui/icons';
+import { showToast } from '../../../ui/UndoToast';
 import { BodyFields, Choice, DURS, EXPS, GOALS, SafetyFields, toggleSafetyAnswer, type Body } from '../AssistantFields';
 import { BLOCKED, BLOCKED_TITLE, CLEARANCE_TEXT, WARN } from '../assistantText';
 import { DaySelector, EditPrescriptions, OrderExercises, PickExercises, VolumeSummary } from './ManualExercises';
+import { ManualReview } from './ManualReview';
+import { closeAssistant } from '../store';
+import { undoAssistantPlan } from '../undo';
 import './manual.css';
 
-type Step = 'safety' | 'body' | 'blocked' | 'warnings' | 'level' | 'days' | 'names' | 'pick' | 'prescription' | 'order';
+type Step = 'safety' | 'body' | 'blocked' | 'warnings' | 'level' | 'days' | 'names' | 'pick' | 'prescription' | 'order' | 'review';
 const EMPTY_BODY: Body = { age: '', heightCm: '', weightKg: '' };
 const TITLES: Record<Step, string> = {
  safety: 'Alguma destas situações vale para você?',
@@ -26,10 +32,12 @@ const TITLES: Record<Step, string> = {
  pick: 'Exercícios do dia',
  prescription: 'Séries e repetições',
  order: 'Ordem dos exercícios',
+ review: 'Revise seu plano',
 };
 
 export default function ManualPlan({ onExit, backRef }: { onExit: () => void; backRef: RefObject<(() => boolean) | null> }) {
- const { state } = useData();
+ const { state, repository, run, busy, error } = useData();
+ const [expectedRevision] = useState(() => state?.revision ?? 0);
  const [base] = useState(() => ({ ...answersFromStored(state?.settings.onboarding), activities: [], food: undefined }));
  const [step, setStep] = useState<Step>('safety');
  const [selected, setSelected] = useState<SafetyAnswer[]>([]);
@@ -42,6 +50,7 @@ export default function ManualPlan({ onExit, backRef }: { onExit: () => void; ba
  const [catalog] = useState<ExerciseCatalog>(() => state?.catalog.plan.ex ?? {});
  const [activeDay, setActiveDay] = useState(0);
  const [tried, setTried] = useState(false);
+ const [failed, setFailed] = useState(false);
  const heading = useRef<HTMLHeadingElement>(null);
  const choice = { ...base, safety: selected, goal: goal ?? base.goal, experience, duration };
  const checked = validateOnboardingAnswers({ ...choice, body });
@@ -55,8 +64,8 @@ export default function ManualPlan({ onExit, backRef }: { onExit: () => void; ba
  const available = draft && checked.ok && editingExercises
   ? Object.fromEntries(Object.entries(catalog).filter(([id]) => manualExerciseAllowed(id, checked.value))) : catalog;
  const draftErrors = draft ? validateManualDraft(draft, available) : null;
- const feedback = draft && editingExercises ? manualFeedback(draft, catalog) : null;
- const go = (to: Step) => { setTried(false); setStep(to); };
+ const feedback = draft && (editingExercises || step === 'review') ? manualFeedback(draft, catalog) : null;
+ const go = (to: Step) => { setTried(false); setFailed(false); setStep(to); };
  useEffect(() => { heading.current?.focus({ preventScroll: true }); window.scrollTo(0, 0); }, [step]);
 
  const goBack = () => {
@@ -71,6 +80,7 @@ export default function ManualPlan({ onExit, backRef }: { onExit: () => void; ba
    case 'pick': go('names'); break;
    case 'prescription': go('pick'); break;
    case 'order': go('prescription'); break;
+   case 'review': go('order'); break;
   }
   return true;
  };
@@ -110,6 +120,21 @@ export default function ManualPlan({ onExit, backRef }: { onExit: () => void; ba
    if (missing >= 0) { setActiveDay(missing); setTried(true); return; }
    go('prescription');
   } else if (step === 'prescription') go('order');
+  else if (step === 'order') go('review');
+ };
+
+ const apply = async () => {
+  if (!draft || !checked.ok || busy || safeguards?.blocked || (safeguards?.requiresClearance && !cleared)) return;
+  setFailed(false);
+  const saved = await run(() => applyManualPlan(repository, {
+   draft, answers: { ...checked.value, daysPerWeek: draft.days.length, duration: draft.duration },
+   today: localDayOf(Date.now()), expectedRevision,
+   clearanceConfirmed: cleared, dietRequested: goal !== null,
+  }));
+  if (!saved) { setFailed(true); return; }
+  closeAssistant();
+  if (window.location.hash !== '#inicio') window.location.hash = '#inicio';
+  showToast('Plano pronto. Bom treino.', () => void run(() => undoAssistantPlan(repository), 'Plano anterior restaurado.'));
  };
 
  let content: ReactNode;
@@ -177,6 +202,7 @@ export default function ManualPlan({ onExit, backRef }: { onExit: () => void; ba
   {step === 'order' ? <OrderExercises draft={draft} day={activeDay} catalog={catalog}
    onMove={(from, to) => setDraft(moveManualExercise(draft, activeDay, from, activeDay, to))} /> : null}
  </>;
+ if (step === 'review' && draft && feedback) content = <ManualReview draft={draft} catalog={catalog} feedback={feedback} />;
 
  return <div className="as manual" role="dialog" aria-modal="true" aria-labelledby="as-h" onKeyDown={event => {
   if (event.key === 'Escape') { event.preventDefault(); goBack(); }
@@ -192,10 +218,13 @@ export default function ManualPlan({ onExit, backRef }: { onExit: () => void; ba
    {content}
   </div>
   {step !== 'blocked' ? <div className="as-foot">
-   {feedback ? <VolumeSummary volume={feedback.volume} /> : null}
+   {editingExercises && feedback ? <VolumeSummary volume={feedback.volume} /> : null}
    {missingSafety ? <p className={tried ? 'in-error' : 'muted'} role={tried ? 'alert' : undefined}>Marque uma opção para continuar.</p> : null}
    {step === 'pick' && tried && draftErrors?.exercises[activeDay] ? <p className="in-error" role="alert">{draftErrors.exercises[activeDay]}</p> : null}
-   {step !== 'order' ? <button type="button" className="button block" aria-disabled={missingSafety || (step === 'warnings' && safeguards?.requiresClearance && !cleared) || undefined} onClick={next}>Continuar</button> : null}
+   {step === 'review' ? <>
+    {failed ? <p className="in-error" role="alert">{error}</p> : null}
+    <button type="button" className="button block" disabled={busy} onClick={() => void apply()}>{busy ? 'Salvando…' : 'Aplicar plano'}</button>
+   </> : <button type="button" className="button block" aria-disabled={missingSafety || (step === 'warnings' && safeguards?.requiresClearance && !cleared) || undefined} onClick={next}>Continuar</button>}
   </div> : null}
  </div>;
 }

@@ -1,6 +1,6 @@
 import seed from '../../data/plan.json';
 import type { DayRecord, Exercise } from '../application/repository';
-import { exerciseImageId } from './exerciseImages';
+import { exerciseImageId, exerciseSourceId } from './exerciseImages';
 import { muscleGroupOf } from './muscleGroups';
 import type { MuscleGroup } from './muscleGroups';
 import type { Experience, Place } from './onboarding';
@@ -41,7 +41,8 @@ const builtIn = new Set([...Object.keys(seed.plan.ex), ...SWAP_GROUPS.flatMap(al
  * maiores para nunca e iniciante. Lista vazia = mostrar NO_SWAP_TEXT.
  */
 export function swapOptions(exId: string, place: Place | null | undefined = 'academia', experience: Experience | null | undefined = 'intermediario', present: readonly string[] = []): string[] {
- const own = SWAP_GROUPS.find(g => allIds(g).includes(exId));
+ const source = exerciseSourceId(exId);
+ const own = SWAP_GROUPS.find(g => allIds(g).includes(source));
  if (!own) return [];
  const where: Place = place ?? 'academia';
  const ordered = [own, ...SWAP_GROUPS.filter(g => g !== own && g.group === own.group)];
@@ -69,10 +70,11 @@ export function extraSwapOptions(exId: string, catalog: Readonly<Record<string, 
  const seen = new Set([exId, ...present, ...swapOptions(exId, where, experience, present)].map(exerciseImageId));
  const out: string[] = [];
  for (const [id, exercise] of Object.entries(catalog)) {
+  const source = exerciseSourceId(id);
   const identity = exerciseImageId(id);
   if (seen.has(identity) || muscleGroupOf(id, exercise) !== group) continue;
-  if (builtIn.has(id) && !compatible.has(id)) continue;
-  if (beginner && BEGINNER_SWAP_EXCLUDED.includes(id)) continue;
+  if (builtIn.has(source) && !compatible.has(source)) continue;
+  if (beginner && BEGINNER_SWAP_EXCLUDED.includes(source)) continue;
   seen.add(identity);
   out.push(id);
  }

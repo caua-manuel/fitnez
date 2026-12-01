@@ -1,5 +1,6 @@
 import type { Exercise } from '../application/repository';
 import { validatePrescription, type DraftErrors } from './exerciseDraft';
+import { exerciseSourceId } from './exerciseImages';
 import { muscleGroupOf } from './muscleGroups';
 import { DAYS_OPTIONS, distributeTrainingWeek, sessionLabel, splitFor, type DaysPerWeek, type Duration, type Experience, type GeneratedPlan, type Place, type SessionKey } from './onboarding';
 import { ENGINE_EXERCISE_IDS, LOAD_LIMITED, orderClass, restFor, setsPattern, VOLUME, type Role } from './planEngine';
@@ -109,19 +110,21 @@ export function editManualPrescription(draft: ManualDraft, day: number, index: n
 }
 
 export function manualRole(id: string, exercise: Exercise): Role {
- if (muscleGroupOf(id, exercise) === 'core' || orderClass(id) === 2) return 'core';
- return orderClass(id) === 0 && ENGINE_EXERCISE_IDS.includes(id) ? 'principal' : 'acessorio';
+ const source = exerciseSourceId(id);
+ if (muscleGroupOf(id, exercise) === 'core' || orderClass(source) === 2) return 'core';
+ return orderClass(source) === 0 && ENGINE_EXERCISE_IDS.includes(source) ? 'principal' : 'acessorio';
 }
 
 export function manualPrescription(draft: ManualDraft, item: ManualExercise, catalog: ExerciseCatalog): Exercise {
  const { sourceId } = item;
+ const source = exerciseSourceId(sourceId);
  const base = catalog[sourceId];
  const { experience, duration } = draft;
  const role = manualRole(sourceId, base);
  const volume = VOLUME[experience];
  const principal = role === 'principal';
  const defaultSets = principal ? volume.ps : volume.as;
- const keepCatalogReps = (base.m !== 'kg' && base.m !== 'bw') || LOAD_LIMITED.has(sourceId);
+ const keepCatalogReps = (base.m !== 'kg' && base.m !== 'bw') || LOAD_LIMITED.has(source);
  const defaultReps = keepCatalogReps ? base.r : principal ? volume.pr : volume.ar;
  const unit = !keepCatalogReps && /\spor (lado|perna)\s*$/.exec(base.r[0] ?? '')?.[1];
  const exercise: Exercise = {
@@ -129,7 +132,7 @@ export function manualPrescription(draft: ManualDraft, item: ManualExercise, cat
   g: muscleGroupOf(sourceId, base) ?? '',
   s: item.prescription ? [...item.prescription.sets] : setsPattern(experience, role, defaultSets[0]),
   r: item.prescription ? [...item.prescription.reps] : [0, 1, 2].map(i => defaultReps[i] ?? defaultReps[0] ?? (principal ? volume.pr[i] : volume.ar[i])),
-  rest: restFor(sourceId, base, role, experience, duration),
+  rest: restFor(source, base, role, experience, duration),
  };
  if (unit && !/^Repetições por /.test(exercise.t ?? '')) exercise.t = `Repetições por ${unit}.${exercise.t ? ` ${exercise.t}` : ''}`;
  return exercise;
@@ -143,6 +146,7 @@ export function validateManualDraft(draft: ManualDraft, catalog: ExerciseCatalog
    if (!names[i]) return 'Informe o nome do treino.';
    if (day.name.trim().length > MANUAL_DAY_NAME_MAX) return `Use no máximo ${MANUAL_DAY_NAME_MAX} caracteres.`;
    if (names.indexOf(names[i]) !== names.lastIndexOf(names[i])) return 'Use um nome diferente para cada treino.';
+   if (!Object.hasOwn(MANUAL_DAY_TYPES, day.type)) return 'Escolha o tipo do treino.';
    return '';
   }),
   exercises: draft.days.map(day => {
@@ -157,9 +161,9 @@ export function validateManualDraft(draft: ManualDraft, catalog: ExerciseCatalog
 function availableId(prefix: string, reserved: Iterable<string>) {
  const taken = new Set(reserved);
  let n = 0;
- return () => {
+ return (suffix = '') => {
   let id: string;
-  do { id = `${prefix}-${++n}`; } while (taken.has(id));
+  do { id = `${prefix}-${++n}${suffix}`; } while (taken.has(id));
   return id;
  };
 }
@@ -174,7 +178,9 @@ export function manualPlanForMerge(draft: ManualDraft, catalog: ExerciseCatalog,
  for (const day of draft.days) {
   const id = sessionId();
   const ids = day.exercises.map(item => {
-   const id = exerciseId();
+   const source = exerciseSourceId(item.sourceId);
+   const suffix = /^[a-z0-9_][a-z0-9_-]{0,19}$/.test(source) ? `-${source}` : '';
+   const id = exerciseId(suffix);
    plan.ex[id] = manualPrescription(draft, item, catalog);
    return id;
   });
