@@ -78,6 +78,68 @@ for (const theme of ['light', 'dark'] as const) {
 
 const wizSkip = (page: Page) => wizard(page).getByRole('button', { name: 'Pular', exact: true }).click();
 
+async function prepareDays(page: Page, dayNames: string[]) {
+ await begin(page);
+ await wizard(page).getByRole('checkbox', { name: 'Nenhuma dessas' }).check();
+ await next(page);
+ await wizSkip(page);
+ await wizard(page).getByRole('radio', { name: 'Treino há 1 ano ou mais' }).check();
+ await next(page);
+ await wizard(page).getByRole('radio', { name: `${dayNames.length} dias` }).check();
+ await next(page);
+ for (const [i, name] of dayNames.entries()) await wizard(page).getByLabel(`Nome do treino ${i + 1}`).fill(name);
+ await next(page);
+}
+
+async function addExercise(page: Page, query: string, name: string) {
+ await wizard(page).getByRole('searchbox', { name: 'Buscar exercício' }).fill(query);
+ await wizard(page).getByRole('button', { name: `Adicionar ${name}`, exact: true }).click();
+}
+
+test('busca, edição e ordem pelos botões e por arraste', async ({ page }) => {
+ test.skip(!enabled, 'Requer build com VITE_MANUAL_PLAN=1');
+ await prepareDays(page, ['Treino A', 'Treino B']);
+ await wizard(page).getByRole('searchbox', { name: 'Buscar exercício' }).fill('zzzzzz');
+ await expect(wizard(page).getByText('Nenhum exercício encontrado.')).toBeVisible();
+ await next(page);
+ await expect(wizard(page).getByRole('alert')).toHaveText('Escolha ao menos um exercício em Treino A');
+ await wizard(page).getByLabel('Grupo muscular').selectOption('peito');
+ await addExercise(page, 'supino', 'Supino com halteres');
+ await addExercise(page, 'flexao', 'Flexão de braço');
+ await wizard(page).getByLabel('Treino do dia').selectOption('1');
+ await wizard(page).getByLabel('Grupo muscular').selectOption('');
+ await addExercise(page, 'agachamento', 'Agachamento com barra');
+ await next(page);
+ await expect(heading(page, 'Séries e repetições')).toBeFocused();
+ await wizard(page).getByLabel('Treino do dia').selectOption('0');
+ await wizard(page).getByRole('button', { name: 'Editar séries e repetições de Supino com halteres' }).click();
+ const sheet = page.getByRole('dialog', { name: 'Supino com halteres' });
+ await sheet.getByLabel('Séries do bloco 1', { exact: true }).fill('13');
+ await sheet.getByRole('button', { name: 'Salvar' }).click();
+ await expect(sheet.getByText('Use de 1 a 12 séries.')).toBeVisible();
+ await sheet.getByLabel('Séries do bloco 1', { exact: true }).fill('4');
+ await sheet.getByLabel('Repetições do bloco 1', { exact: true }).fill('9-11');
+ await sheet.getByRole('button', { name: 'Salvar' }).click();
+ await expect(wizard(page).getByText(/9–11/)).toBeVisible();
+ await next(page);
+ const order = wizard(page).getByRole('list', { name: 'Ordem dos exercícios' });
+ const names = () => order.getByRole('heading').allTextContents();
+ await expect.poll(names).toEqual(['Supino com halteres', 'Flexão de braço']);
+ await order.getByRole('button', { name: 'Descer Supino com halteres' }).press('Enter');
+ await expect.poll(names).toEqual(['Flexão de braço', 'Supino com halteres']);
+ const from = (await order.locator('.manual-grip').last().boundingBox())!;
+ const to = (await order.getByRole('heading').first().boundingBox())!;
+ await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+ await page.mouse.down();
+ await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 });
+ await page.mouse.up();
+ await expect.poll(names).toEqual(['Supino com halteres', 'Flexão de braço']);
+ await page.keyboard.press('Escape');
+ await expect(wizard(page).getByText(/9–11/)).toBeVisible();
+ await next(page);
+ await expect.poll(names).toEqual(['Supino com halteres', 'Flexão de braço']);
+});
+
 test('idade informada abaixo de 14 bloqueia ao pular as metas', async ({ page }) => {
  test.skip(!enabled, 'Requer build com VITE_MANUAL_PLAN=1');
  await begin(page);

@@ -4,14 +4,16 @@ import {
  DAYS_OPTIONS, answersFromStored, planBlockedReason, validateOnboardingAnswers,
  type DaysPerWeek, type Duration, type Experience, type Goal, type SafetyAnswer,
 } from '../../../domain/onboarding';
-import { MANUAL_DAY_NAME_MAX, MANUAL_DAY_TYPES, createManualDraft, resizeManualDraft, updateManualDay, type ManualDayType, type ManualDraft } from '../../../domain/manualPlan';
-import { manualSafety } from '../../../domain/manualSafety';
+import { MANUAL_DAY_NAME_MAX, MANUAL_DAY_TYPES, addManualExercise, createManualDraft, editManualPrescription, moveManualExercise, removeManualExercise, resizeManualDraft, updateManualDay, validateManualDraft, type ExerciseCatalog, type ManualDayType, type ManualDraft } from '../../../domain/manualPlan';
+import { manualFeedback } from '../../../domain/manualFeedback';
+import { manualExerciseAllowed, manualSafety } from '../../../domain/manualSafety';
 import { Icon } from '../../../ui/icons';
 import { BodyFields, Choice, DURS, EXPS, GOALS, SafetyFields, toggleSafetyAnswer, type Body } from '../AssistantFields';
 import { BLOCKED, BLOCKED_TITLE, CLEARANCE_TEXT, WARN } from '../assistantText';
+import { DaySelector, EditPrescriptions, OrderExercises, PickExercises, VolumeSummary } from './ManualExercises';
 import './manual.css';
 
-type Step = 'safety' | 'body' | 'blocked' | 'warnings' | 'level' | 'days' | 'names';
+type Step = 'safety' | 'body' | 'blocked' | 'warnings' | 'level' | 'days' | 'names' | 'pick' | 'prescription' | 'order';
 const EMPTY_BODY: Body = { age: '', heightCm: '', weightKg: '' };
 const TITLES: Record<Step, string> = {
  safety: 'Alguma destas situações vale para você?',
@@ -21,6 +23,9 @@ const TITLES: Record<Step, string> = {
  level: 'Seu nível e seu tempo',
  days: 'Quantos dias por semana você pode fazer musculação?',
  names: 'Nome e tipo de cada dia',
+ pick: 'Exercícios do dia',
+ prescription: 'Séries e repetições',
+ order: 'Ordem dos exercícios',
 };
 
 export default function ManualPlan({ onExit, backRef }: { onExit: () => void; backRef: RefObject<(() => boolean) | null> }) {
@@ -34,6 +39,8 @@ export default function ManualPlan({ onExit, backRef }: { onExit: () => void; ba
  const [experience, setExperience] = useState<Experience>(base.experience);
  const [duration, setDuration] = useState<Duration>(base.duration);
  const [draft, setDraft] = useState<ManualDraft | null>(null);
+ const [catalog] = useState<ExerciseCatalog>(() => state?.catalog.plan.ex ?? {});
+ const [activeDay, setActiveDay] = useState(0);
  const [tried, setTried] = useState(false);
  const heading = useRef<HTMLHeadingElement>(null);
  const choice = { ...base, safety: selected, goal: goal ?? base.goal, experience, duration };
@@ -44,6 +51,11 @@ export default function ManualPlan({ onExit, backRef }: { onExit: () => void; ba
  const blocked = immediateBlock ?? safeguards?.blocked;
  const needsWarnings = !!(safeguards?.warnings.length || safeguards?.requiresClearance);
  const time = safeguards && !safeguards.durations.includes(duration) ? 'medio' : duration;
+ const editingExercises = step === 'pick' || step === 'prescription' || step === 'order';
+ const available = draft && checked.ok && editingExercises
+  ? Object.fromEntries(Object.entries(catalog).filter(([id]) => manualExerciseAllowed(id, checked.value))) : catalog;
+ const draftErrors = draft ? validateManualDraft(draft, available) : null;
+ const feedback = draft && editingExercises ? manualFeedback(draft, catalog) : null;
  const go = (to: Step) => { setTried(false); setStep(to); };
  useEffect(() => { heading.current?.focus({ preventScroll: true }); window.scrollTo(0, 0); }, [step]);
 
@@ -56,6 +68,9 @@ export default function ManualPlan({ onExit, backRef }: { onExit: () => void; ba
    case 'level': go(needsWarnings ? 'warnings' : 'body'); break;
    case 'days': go('level'); break;
    case 'names': go('days'); break;
+   case 'pick': go('names'); break;
+   case 'prescription': go('pick'); break;
+   case 'order': go('prescription'); break;
   }
   return true;
  };
@@ -86,6 +101,15 @@ export default function ManualPlan({ onExit, backRef }: { onExit: () => void; ba
    setDuration(time);
    go('days');
   } else if (step === 'days') go('names');
+  else if (step === 'names') {
+   if (draftErrors?.names.some(Boolean)) { setTried(true); return; }
+   setActiveDay(0);
+   go('pick');
+  } else if (step === 'pick' && draftErrors) {
+   const missing = draftErrors.exercises.findIndex(Boolean);
+   if (missing >= 0) { setActiveDay(missing); setTried(true); return; }
+   go('prescription');
+  } else if (step === 'prescription') go('order');
  };
 
  let content: ReactNode;
@@ -126,7 +150,10 @@ export default function ManualPlan({ onExit, backRef }: { onExit: () => void; ba
   <div className="as-field">
    <label htmlFor={`manual-name-${index}`}>Nome do treino {index + 1}</label>
    <input id={`manual-name-${index}`} maxLength={MANUAL_DAY_NAME_MAX} value={day.name}
+    aria-invalid={tried && !!draftErrors?.names[index] || undefined}
+    aria-describedby={tried && draftErrors?.names[index] ? `manual-name-error-${index}` : undefined}
     onChange={event => setDraft(updateManualDay(draft, index, { name: event.target.value }))} />
+   {tried && draftErrors?.names[index] ? <p className="in-error" id={`manual-name-error-${index}`}>{draftErrors.names[index]}</p> : null}
   </div>
   <div className="as-field">
    <label htmlFor={`manual-type-${index}`}>Tipo do treino {index + 1}</label>
@@ -136,6 +163,20 @@ export default function ManualPlan({ onExit, backRef }: { onExit: () => void; ba
    </select>
   </div>
  </fieldset>);
+ if (editingExercises && draft) content = <>
+  <DaySelector draft={draft} active={activeDay} onChange={setActiveDay} />
+  {step === 'pick' ? <PickExercises draft={draft} day={activeDay} catalog={catalog} available={available}
+   onAdd={id => setDraft(addManualExercise(draft, activeDay, id, available))}
+   onRemove={index => setDraft(removeManualExercise(draft, activeDay, index))} /> : null}
+  {step === 'prescription' ? <EditPrescriptions draft={draft} day={activeDay} catalog={catalog}
+   onSave={(index, sets, reps) => {
+    const result = editManualPrescription(draft, activeDay, index, sets, reps);
+    setDraft(result.draft);
+    return result.errors;
+   }} /> : null}
+  {step === 'order' ? <OrderExercises draft={draft} day={activeDay} catalog={catalog}
+   onMove={(from, to) => setDraft(moveManualExercise(draft, activeDay, from, activeDay, to))} /> : null}
+ </>;
 
  return <div className="as manual" role="dialog" aria-modal="true" aria-labelledby="as-h" onKeyDown={event => {
   if (event.key === 'Escape') { event.preventDefault(); goBack(); }
@@ -150,9 +191,11 @@ export default function ManualPlan({ onExit, backRef }: { onExit: () => void; ba
    <h1 id="as-h" ref={heading} tabIndex={-1}>{TITLES[step]}</h1>
    {content}
   </div>
-  {step !== 'blocked' && step !== 'names' ? <div className="as-foot">
+  {step !== 'blocked' ? <div className="as-foot">
+   {feedback ? <VolumeSummary volume={feedback.volume} /> : null}
    {missingSafety ? <p className={tried ? 'in-error' : 'muted'} role={tried ? 'alert' : undefined}>Marque uma opção para continuar.</p> : null}
-   <button type="button" className="button block" aria-disabled={missingSafety || (step === 'warnings' && safeguards?.requiresClearance && !cleared) || undefined} onClick={next}>Continuar</button>
+   {step === 'pick' && tried && draftErrors?.exercises[activeDay] ? <p className="in-error" role="alert">{draftErrors.exercises[activeDay]}</p> : null}
+   {step !== 'order' ? <button type="button" className="button block" aria-disabled={missingSafety || (step === 'warnings' && safeguards?.requiresClearance && !cleared) || undefined} onClick={next}>Continuar</button> : null}
   </div> : null}
  </div>;
 }

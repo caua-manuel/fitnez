@@ -1,2 +1,17 @@
 .manual-day .as-field{margin-bottom:8px}
 .manual-day select{width:100%;min-height:48px}
+.manual-filter{margin:12px 0}
+.manual-filter select{width:100%;min-height:48px}
+.manual-selection{padding:12px 0}
+.manual-list,.manual-results{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}
+.manual-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.manual-list>.manual-row,.manual-order{padding:8px 12px;border:1px solid var(--border);border-radius:12px}
+.manual-row p{margin:4px 0;font-size:.875rem}
+.manual-results{max-height:17rem;overflow:auto;overscroll-behavior:contain;padding:4px}
+.manual-results .button{display:grid;grid-template-columns:40px minmax(0,1fr) 18px;text-align:left;min-height:56px;gap:10px;padding:8px 10px}
+.manual-results small{display:block;color:var(--muted-foreground);font-weight:400}
+.manual-thumb{object-fit:cover;border-radius:8px;background:var(--secondary)}
+.manual-prescription{margin:0 0 12px}
+.manual-grip{width:44px;height:44px;display:grid;place-items:center;flex:none;touch-action:none;cursor:grab;color:var(--muted-foreground)}
+.manual-grip:active{cursor:grabbing}
+.manual-order-actions{display:flex;gap:8px}
