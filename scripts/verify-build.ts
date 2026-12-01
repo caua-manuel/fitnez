@@ -76,6 +76,8 @@ assert.ok(guiaChunks.some(file => file.endsWith('.js')), 'A folha Como fazer pre
 assert.ok(guiaChunks.every(file => !iniciais.includes(file)), 'Como fazer entrou na carga inicial.');
 assert.ok(iniciais.some(file => file.endsWith('.js')), 'Nenhum script de assets/ citado no index.html.');
 for (const file of iniciais) assert.ok(artifact.includes(file), `index.html cita arquivo ausente: ${file}`);
+const scriptsIniciais = await Promise.all(iniciais.filter(file => file.endsWith('.js')).map(file => readFile(join('dist', file), 'utf8')));
+assert.ok(scriptsIniciais.every(code => !/punho_cotovelo|treino_curto/.test(code)), 'O motor do assistente entrou na carga inicial.');
 const tamanhos: Record<string, number> = {};
 for (const file of artifact.filter(file => /^assets\/[^/]+\.(?:js|css)$/.test(file))) {
   tamanhos[file] = gzipSync(await readFile(join('dist', file))).length;

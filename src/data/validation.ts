@@ -3,7 +3,7 @@ import type { Payload, StateV3 } from '../application/repository';
 import { isValidDietTargetsSetting } from '../domain/dietTargets';
 import { LIMITS as L } from '../domain/limits';
 import { checkStoredProfile } from '../domain/profile';
-import { checkStoredOnboarding } from '../domain/onboarding';
+import { checkStoredOnboarding } from '../domain/onboardingAnswers';
 import { checkStoredExerciseNotes } from '../domain/exerciseNotesCheck';
 import { checkStoredPlates } from '../domain/plates';
 import { USAGE_MAX } from '../domain/userData';

@@ -23,7 +23,7 @@ import { DataInicioSheet } from './DataInicioSheet';
 import { ApagarDados } from './ApagarDados';
 import { ConfirmSheet } from '../../ui/Sheet';
 import { openAssistant } from '../assistente/store';
-import { canUndoOnboarding } from '../../application/onboarding';
+import { canUndoOnboarding } from '../../application/onboardingUndo';
 import { undoAssistantPlan } from '../assistente/undo';
 import { InstalarApp } from './InstalarApp';
 import { CountUp } from '../../ui/motion';

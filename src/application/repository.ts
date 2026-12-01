@@ -1,5 +1,5 @@
 ﻿import type { DietTargetsSetting } from '../domain/dietTargets';
-import type { OnboardingSetting } from '../domain/onboarding';
+import type { OnboardingSetting } from '../domain/onboardingAnswers';
 import type { Prompts, Usage } from '../domain/userData';
 export type { Prompts, Usage };
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };

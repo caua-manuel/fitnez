@@ -1,5 +1,5 @@
 import type { Repository, StateV3 } from '../../application/repository';
-import { undoOnboarding } from '../../application/onboarding';
+import { undoOnboarding } from '../../application/onboardingUndo';
 
 /**
  * Um desfazer só (ADR 013): volta o cardápio gerado, se houver, e depois o plano do assistente.
