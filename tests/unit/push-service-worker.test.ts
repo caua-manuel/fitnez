@@ -34,6 +34,7 @@ describe('notificações do service worker', () => {
   expect(render('treino', summary, day)).toEqual({ body: 'Hoje é Pernas A. Toque para começar.', route: '#treino/_/hoje', tag: 'lembrete-treino' });
   expect(render('treino', summary, '2026-12-02').body).toBe('Hoje é dia de descanso. Que tal alongar 10 minutos?');
   expect(render('dieta', summary, day).body).toBe('Faltam 3 refeições para anotar hoje.');
+  expect(render('dieta', { ...summary, diet: { day, pending: 1 } }, day).body).toBe('Falta 1 refeição para anotar hoje.');
   expect(render('dieta', { ...summary, diet: { day, pending: 0 } }, day).body).toBe('Dieta do dia anotada. Bom trabalho!');
   expect(render('treino', null, day).body).toBe('Hora do treino de hoje.');
   expect(render('treino', { workouts: [] }, day).body).toBe('Hora do treino de hoje.');

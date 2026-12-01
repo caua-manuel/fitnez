@@ -71,7 +71,9 @@ function notificationForPush(type, summary, day) {
   let body = 'Hora de anotar a comida.';
   const diet = summary?.diet;
   if (diet?.day === day && Number.isInteger(diet.pending) && diet.pending >= 0 && diet.pending <= 5) {
-   body = diet.pending ? `Faltam ${diet.pending} refeições para anotar hoje.` : 'Dieta do dia anotada. Bom trabalho!';
+   if (diet.pending === 1) body = 'Falta 1 refeição para anotar hoje.';
+   else if (diet.pending > 1) body = `Faltam ${diet.pending} refeições para anotar hoje.`;
+   else body = 'Dieta do dia anotada. Bom trabalho!';
   }
   return { body, route: '#dieta', tag: 'lembrete-dieta' };
  }
