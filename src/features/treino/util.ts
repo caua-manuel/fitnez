@@ -26,10 +26,7 @@ export function weekDays(state: StateV3, week: number): DayIso[] {
 
 export const WEEKDAYS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'] as const;
 
-export const GROUP_LABEL: Record<MuscleGroup, string> = {
- peito: 'Peito', costas: 'Costas', 'ombro-lateral': 'Ombro lateral', 'ombro-posterior': 'Ombro posterior', press: 'Ombros',
- biceps: 'Bíceps', triceps: 'Tríceps', quadriceps: 'Quadríceps', 'posterior-gluteos': 'Posterior e glúteos', panturrilha: 'Panturrilha', core: 'Core',
-};
+export { GROUP_LABEL } from '../../domain/muscleGroups';
 
 export type SessionKind = 'superior' | 'inferior' | 'outro';
 export function sessionKind(plan: Plan, id: string): SessionKind {

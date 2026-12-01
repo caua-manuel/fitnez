@@ -138,6 +138,52 @@ function fixedWeek(a: OnboardingAnswers): (Payload | null)[] {
  return week;
 }
 
+export function distributeTrainingWeek<Id extends string>(
+ week: readonly (Payload | null)[], split: readonly Id[],
+ isLeg: (id: Id) => boolean, hasLegs: (id: Id) => boolean, full = false,
+): { sched: Payload[]; scheduledGymDays: number } {
+ const days = split.length;
+ // Dias da semana (2.3)
+ const chosen: number[] = [];
+ if (!full) {
+  for (const d of [...(PREFERRED[days] ?? []), 0, 1, 2, 3, 4, 5, 6]) { if (chosen.length >= days) break; if (!week[d] && !chosen.includes(d)) chosen.push(d); }
+  chosen.sort((x, y) => x - y);
+ }
+ const assigned = chosen.map((d, i) => ({ day: d, key: split[i] }));
+ const busy = (d: number) => week[d] !== null;
+ const legOk = (d: number) => !busy(d) && !busy((d + 1) % 7);
+ // Pernas no dia ou na véspera de atividade fixa: troca com um treino que não é de pernas, primeiro os seguintes,
+ // depois os anteriores (do mais próximo ao mais distante), desde que o dia do parceiro sirva para pernas (ADR 012).
+ for (let i = 0; i < assigned.length; i++) {
+  const a = assigned[i];
+  if (!isLeg(a.key) || legOk(a.day)) continue;
+  const ok = (k: number) => !isLeg(assigned[k].key) && legOk(assigned[k].day);
+  let j = -1;
+  for (let k = i + 1; k < assigned.length && j < 0; k++) if (ok(k)) j = k;
+  for (let k = i - 1; k >= 0 && j < 0; k--) if (ok(k)) j = k;
+  if (j >= 0) { const t = a.key; a.key = assigned[j].key; assigned[j].key = t; }
+ }
+ const slots: (Id | null)[] = Array(7).fill(null);
+ for (const a of assigned) slots[a.day] = a.key;
+ // Treinos com pernas em dias seguidos: o segundo vai para um dia livre que não fique ao lado de outro treino
+ // com pernas nem na véspera de atividade fixa. Sem dia assim, fica como está (ADR 012).
+ const legDay = (d: number) => { const k = slots[d]; return k !== null && hasLegs(k); };
+ for (let d = 0; d < 7; d++) {
+  const e = (d + 1) % 7;
+  if (!legDay(d) || !legDay(e)) continue;
+  for (let f = 0; f < 7; f++) {
+   if (slots[f] !== null || busy(f) || busy((f + 1) % 7)) continue;
+   const prev = (f + 6) % 7, next = (f + 1) % 7;
+   if ((prev !== e && legDay(prev)) || (next !== e && legDay(next))) continue;
+   slots[f] = slots[e]; slots[e] = null;
+   break;
+  }
+ }
+ const sched: Payload[] = week.map(x => (x ? { ...x } : { k: 'rest' }));
+ slots.forEach((k, d) => { if (k) sched[d] = { k: 'gym', s: k }; });
+ return { sched, scheduledGymDays: assigned.length };
+}
+
 export interface GeneratedPlan {
  /** Só os exercícios e treinos gerados. Use `mergeGeneratedPlan` para juntar ao plano atual. */
  plan: { ex: Record<string, Exercise>; sess: Record<string, Session>; order: string[]; rir?: string[] };
@@ -185,44 +231,7 @@ export function buildPlanFromAnswers(answers: OnboardingAnswers, catalog: Readon
  if (full) warnings.push('semana-cheia');
  const split = splitFor(days, exp);
 
- // Dias da semana (2.3)
- const chosen: number[] = [];
- if (!full) {
-  for (const d of [...(PREFERRED[days] ?? []), 0, 1, 2, 3, 4, 5, 6]) { if (chosen.length >= days) break; if (!week[d] && !chosen.includes(d)) chosen.push(d); }
-  chosen.sort((x, y) => x - y);
- }
- const assigned = chosen.map((d, i) => ({ day: d, key: split[i] }));
- const busy = (d: number) => week[d] !== null;
- const legOk = (d: number) => !busy(d) && !busy((d + 1) % 7);
- // Pernas no dia ou na véspera de atividade fixa: troca com um treino que não é de pernas, primeiro os seguintes,
- // depois os anteriores (do mais próximo ao mais distante), desde que o dia do parceiro sirva para pernas (ADR 012).
- for (let i = 0; i < assigned.length; i++) {
-  const a = assigned[i];
-  if (!isLegSession(a.key) || legOk(a.day)) continue;
-  const ok = (k: number) => !isLegSession(assigned[k].key) && legOk(assigned[k].day);
-  let j = -1;
-  for (let k = i + 1; k < assigned.length && j < 0; k++) if (ok(k)) j = k;
-  for (let k = i - 1; k >= 0 && j < 0; k--) if (ok(k)) j = k;
-  if (j >= 0) { const t = a.key; a.key = assigned[j].key; assigned[j].key = t; }
- }
- const slots: (SessionKey | null)[] = Array(7).fill(null);
- for (const a of assigned) slots[a.day] = a.key;
- // Treinos com pernas em dias seguidos: o segundo vai para um dia livre que não fique ao lado de outro treino
- // com pernas nem na véspera de atividade fixa. Sem dia assim, fica como está (ADR 012).
- const legDay = (d: number) => { const k = slots[d]; return k !== null && hasLegs(k); };
- for (let d = 0; d < 7; d++) {
-  const e = (d + 1) % 7;
-  if (!legDay(d) || !legDay(e)) continue;
-  for (let f = 0; f < 7; f++) {
-   if (slots[f] !== null || busy(f) || busy((f + 1) % 7)) continue;
-   const prev = (f + 6) % 7, next = (f + 1) % 7;
-   if ((prev !== e && legDay(prev)) || (next !== e && legDay(next))) continue;
-   slots[f] = slots[e]; slots[e] = null;
-   break;
-  }
- }
- const sched: Payload[] = week.map(x => (x ? { ...x } : { k: 'rest' }));
- slots.forEach((k, d) => { if (k) sched[d] = { k: 'gym', s: k }; });
+ const { sched, scheduledGymDays } = distributeTrainingWeek(week, split, isLegSession, hasLegs, full);
 
  // Exercícios, séries e tempo (ADR 015): o motor escolhe, ajusta o volume por grupo e confere o tempo.
  const goal = buildDietTargetsFromAnswers(answers).effectiveGoal;
@@ -265,7 +274,7 @@ export function buildPlanFromAnswers(answers: OnboardingAnswers, catalog: Readon
  if (exp === 'intermediario' && split.length === 2) warnings.push('tres-dias');
  if (conservative || older) plan.rir = [...RIR_CONSERVADOR];
  else if (exp !== 'intermediario') plan.rir = [...RIR_BEGINNER];
- return { plan, sched, gymDays: split.length, scheduledGymDays: assigned.length, experience: exp, duration, warnings, daysReason, weeklySets: res.weekly, sessionMinutes: res.minutes, notes: res.notes };
+ return { plan, sched, gymDays: split.length, scheduledGymDays, experience: exp, duration, warnings, daysReason, weeklySets: res.weekly, sessionMinutes: res.minutes, notes: res.notes };
 }
 
 /**

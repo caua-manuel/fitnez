@@ -256,15 +256,16 @@ export function restFor(id: string, base: Exercise, role: Role, volExp: Experien
  * Minutos estimados do treino (handoff seção 6.1): aquecimento geral, aproximação nos principais com carga (2 séries no primeiro,
  * 1 nos demais), séries com descanso entre elas e troca entre exercícios. Usa o bloco mais pesado.
  */
-export function estimateMinutes(ids: readonly string[], sets: Readonly<Record<string, number>>, roles: Readonly<Record<string, Role>>, catalog: Readonly<Record<string, Exercise>>, volExp: Experience, duration: Duration, place: Place, growth: Growth = 'normal'): number {
+export function estimateMinutes(ids: readonly string[], sets: Readonly<Record<string, number>>, roles: Readonly<Record<string, Role>>, catalog: Readonly<Record<string, Exercise>>, volExp: Experience, duration: Duration, place: Place, growth: Growth = 'normal', prescriptions?: readonly Pick<Exercise, 's' | 'rest'>[]): number {
  let sec = TIME.warmupMin * 60;
  let firstLoaded = true;
- for (const id of ids) {
+ for (const [index, id] of ids.entries()) {
   const base = catalog[id];
   const role = roles[id] ?? 'acessorio';
-  const rest = base ? restFor(id, base, role, volExp, duration) : 60;
+  const prescribed = prescriptions?.[index];
+  const rest = prescribed?.rest ?? (base ? restFor(id, base, role, volExp, duration) : 60);
   const first = sets[id] ?? 2;
-  const s = Math.max(...setsPattern(volExp, role, first, growth));
+  const s = Math.max(...(prescribed?.s ?? setsPattern(volExp, role, first, growth)));
   const unilateral = !!base && /spor (lado|perna)s*$/.test(String(base.r[0] ?? ''));
   sec += s * (unilateral ? TIME.setSecUnilateral : TIME.setSec) + (s - 1) * rest + (place === 'academia' ? TIME.transitionSecGym : TIME.transitionSecHome);
   if (role === 'principal' && base && base.m === 'kg') { sec += (firstLoaded ? 2 : 1) * TIME.approachSetSec; firstLoaded = false; }

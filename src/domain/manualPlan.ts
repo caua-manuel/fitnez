@@ -1,7 +1,7 @@
 import type { Exercise } from '../application/repository';
 import { validatePrescription, type DraftErrors } from './exerciseDraft';
 import { muscleGroupOf } from './muscleGroups';
-import { DAYS_OPTIONS, sessionLabel, splitFor, type DaysPerWeek, type Duration, type Experience, type GeneratedPlan, type Place, type SessionKey } from './onboarding';
+import { DAYS_OPTIONS, distributeTrainingWeek, sessionLabel, splitFor, type DaysPerWeek, type Duration, type Experience, type GeneratedPlan, type Place, type SessionKey } from './onboarding';
 import { ENGINE_EXERCISE_IDS, LOAD_LIMITED, orderClass, restFor, setsPattern, VOLUME, type Role } from './planEngine';
 
 export const MANUAL_MAX_EXERCISES = 10;
@@ -182,4 +182,11 @@ export function manualPlanForMerge(draft: ManualDraft, catalog: ExerciseCatalog,
   plan.order.push(id);
  }
  return plan;
+}
+
+export function manualSchedule(draft: ManualDraft, sessions = draft.days.map((_, i) => String(i))) {
+ const type = new Map(sessions.map((id, i) => [id, draft.days[i].type]));
+ const isLeg = (id: string) => type.get(id) === 'pernas';
+ const hasLegs = (id: string) => isLeg(id) || type.get(id) === 'inteiro';
+ return distributeTrainingWeek(Array(7).fill(null), sessions, isLeg, hasLegs).sched;
 }
