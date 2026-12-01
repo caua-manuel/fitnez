@@ -1,0 +1,30 @@
+name = "fitnez-push"
+main = "src/worker.ts"
+compatibility_date = "2026-11-25"
+workers_dev = true
+preview_urls = false
+send_metrics = false
+
+[observability]
+enabled = false
+
+[observability.logs]
+enabled = false
+invocation_logs = false
+
+[observability.traces]
+enabled = false
+
+[observability.issues]
+enabled = false
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[[durable_objects.bindings]]
+name = "REMINDERS"
+class_name = "Reminders"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Reminders"]

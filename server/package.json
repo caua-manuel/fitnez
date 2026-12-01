@@ -1,0 +1,16 @@
+{
+  "name": "fitnez-push",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "vapid": "node scripts/vapid.mjs",
+    "wrangler": "wrangler"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261123.1",
+    "wrangler": "4.168.0"
+  }
+}

@@ -1,0 +1,11 @@
+# ADR 017 — Lembretes por push
+
+Fitnez usa o Worker próprio `fitnez-push`, com URL, VAPID e armazenamento próprios. O plano, a rotina, o conteúdo das refeições e o histórico ficam no aparelho.
+
+Um Durable Object com SQLite no plano grátis mantém o registro com hash SHA-256 do código, inscrição de push (endpoint e chaves), fuso IANA, horários escolhidos, última data de envio por tipo e data da última atualização. Uma única instância coordena alterações e envios concorrentes. Cada tipo pode ser enviado uma vez por dia local. Reserva-se a data antes do envio para evitar duplicatas quando o resultado da rede é incerto. O cron roda a cada 15 minutos, com TTL de 2 h e urgência normal. Respostas 404 ou 410 do provedor e 60 dias sem atualização removem a inscrição.
+
+Os limites adotam janelas fixas e globais de 30 chamadas por hora por hash e 120 por minuto por rota. Os contadores técnicos separados guardam somente a chave (hash ou rota), a janela, a contagem e a expiração. Expiram no fim da janela e são removidos no próximo cron. O Worker atende CORS somente para a origem do Fitnez, aceita corpo de até 4 KB e mantém logs e traces desativados. A chave privada VAPID fica no secret do Worker.
+
+Texto aprovado para o Perfil e o README: “Se você ligar os lembretes, o Fitnez guarda num servidor apenas o endereço de notificação do aparelho e os horários escolhidos. Nada do seu treino ou da sua dieta sai do aparelho.”
+
+O dono gera as chaves, configura e publica o Worker, fornece a URL e a chave pública no build e executa o teste com o iPhone físico. Veja a [especificação](../especificacoes/lembretes-push.md) e a [cobertura do plano grátis](https://developers.cloudflare.com/workers/platform/pricing/).
