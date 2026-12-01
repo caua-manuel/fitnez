@@ -114,8 +114,15 @@ export async function handleRequest(request: Request, backend: Backend): Promise
       action = { kind: 'put', data };
     } else {
       if (request.body) {
-        await request.body.cancel();
-        return reply(400);
+        const reader = request.body.getReader();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value.byteLength) {
+            await reader.cancel();
+            return reply(400);
+          }
+        }
       }
       action = { kind: request.method === 'DELETE' ? 'delete' : 'test' };
     }

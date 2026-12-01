@@ -3,6 +3,8 @@ import { readFile, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { Script } from 'node:vm';
+import { loadEnv } from 'vite';
+import { resolvePushOrigin } from './push-origin.ts';
 import { resolveBasePath } from './base-path.ts';
 import { verificarRecursoRemoto, verificarSegurancaHtml } from './csp-check.ts';
 import { arquivosIniciais, entradasDinamicasDaDemo, importsEstaticosDaDemo, medir, resumoOrcamento, verificarDemoForaDoHtml, verificarOrcamento } from './build-budget.ts';
@@ -61,7 +63,8 @@ for (const s of manifest.shortcuts) {
 }
 const html = await readFile('dist/index.html', 'utf8');
 assert.ok(html.includes(`href="${base}manifest.webmanifest"`));
-const falhas = verificarSegurancaHtml(html);
+const pushOrigin = resolvePushOrigin(loadEnv('production', process.cwd(), 'VITE_').VITE_PUSH_URL);
+const falhas = verificarSegurancaHtml(html, pushOrigin);
 for (const file of artifact.filter(file => /\.(?:css|webmanifest)$/.test(file))) {
   falhas.push(...verificarRecursoRemoto(file, await readFile(join('dist', file), 'utf8')));
 }

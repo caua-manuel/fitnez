@@ -1,4 +1,4 @@
-﻿import type { DietTargetsSetting } from '../domain/dietTargets';
+import type { DietTargetsSetting } from '../domain/dietTargets';
 import type { OnboardingSetting } from '../domain/onboardingAnswers';
 import type { Prompts, Usage } from '../domain/userData';
 export type { Prompts, Usage };
@@ -13,10 +13,13 @@ export interface DayRecord extends Payload { log?: Record<string, Payload[]>; do
  workout?: WorkoutMeta; // legado: mantido igual ao último treino tocado; leia via src/domain/workoutRecord
  workouts?: Record<string, WorkoutMeta>; // um registro por treino do dia, chave = sessionId
  acts?: Partial<Record<'gym'|'bjj'|'volei'|'esporte'|'cond', boolean>> }
+export type ReminderType = 'treino' | 'dieta';
+export type ReminderTimes = Partial<Record<ReminderType, string>>;
+export interface PushSettings { code?: string; times: ReminderTimes; hours?: ReminderTimes }
 export interface StateV3 extends Payload {
  v: 3; revision: number;
  catalog: { plan: Plan; diet: Payload; recipes: Payload[]; revision: number; [key: string]: any };
- settings: { start: string; startConfirmed?: boolean; dietTargets?: DietTargetsSetting; onboarding?: OnboardingSetting; sched: Payload[]; theme: 'auto'|'light'|'dark'; sleepOk?: Record<string, boolean>; profile?: { name: string; goal: string; age?: number; weightKg?: number; heightCm?: number }; notifications?: { enabled: boolean; restEnd: boolean };
+ settings: { start: string; startConfirmed?: boolean; dietTargets?: DietTargetsSetting; onboarding?: OnboardingSetting; sched: Payload[]; theme: 'auto'|'light'|'dark'; sleepOk?: Record<string, boolean>; profile?: { name: string; goal: string; age?: number; weightKg?: number; heightCm?: number }; notifications?: { enabled: boolean; restEnd: boolean; push?: PushSettings };
   /** ADR 011 (1.3): último plano de amigo aplicado; `undoKey` aponta para `recovery['plan-import-undo:<t>']` (1 nível). */ planImport?: { v: 1; appliedOn: string; name: string; undoKey?: string }; [key: string]: any };
  history: { days: Record<string, DayRecord>; measurements: Record<string, Payload>; [key: string]: any };
  snapshots: Record<string, Payload>; recovery: Record<string, Payload>;

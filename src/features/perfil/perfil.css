@@ -59,6 +59,13 @@
 .perfil .perfil-seg>:disabled{color:var(--muted-foreground);background:transparent}
 .perfil-notify{flex-wrap:wrap;align-items:center}
 .perfil-notify .grow{flex:1 1 0}
+.perfil-push{min-inline-size:0;border:0;margin:0;padding:0}
+.perfil-push legend{font-weight:600;margin-block:8px}
+.perfil-push .list-row{padding-inline:0}
+.perfil-push select{width:auto;min-height:48px}
+.perfil-push .secondary{margin-top:8px}
+.perfil-push button[aria-disabled="true"]{opacity:.65;cursor:default}
+.perfil-push p{margin-block:8px 0}
 .perfil-help{flex:1 0 100%;font-size:.875rem;font-weight:400;color:var(--muted-foreground);line-height:1.4;margin-top:-2px!important;padding-top:10px;border-top:1px solid var(--border)}
 .perfil-aviso{color:var(--warning);padding-top:0;border-top:0;margin-top:0!important}
 

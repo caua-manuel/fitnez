@@ -1,6 +1,6 @@
 # Fitnez
 
-Treino e dieta num só app, que monta o seu plano, registra cada série em segundos e funciona sem internet, com os dados guardados só no seu celular.
+Treino e dieta num só app, que monta o seu plano, registra cada série em segundos e funciona sem internet, com os dados de treino e dieta guardados no seu celular.
 
 <img src="docs/gifs/compactados/01-registrar-serie.gif" width="240" alt="Registrando uma série com a carga sugerida">
 
@@ -123,7 +123,7 @@ As ilustrações dos exercícios foram geradas com IA.
 
 ## Decisões técnicas
 
-1. **Dados só no aparelho.** Sem servidor, sem conta e sem custo: IndexedDB no navegador e backup em arquivo. O preço é que a perda de dados vira um problema do app, e por isso existem o lembrete de backup por dias de uso, o pedido de armazenamento persistente e a restauração transacional. ([ADR 002](docs/decisoes/002-armazenamento-local-migracao-backup.md))
+1. **Dados de treino e dieta no aparelho.** Sem conta e sem custo: IndexedDB no navegador e backup em arquivo. O preço é que a perda de dados vira um problema do app, e por isso existem o lembrete de backup por dias de uso, o pedido de armazenamento persistente e a restauração transacional. ([ADR 002](docs/decisoes/002-armazenamento-local-migracao-backup.md))
 2. **Regras em funções puras, com teste.** Progressão, deload, metas de dieta, estagnação e o assistente ficam em `src/domain/`, sem relógio, sem DOM e sem banco: a data entra como parâmetro. Assim a regra mais importante do app roda centenas de vezes por segundo nos testes, sem navegador.
 3. **Migração e restauração transacionais.** Importar um backup ou aplicar o plano de um amigo é uma única transação com revisão: ou entra tudo, ou nada muda, e o estado anterior fica guardado para desfazer.
 4. **Fila de gravações.** Cada toque atualiza a tela na hora e entra numa fila única de gravação. Se outra aba gravar antes, as mudanças pendentes são reaplicadas sobre o estado novo, em vez de uma sobrescrever a outra.
@@ -177,7 +177,7 @@ O Fitnez não substitui médico, nutricionista ou profissional de educação fí
 
 ## Privacidade
 
-Treinos, medidas e anotações ficam só no aparelho. Não há conta, analytics nem envio de dados. O plano compartilhado leva só o plano; o cartão da semana não leva peso nem medidas, a não ser que você marque.
+Treinos, medidas e anotações ficam só no aparelho. Não há conta nem analytics. Se você ligar os lembretes, o Fitnez guarda num servidor apenas o endereço de notificação do aparelho e os horários escolhidos. Nada do seu treino ou da sua dieta sai do aparelho. No iPhone, instale o Fitnez na tela de início para usar os lembretes. O plano compartilhado leva só o plano; o cartão da semana não leva peso nem medidas, a não ser que você marque.
 
 ## Licença
 

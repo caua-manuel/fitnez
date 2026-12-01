@@ -10,6 +10,15 @@ test('HTML com a CSP de produção passa', () => {
   assert.deepEqual(verificarSegurancaHtml(html(CSP_BOA)), []);
 });
 
+test('restringe a conexão externa ao Worker configurado', () => {
+  const host = 'https://fitnez-push.exemplo.workers.dev';
+  const csp = CSP_BOA.replace("connect-src 'self'", "connect-src 'self' " + host);
+  assert.deepEqual(verificarSegurancaHtml(html(csp), host), []);
+  assert.match(verificarSegurancaHtml(html(csp), 'https://outro.workers.dev')[0], /connect-src/);
+  assert.match(verificarSegurancaHtml(html(csp.replace(host, host + ' https://outro.workers.dev')), host)[0], /connect-src/);
+  assert.match(verificarSegurancaHtml(html(csp.replace("img-src 'self'", "img-src 'self' " + host)), host)[0], /img-src/);
+});
+
 test('aceita aspas codificadas como entidade (saída do Vite)', () => {
   assert.deepEqual(verificarSegurancaHtml(html(CSP_BOA.replaceAll("'", '&#39;'))), []);
   assert.ok(verificarSegurancaHtml(html(CSP_BOA.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'").replaceAll("'", '&#39;'))).length > 0);

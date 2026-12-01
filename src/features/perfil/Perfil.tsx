@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent, ReactNode } from 'react';
 import type { ImportPreview } from '../../application/repository';
 import { useData } from '../../app/DataProvider';
@@ -31,6 +31,10 @@ import { catalogOf } from '../dieta/dietData';
 import { csvFilename, exportDietCsv, exportLoadsCsv, exportMeasuresCsv } from '../../domain/csv';
 import type { CsvKind } from '../../domain/csv';
 import './perfil.css';
+
+const LembretesPush = import.meta.env.VITE_PUSH_URL && import.meta.env.VITE_PUSH_PUBLIC_KEY
+ ? lazy(() => import('./LembretesPush'))
+ : null;
 
 const persistenceLabels = { granted:'Concedido', denied:'Não concedido pelo navegador', unavailable:'Não disponível neste navegador', error:'Não foi possível consultar', 'not-requested':'Ainda não concedido' };
 const themes = [['auto', 'Automático', 'Auto'], ['light', 'Claro', 'Claro'], ['dark', 'Escuro', 'Escuro']] as const;
@@ -172,10 +176,10 @@ export function Perfil({ now = Date.now, offlineStatus = '' }: { now?: () => num
   if (notifyBusy) return;
   setNotifyBusy(true); setNotifyNote('');
   try {
-   if (enabled) { await commit(s => { s.settings.notifications = { restEnd: s.settings.notifications?.restEnd ?? true, enabled: false }; return s; }); return; }
+   if (enabled) { await commit(s => { s.settings.notifications = { ...s.settings.notifications, restEnd: s.settings.notifications?.restEnd ?? true, enabled: false }; return s; }); return; }
    const result = await enableNotifications();
    setNotify(result);
-   if (result === 'granted') { await commit(s => { s.settings.notifications = { restEnd: true, enabled: true }; return s; }); return; }
+   if (result === 'granted') { await commit(s => { s.settings.notifications = { ...s.settings.notifications, restEnd: true, enabled: true }; return s; }); return; }
    setNotifyNote(result === 'denied' ? 'As notificações estão bloqueadas neste navegador. Libere nas configurações do site e tente de novo.'
     : result === 'unsupported' ? 'Este navegador não oferece notificações aqui. No iPhone, instale o app na tela inicial para ativá-las.'
     : 'A permissão não foi concedida. Toque no interruptor para tentar de novo.');
@@ -335,10 +339,11 @@ export function Perfil({ now = Date.now, offlineStatus = '' }: { now?: () => num
 
    <div className="list-row perfil-notify">
     <span className="icon-tile soft sm"><Icon name="sino" size={22} /></span>
-    <span className="grow"><strong id="notif-rotulo">Notificações</strong><small>{notifyState}</small></span>
-    <button type="button" role="switch" className="switch" aria-checked={enabled && !demo} aria-labelledby="notif-rotulo" aria-describedby={demo ? 'notif-demo' : undefined} disabled={demo || notifyBusy || notify === 'unsupported' || notify === 'denied'} onClick={() => void toggleNotifications()} />
+    <span className="grow"><strong id="notif-rotulo">Notificações</strong><small>{LembretesPush ? 'Fim do descanso · ' : ''}{notifyState}</small></span>
+    <button type="button" role="switch" className="switch" aria-checked={enabled && !demo} aria-labelledby={LembretesPush ? undefined : 'notif-rotulo'} aria-label={LembretesPush ? 'Avisos de fim de descanso' : undefined} aria-describedby={demo ? 'notif-demo' : undefined} disabled={demo || notifyBusy || notify === 'unsupported' || notify === 'denied'} onClick={() => void toggleNotifications()} />
     {demo ? <p id="notif-demo" className="perfil-help">Saia da demonstração para usar com seus dados.</p> : null}
-    <p className="perfil-help">Avisos de fim de descanso. No iPhone, instale o app na tela inicial. Lembretes com o app fechado exigem um serviço de envio, que ainda não está ativo.</p>
+    <p className="perfil-help">Avisos de fim de descanso. No iPhone, instale o app na tela de início.</p>
+    {LembretesPush && !demo ? <Suspense fallback={null}><LembretesPush locked={locked} /></Suspense> : null}
     {notifyNote ? <p className="perfil-help perfil-aviso" role="status">{notifyNote}</p> : null}
    </div>
 

@@ -35,7 +35,7 @@ export function extrairCsp(html: string): string | null {
 
 const REMOTA = /^\s*(?:https?:)?\/\//i;
 
-export function verificarSegurancaHtml(html: string): string[] {
+export function verificarSegurancaHtml(html: string, pushOrigin = ''): string[] {
   const erros: string[] = [];
   const csp = extrairCsp(html);
   if (csp === null) return ['CSP ausente: o index.html não tem a meta Content-Security-Policy.'];
@@ -59,11 +59,12 @@ export function verificarSegurancaHtml(html: string): string[] {
     erros.push(`CSP: script-src deve ser exatamente 'self' (encontrado: ${scriptSrc ? scriptSrc.join(' ') : 'ausente'}).`);
   }
   const conexao = d.get('connect-src');
-  if (!conexao || conexao.some(v => v !== "'self'")) {
-    erros.push(`CSP: connect-src deve permitir somente 'self', sem origens externas (encontrado: ${conexao ? conexao.join(' ') : 'ausente'}).`);
+  const conexaoEsperada = pushOrigin ? `'self' ${pushOrigin}` : "'self'";
+  if (conexao?.join(' ') !== conexaoEsperada) {
+    erros.push(`CSP: connect-src deve ser exatamente ${conexaoEsperada} (encontrado: ${conexao?.join(' ') || 'ausente'}).`);
   }
   for (const [nome, valores] of d) {
-    const externas = valores.filter(v => /^(?:https?:|wss?:|\*|data:|blob:)/i.test(v) || v.includes('//'));
+    const externas = valores.filter(v => !(nome === 'connect-src' && v === pushOrigin)).filter(v => /^(?:https?:|wss?:|\*|data:|blob:)/i.test(v) || v.includes('//'));
     if (externas.length) erros.push(`CSP: ${nome} libera origem externa ou curinga: ${externas.join(' ')}.`);
   }
 

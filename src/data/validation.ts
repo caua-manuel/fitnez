@@ -1,4 +1,4 @@
-﻿import { RepositoryError } from '../application/repository';
+import { RepositoryError } from '../application/repository';
 import type { Payload, StateV3 } from '../application/repository';
 import { isValidDietTargetsSetting } from '../domain/dietTargets';
 import { LIMITS as L } from '../domain/limits';
@@ -58,7 +58,10 @@ function recipes(r: unknown) { list(r, 'Receitas', L.recipes, x => { object(x); 
 function settings(s: unknown) {
  object(s, 'Configurações'); civil(s.start); if(s.startConfirmed!==undefined) bool(s.startConfirmed,'Início confirmado'); if(s.dietTargets!==undefined && !isValidDietTargetsSetting(s.dietTargets)) fail('As metas de dieta do backup são inválidas.'); schedule(s.sched);
  if(!['auto','light','dark'].includes(s.theme)) fail('Tema inválido.');
- if (s.notifications !== undefined) { object(s.notifications, 'Notificações'); bool(s.notifications.enabled, 'Notificações'); bool(s.notifications.restEnd, 'Aviso de descanso'); }
+ if (s.notifications !== undefined) {
+  object(s.notifications, 'Notificações'); bool(s.notifications.enabled, 'Notificações'); bool(s.notifications.restEnd, 'Aviso de descanso');
+  if (s.notifications.push !== undefined) validatePush(s.notifications.push);
+ }
  if (s.sleepOk !== undefined) records(s.sleepOk, 'Sono', x => bool(x, 'Sono'), L.sleepWeeks);
  if (s.dietReviewDismissed !== undefined) text(s.dietReviewDismissed, 'Revisão da dieta', L.id);
  if (s.onboarding !== undefined) { const why = checkStoredOnboarding(s.onboarding, L.id, L.sportLabel); if (why) fail(`Assistente do backup inválido. ${why}`); }
@@ -66,6 +69,17 @@ function settings(s: unknown) {
  if (s.plates !== undefined) { const why = checkStoredPlates(s.plates); if (why) fail(`Anilhas do backup inválidas: ${why}`); }
  if (s.profile !== undefined) { const first = Object.values(checkStoredProfile(s.profile))[0]; if (first) fail(`Perfil do backup inválido. ${first}`); }
  if (s.planImport !== undefined) planImport(s.planImport);
+}
+function validatePush(push: unknown) {
+ object(push, 'Lembretes');
+ if (push.code !== undefined && (typeof push.code !== 'string' || !/^[\w-]{42}[AEIMQUYcgkosw048]$/.test(push.code))) fail('Código de lembretes inválido.');
+ for (const times of push.hours === undefined ? [push.times] : [push.times, push.hours]) {
+  object(times, 'Horários dos lembretes');
+  for (const [kind, value] of Object.entries(times)) {
+   if ((kind !== 'treino' && kind !== 'dieta') || typeof value !== 'string' || !/^(?:[01]\d|2[0-3]):(?:00|15|30|45)$/.test(value)) fail('Horário de lembrete inválido.');
+  }
+ }
+ if (Object.keys(push.times).length && !push.code) fail('Lembretes ativos sem código.');
 }
 // ADR 011: campos opcionais; validados só quando presentes (backups v3 antigos continuam válidos).
 function planImport(p: unknown) { object(p, 'Plano importado'); if (p.v !== 1) fail('Plano importado: versão inválida.'); civil(p.appliedOn); text(p.name, 'Nome do plano importado', L.name); if (p.undoKey !== undefined) text(p.undoKey, 'Desfazer plano importado', L.id); }

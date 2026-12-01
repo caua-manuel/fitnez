@@ -35,6 +35,16 @@ test('autorização, CORS, corpo, validação e exclusão sem revelar inscriçã
   assert.equal((await handleRequest(request('POST', '/v1/teste'), backend)).status, 204);
 });
 
+test('aceita o fluxo vazio recebido pelo runtime nas rotas sem corpo', async () => {
+  const backend = { allow: async () => true, operate: async () => 204 };
+  for (const [method, path] of [['DELETE', '/v1/inscricao'], ['POST', '/v1/teste']]) {
+    const headers = { Origin: origin, Authorization: 'Bearer ' + code };
+    const empty = new ReadableStream({ start(controller) { controller.close(); } });
+    assert.equal((await handleRequest(new Request(origin + path, { method, headers, body: empty, duplex: 'half' }), backend)).status, 204);
+    assert.equal((await handleRequest(request(method, path, { unexpected: true }), backend)).status, 400);
+  }
+});
+
 test('limites de 30 por código/hora e 120 por rota/minuto', async () => {
   const buckets = new Map();
   const limit = createLimits((key, window, expires, max) => {
