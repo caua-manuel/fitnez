@@ -90,3 +90,15 @@ O dono pode seguir o [passo a passo de publicação](PASSO-A-PASSO-DEPLOY-PUSH.m
 git switch main
 git show --no-patch ponto-seguro-push
 ```
+
+## Publicação
+
+A tentativa de 1º de dezembro de 2026 parou às 17h09 (horário de Brasília), no passo 2c. O `npx wrangler login` abriu o navegador, mas terminou com código 1 e a mensagem `Timed out waiting for authorization code, please try again.`
+
+A correção do singular está no commit local `3eb97ae`, agora apontado pela tag `codex-push-p3-ok`. O `npm run check` passou com 1.457 testes do app, 8 do Worker e 21 de configuração. O JavaScript inicial ficou em 176,4 KB gzip. O `npm ci` do Worker passou e seu resumo de auditoria sinalizou três vulnerabilidades de severidade alta. O par VAPID foi gerado em `server/.dev.vars`.
+
+URL e horário de deploy do Worker pendentes. As verificações HTTP da etapa 2f não foram executadas. A configuração do Pages, o commit de publicação e o workflow do GitHub Actions também estão pendentes.
+
+Depois de publicar, abra o Fitnez pelo ícone no iPhone. Em **Perfil → Notificações**, ligue um lembrete para 15 a 30 minutos à frente e use **Enviar teste**. Feche o app, bloqueie a tela e aguarde o lembrete agendado. Toque na notificação para conferir se ela abre a tela certa.
+
+Em emergência, remova `VITE_PUSH_URL` e `VITE_PUSH_PUBLIC_KEY` de `pages.yml` e publique o app novamente para esconder os lembretes. O dono pode remover o Worker depois com `wrangler delete --name fitnez-push`.
