@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useData } from '../../app/DataProvider';
+import { MANUAL_PLAN } from '../../app/features';
 import { Icon } from '../../ui/icons';
 import { showToast } from '../../ui/UndoToast';
 import { addDays, mondayOf } from '../../domain/calendar';
@@ -8,7 +9,7 @@ import type { DayIso } from '../../domain/calendar';
 import { SPORT_LABEL_MAX } from '../../domain/dayActivity';
 import { localDayOf } from '../../domain/planStart';
 import { DURATION_TEXT, answersFromStored, buildDietTargetsFromAnswers, defaultAnswers, defaultOnboardingStart, validateOnboardingAnswers } from '../../domain/onboarding';
-import type { Duration, Experience, FixedKind, Goal, Lifestyle, OnboardingAnswers, OnboardingPreview, OnboardingWarning, Place, SafetyAnswer, Sex } from '../../domain/onboarding';
+import type { Duration, Experience, FixedKind, Goal, OnboardingAnswers, OnboardingPreview, Place, SafetyAnswer } from '../../domain/onboarding';
 import { applyOnboarding, previewOnboarding } from '../../application/onboarding';
 import { undoAssistantPlan } from './undo';
 import { ALLERGIES, ALLERGY_NOTE, DEDICATION_OPTS, DISLIKE_GROUPS, FOOD_STYLE_OPTS, MEALS_OPTS, MENU_NOTE, NO_MENU_HEALTH, NO_MENU_PROTEIN, OFF_TARGET, RESTRICTION_OPTS, foodAnswersOf, foodDraftOf } from './food';
@@ -24,42 +25,17 @@ import { InstalarApp, InstallSheet } from '../perfil/InstalarApp';
 import { useInstall } from '../../pwa/install';
 import type { InstallMode } from '../../pwa/install';
 import type { AssistantMode } from './store';
+import { Choice, GOALS, EXPS, DURS, BodyFields, SafetyFields, toggleSafetyAnswer, type Body } from './AssistantFields';
+import { BLOCKED, BLOCKED_TITLE, CLEARANCE_TEXT, WARN } from './assistantText';
 import './assistente.css';
+
+const ManualPlan = MANUAL_PLAN ? lazy(() => import('./manual/ManualPlan')) : null;
 
 // Textos: docs/handoffs/conteudo-assistente-inicio.md, seção 10. Regras: src/domain/onboarding.ts (nada é calculado aqui).
 const AVISO_FIXO = 'As metas são estimativas e o plano é uma sugestão geral. O app não substitui nutricionista, médico ou educador físico.';
-const WARN: Record<OnboardingWarning, string> = {
- menor18: 'Para quem tem menos de 18 anos, o app monta só um treino leve e não calcula metas de dieta. Converse com um médico ou nutricionista, e treine com orientação de um educador físico.',
- gestacao: 'Na gravidez e na amamentação, o app não calcula metas de dieta. Peça ao seu médico liberação para o treino e procure um nutricionista.',
- // ADR 012: textos aprovados em conteudo-revisao-10-perfis.md (seção 4) e conteudo-adr-012-textos.md (item 2).
- amamentacao: 'Durante a amamentação, o app monta um começo leve e não calcula metas de dieta, porque a amamentação muda quanto você precisa comer e beber. Antes de começar, peça liberação ao seu médico, principalmente nos primeiros meses depois do parto, e procure um nutricionista. Beba água antes e depois do treino.',
- condicao: 'Com uma condição de saúde, o app monta um começo leve, com esforço longe do limite, e não calcula metas de dieta. Antes de começar, peça liberação ao seu médico e procure um nutricionista. Durante o esforço, não prenda a respiração.',
- transtorno: 'O app não vai calcular calorias nem sugerir déficit. Se quiser apoio com alimentação, procure um nutricionista ou psicólogo.',
- // Textos aprovados em docs/handoffs/conteudo-revisao-10-perfis.md, seção 4.
- idade60: 'A partir dos 60 anos, o app monta um começo mais leve, com exercícios mais estáveis. Se tiver alguma condição de saúde ou estiver parado há muito tempo, converse com seu médico antes de começar.',
- 'duracao-reduzida': 'Para quem está começando, o app montou treinos de 45 a 60 minutos. Depois de algumas semanas, você pode acrescentar exercícios em Treinos.',
- 'sem-dados': 'Sem idade, altura e peso, usamos metas de exemplo. Você pode informar depois em Perfil.',
- 'imc-baixo': 'Seu peso já está baixo para sua altura, então o app não sugere déficit de calorias. Converse com um nutricionista.',
- 'imc-alto-massa': 'O app sugere manter as calorias por enquanto. Um nutricionista pode ajustar sua meta.',
- 'semana-cheia': 'Sua semana já tem muita atividade. O app montou 2 treinos curtos de musculação, que ficam em Treinos, fora da rotina, para quando der. Descanse pelo menos 1 dia.',
- // ADR 015: sugestão, não bloqueia.
- 'tres-dias': 'Com 2 dias por semana o volume fica no mínimo para quem já treina. Se der, um terceiro dia melhora o resultado; você pode refazer o assistente quando quiser.',
-};
-// ADR 012: plano não gerado. Gestação: conteudo-revisao-10-perfis.md (seção 4); menos de 14 anos: conteudo-adr-012-textos.md (item 1).
-const BLOCKED_TITLE = 'Ainda não dá para montar seu plano';
-const BLOCKED: Record<'gestacao' | 'menor14', string> = {
- gestacao: 'Na gravidez, o treino muda a cada fase e precisa de acompanhamento. Por isso o app não monta um plano nem calcula metas de dieta. Converse com seu médico e, com a liberação dele, procure um educador físico. O plano de exemplo do app também não foi feito para a gravidez.',
- menor14: 'Abaixo dos 14 anos, o treino precisa de orientação de perto, de um adulto e de um professor de educação física. Por isso o app não monta um plano nem calcula metas de dieta. Converse com seus pais ou responsáveis antes de começar a treinar.',
-};
 const DOR = 'Dor acima de 4 em 10, que dura mais de 2 semanas ou vem com formigamento ou perda de força: pare o exercício e procure um fisioterapeuta ou médico.';
-const SAFETY: [SafetyAnswer, string][] = [['menor18', 'Tenho menos de 18 anos'], ['gestacao', 'Estou grávida'], ['amamentacao', 'Estou amamentando'], ['condicao', 'Tenho uma condição de saúde (coração, pressão alta, diabetes, rins, lesão ou cirurgia recente, ou outra em acompanhamento)'], ['transtorno', 'Tenho ou já tive transtorno alimentar'], ['nenhum', 'Nenhuma dessas']];
-const GOALS: [Goal, string][] = [['perder', 'Perder gordura'], ['massa', 'Ganhar massa muscular'], ['recomp', 'Perder gordura e ganhar massa'], ['saude', 'Saúde e condicionamento']];
-const EXPS: [Experience, string][] = [['nunca', 'Nunca treinei'], ['iniciante', 'Pouco (menos de 1 ano, ou parado há mais de 6 meses)'], ['intermediario', 'Treino há 1 ano ou mais']];
-const DURS: [Duration, string][] = [['curto', '30 a 45 min'], ['medio', '45 a 60 min'], ['longo', '60 a 90 min']];
 const PLACES: [Place, string][] = [['academia', 'Academia'], ['casa_equip', 'Em casa, com halteres e elástico'], ['casa_livre', 'Em casa, sem equipamento']];
 const KINDS: [FixedKind, string][] = [['luta', 'Luta (jiu-jitsu ou outra)'], ['esporte', 'Esporte'], ['corrida', 'Corrida']];
-const SEXES: [Sex, string][] = [['m', 'Masculino'], ['f', 'Feminino'], ['nao_informar', 'Prefiro não informar']];
-const LIFE: [Lifestyle, string][] = [['pouco', 'Sentado a maior parte do tempo'], ['moderado', 'Em pé ou andando parte do dia'], ['muito', 'Trabalho físico']];
 const WD = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 const WD_LONG = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
 
@@ -82,20 +58,15 @@ const TIME_STEP = 4, ACT_STEP = 5, BODY_STEP = 6, FOOD_A = 7, FOOD_B = 8, START_
 const MEAL_LABEL: Record<MealKey, string> = { cafe: 'Café da manhã', almoco: 'Almoço', lanche: 'Lanche', pos: 'Pós-treino', jantar: 'Jantar' };
 type MenuPreview = { kind: 'menu'; meals: { meal: MealKey; kcal: number; p: number }[]; within: boolean } | { kind: 'none'; reason: string } | { kind: 'loading' } | { kind: 'error' };
 
-type Screen = 'instalar' | 'boas-vindas' | 'exemplo' | 'resumo' | number;
+type Screen = 'instalar' | 'boas-vindas' | 'exemplo' | 'resumo' | 'manual' | number;
 /** Instalar antes de montar o plano: no iPhone o app da tela de início não vê os dados do Safari. Só no navegador, fora da demonstração. */
 const offersInstall = (m: InstallMode) => m === 'ios-safari' || m === 'prompt';
 type StartChoice = 'manter' | 'esta' | 'proxima' | 'outra';
-interface Body { sex?: Sex; lifestyle?: Lifestyle; age: string; heightCm: string; weightKg: string }
 interface Draft extends Omit<OnboardingAnswers, 'body' | 'activities'> { activities: { kind: FixedKind; days: number[]; label?: string }[]; body: Body }
 
 const ddmm = (d: DayIso) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 const emptyBody = (): Body => ({ age: '', heightCm: '', weightKg: '' });
 const nf = new Intl.NumberFormat('pt-BR');
-
-function Choice({ type = 'radio', name, checked, onChange, children }: { type?: 'radio' | 'checkbox'; name: string; checked: boolean; onChange: () => void; children: ReactNode }) {
- return <label className="source-choice as-opt"><input type={type} name={name} checked={checked} onChange={onChange} /><span>{children}</span></label>;
-}
 
 export function Assistente({ mode }: { mode: AssistantMode }) {
  const { state, repository, run, commit, busy, error } = useData();
@@ -132,6 +103,7 @@ export function Assistente({ mode }: { mode: AssistantMode }) {
  // Ao voltar, o passo recua e a guarda é recolocada. Nada das respostas vai para o histórico nem para o armazenamento.
  const guard = useRef(false);
  const backRef = useRef<() => void>(() => undefined);
+ const manualBack = useRef<(() => boolean) | null>(null);
  const atRoot = screen === 'instalar' || screen === 'boas-vindas' || (refazer && screen === 0);
  useEffect(() => { if (!atRoot && !guard.current) { history.pushState({ assistente: true }, ''); guard.current = true; } }, [screen, atRoot]);
  useEffect(() => {
@@ -218,8 +190,14 @@ export function Assistente({ mode }: { mode: AssistantMode }) {
   setScreen(toResumo ? 'resumo' : nx);
   if (editing && toResumo) setEditing(false);
  };
+ const leaveManual = () => setScreen(refazer ? 0 : 'boas-vindas');
  const goBack = () => {
   setTried(false);
+  if (screen === 'manual') {
+   if (!manualBack.current) leaveManual();
+   else if (manualBack.current() && !guard.current) { history.pushState({ assistente: true }, ''); guard.current = true; }
+   return;
+  }
   if (screen === 'boas-vindas' || screen === 'instalar') return;
   if (screen === 'exemplo') { setScreen('boas-vindas'); return; }
   if (screen === 'resumo') { setScreen(START_STEP); return; }
@@ -268,10 +246,7 @@ export function Assistente({ mode }: { mode: AssistantMode }) {
   showToast(`Plano padrão: começa em ${ddmm(startDay)}`);
  };
 
- const toggleSafety = (k: SafetyAnswer) => {
-  const has = draft.safety.includes(k);
-  set({ safety: k === 'nenhum' ? (has ? [] : ['nenhum']) : has ? draft.safety.filter(x => x !== k) : [...draft.safety.filter(x => x !== 'nenhum'), k] });
- };
+ const toggleSafety = (k: SafetyAnswer) => set({ safety: toggleSafetyAnswer(draft.safety, k) });
  const actOf = (k: FixedKind) => draft.activities.find(a => a.kind === k);
  const toggleKind = (k: FixedKind) => { setNoActs(false); set({ activities: actOf(k) ? draft.activities.filter(a => a.kind !== k) : [...draft.activities, { kind: k, days: [] }] }); };
  const patchAct = (k: FixedKind, patch: Partial<{ days: number[]; label: string }>) => set({ activities: draft.activities.map(a => (a.kind === k ? { ...a, ...patch } : a)) });
@@ -292,7 +267,7 @@ export function Assistente({ mode }: { mode: AssistantMode }) {
  </fieldset>;
 
  const stepBody = (i: number): ReactNode => {
-  if (i === 0) return <fieldset aria-labelledby="as-h">{SAFETY.map(([k, t]) => <Choice key={k} type="checkbox" name="seguranca" checked={draft.safety.includes(k)} onChange={() => toggleSafety(k)}>{t}</Choice>)}</fieldset>;
+  if (i === 0) return <SafetyFields selected={draft.safety} onToggle={toggleSafety} />;
   if (i === 1) return <fieldset aria-labelledby="as-h">{GOALS.map(([k, t]) => <Choice key={k} name="objetivo" checked={draft.goal === k} onChange={() => set({ goal: k })}>{t}</Choice>)}</fieldset>;
   if (i === 2) return <fieldset aria-labelledby="as-h">{EXPS.map(([k, t]) => <Choice key={k} name="experiencia" checked={draft.experience === k} onChange={() => set({ experience: k })}>{t}</Choice>)}</fieldset>;
   if (i === 3) return <fieldset aria-labelledby="as-h" className="as-row">{([2, 3, 4, 5, 6] as const).map(n => <Choice key={n} name="dias" checked={draft.daysPerWeek === n} onChange={() => set({ daysPerWeek: n })}>{n}<span className="visually-hidden"> dias</span></Choice>)}</fieldset>;
@@ -333,19 +308,7 @@ export function Assistente({ mode }: { mode: AssistantMode }) {
    </div>; })}
    <Choice type="checkbox" name="atividade" checked={noActs && !draft.activities.length} onChange={() => { set({ activities: [] }); setNoActs(!noActs || draft.activities.length > 0); }}>Nenhuma</Choice>
   </fieldset>;
-  if (i === BODY_STEP) {
-   const num = (k: 'age' | 'heightCm' | 'weightKg', label: string, mode: 'numeric' | 'decimal') => {
-    const err = tried ? errors[`body.${k}`] : undefined;
-    return <div className="as-field as-num"><label htmlFor={`as-${k}`}>{label}</label>
-     <input id={`as-${k}`} type="text" inputMode={mode} autoComplete="off" value={b[k]} aria-invalid={err ? true : undefined} aria-describedby={err ? `as-${k}-erro` : undefined} onChange={e => setBody({ [k]: e.target.value })} />
-     {err ? <p className="in-error" id={`as-${k}-erro`}>{err}</p> : null}</div>;
-   };
-   return <>
-    <fieldset><legend>Sexo (só para a conta das calorias; não é guardado)</legend>{SEXES.map(([k, t]) => <Choice key={k} name="sexo" checked={b.sex === k} onChange={() => setBody({ sex: k })}>{t}</Choice>)}</fieldset>
-    <div className="as-nums">{num('age', 'Idade', 'numeric')}{num('heightCm', 'Altura (cm)', 'numeric')}{num('weightKg', 'Peso (kg)', 'decimal')}</div>
-    <fieldset><legend>Como é seu dia fora do treino?</legend>{LIFE.map(([k, t]) => <Choice key={k} name="rotina" checked={(b.lifestyle ?? 'pouco') === k} onChange={() => setBody({ lifestyle: k })}>{t}</Choice>)}</fieldset>
-   </>;
-  }
+  if (i === BODY_STEP) return <BodyFields body={b} onChange={setBody} errors={errors} tried={tried} />;
   return startPicker(false);
  };
 
@@ -360,6 +323,10 @@ export function Assistente({ mode }: { mode: AssistantMode }) {
   else if (result === 'dismissed') showToast('Instalação cancelada. Você pode instalar depois, em Perfil');
   else setInstallOpen(true);
  };
+
+ if (screen === 'manual' && ManualPlan) return <Suspense fallback={<p className="as-body" role="status">Abrindo seu plano…</p>}>
+  <ManualPlan onExit={leaveManual} backRef={manualBack} />
+ </Suspense>;
 
  if (screen === 'instalar') {
   const ios = install.mode === 'ios-safari';
@@ -384,6 +351,7 @@ export function Assistente({ mode }: { mode: AssistantMode }) {
   foot = <>
    <button type="button" className="button block" onClick={() => { setStart('proxima'); setScreen(0); }}>Montar meu plano</button>
    <button type="button" className="as-link as-later" onClick={() => { setStart('manter'); setScreen('exemplo'); }}>Usar o plano padrão</button>
+   {ManualPlan ? <button type="button" className="button secondary block" onClick={() => setScreen('manual')}>Eu mesmo monto</button> : null}
    <button type="button" className="as-link as-later" onClick={closeAssistant}>Decidir depois</button>
    <InstalarApp compact label="Adicionar à tela de início" />
   </>;
@@ -438,7 +406,7 @@ export function Assistente({ mode }: { mode: AssistantMode }) {
       : <p className="muted" role="status">Montando o cardápio…</p>}
     </section> : null}
     {preview.warnings.length ? <ul className="as-warn">{preview.warnings.map(w => <li key={w}><Icon name="info" size={18} />{WARN[w]}</li>)}</ul> : null}
-    {preview.requiresClearance ? <label className="source-choice as-opt as-clear"><input type="checkbox" checked={cleared} onChange={() => setCleared(c => !c)} /><span>Meu médico me liberou para fazer musculação.</span></label> : null}
+    {preview.requiresClearance ? <label className="source-choice as-opt as-clear"><input type="checkbox" checked={cleared} onChange={() => setCleared(c => !c)} /><span>{CLEARANCE_TEXT}</span></label> : null}
     <p className="as-note">{DOR}</p>
     {refazer ? <p className="as-note">Seus registros, notas e medidas continuam salvos. Você pode voltar ao plano anterior em Perfil.</p> : null}
    </>;
@@ -452,7 +420,7 @@ export function Assistente({ mode }: { mode: AssistantMode }) {
     : <button type="button" className="button block" disabled={busy || !startDay || (preview.requiresClearance && !cleared) || (hasBody && menu.kind === 'loading')} onClick={() => void confirm()}>{failed ? 'Tentar de novo' : 'Começar o plano'}</button>}
    {refazer || preview?.blocked ? null : <button type="button" className="as-link as-later" onClick={() => { setStart('manter'); setScreen('exemplo'); }}>Usar o plano padrão</button>}
   </>;
- } else {
+ } else if (typeof screen === 'number') {
   const st = STEPS[screen];
   const shown = !hasBody && screen > BODY_STEP ? total : N;
   const pos = order.indexOf(screen) + 1;
@@ -474,8 +442,9 @@ export function Assistente({ mode }: { mode: AssistantMode }) {
   foot = <>
    {err && (tried || screen === 0 || screen === ACT_STEP) ? <p className={tried ? 'in-error' : 'muted as-why'} role={tried ? 'alert' : undefined}>{err}</p> : null}
    <button type="button" className="button block" aria-disabled={err ? true : undefined} onClick={goNext}>{editing && screen !== FOOD_A ? 'Voltar ao resumo' : 'Continuar'}</button>
+   {screen === 0 && refazer && ManualPlan ? <button type="button" className="button secondary block" onClick={() => setScreen('manual')}>Eu mesmo monto</button> : null}
   </>;
- }
+ } else return null;
 
  return <div className="as" role="dialog" aria-modal="true" aria-labelledby="as-h" onKeyDown={onKey}>
   {top}{progress}

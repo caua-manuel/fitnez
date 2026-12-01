@@ -1,0 +1,98 @@
+import { expect, test, type Page } from '@playwright/test';
+
+test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+const enabled = process.env.VITE_MANUAL_PLAN === '1';
+const wizard = (page: Page) => page.locator('.as[role=dialog]');
+const next = (page: Page) => wizard(page).getByRole('button', { name: 'Continuar', exact: true }).click();
+const heading = (page: Page, name: string | RegExp) => wizard(page).getByRole('heading', { name, level: 1 });
+
+async function begin(page: Page, theme?: string) {
+ await page.goto('./');
+ if (theme) {
+  await expect(wizard(page).getByRole('button', { name: 'Eu mesmo monto', exact: true })).toBeVisible();
+  await capture(page, '00-entrada', theme);
+ }
+ await wizard(page).getByRole('button', { name: 'Eu mesmo monto', exact: true }).click();
+ await expect(heading(page, /Alguma destas situações/)).toBeFocused();
+}
+
+async function capture(page: Page, name: string, theme: string) {
+ expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+ await page.screenshot({ path: `capturas/eu-mesmo-monto/${name}-${theme}.png` });
+}
+
+for (const theme of ['light', 'dark'] as const) {
+ test(`entrada, segurança e rascunho no tema ${theme}`, async ({ page }) => {
+  test.skip(!enabled, 'Requer build com VITE_MANUAL_PLAN=1');
+  await page.emulateMedia({ colorScheme: theme });
+  await begin(page, theme);
+  await wizard(page).getByRole('checkbox', { name: 'Nenhuma dessas' }).check();
+  await capture(page, '01-seguranca', theme);
+  await next(page);
+  await expect(heading(page, 'Seus dados para a dieta')).toBeFocused();
+  await capture(page, '02-dados', theme);
+  await wizSkip(page);
+  await expect(heading(page, 'Seu nível e seu tempo')).toBeFocused();
+  await wizard(page).getByRole('radio', { name: 'Treino há 1 ano ou mais' }).check();
+  await capture(page, '04-nivel-e-tempo', theme);
+  await next(page);
+  await expect(heading(page, /Quantos dias/)).toBeFocused();
+  await wizard(page).getByRole('radio', { name: '3 dias' }).check();
+  await capture(page, '05-dias', theme);
+  await next(page);
+  await expect(heading(page, 'Nome e tipo de cada dia')).toBeFocused();
+  await wizard(page).getByLabel('Nome do treino 1').fill('Meu treino A');
+  await page.keyboard.press('Escape');
+  await expect(heading(page, /Quantos dias/)).toBeFocused();
+  await next(page);
+  await expect(wizard(page).getByLabel('Nome do treino 1')).toHaveValue('Meu treino A');
+  await capture(page, '06-nomes-e-tipos', theme);
+ });
+
+ test(`gestação e transtorno no tema ${theme}`, async ({ page }) => {
+  test.skip(!enabled, 'Requer build com VITE_MANUAL_PLAN=1');
+  await page.emulateMedia({ colorScheme: theme });
+  await begin(page);
+  await wizard(page).getByRole('checkbox', { name: 'Estou grávida' }).check();
+  await next(page);
+  await expect(heading(page, 'Ainda não dá para montar seu plano')).toBeFocused();
+  await expect(wizard(page).getByText(/Na gravidez, o treino muda/)).toBeVisible();
+  await expect(wizard(page).getByRole('link')).toHaveCount(0);
+  await expect(wizard(page).getByRole('button')).toHaveCount(1);
+  await capture(page, '03-orientacao', theme);
+  await wizard(page).getByRole('button', { name: 'Voltar', exact: true }).click();
+  await wizard(page).getByRole('checkbox', { name: 'Estou grávida' }).uncheck();
+  await wizard(page).getByRole('checkbox', { name: /transtorno alimentar/ }).check();
+  await next(page);
+  await wizSkip(page);
+  await expect(heading(page, 'Antes de continuar')).toBeFocused();
+  await capture(page, '03-avisos', theme);
+  await next(page);
+  await wizard(page).getByRole('radio', { name: 'Treino há 1 ano ou mais' }).check();
+  await expect(wizard(page).getByRole('radio', { name: '60 a 90 min' })).toHaveCount(0);
+  await next(page);
+  await expect(wizard(page).getByRole('radio', { name: '4 dias' })).toBeVisible();
+  await expect(wizard(page).getByRole('radio', { name: /[56] dias/ })).toHaveCount(0);
+ });
+}
+
+const wizSkip = (page: Page) => wizard(page).getByRole('button', { name: 'Pular', exact: true }).click();
+
+test('idade informada abaixo de 14 bloqueia ao pular as metas', async ({ page }) => {
+ test.skip(!enabled, 'Requer build com VITE_MANUAL_PLAN=1');
+ await begin(page);
+ await wizard(page).getByRole('checkbox', { name: 'Nenhuma dessas' }).check();
+ await next(page);
+ await wizard(page).getByLabel('Idade').fill('13');
+ await wizSkip(page);
+ await expect(heading(page, 'Ainda não dá para montar seu plano')).toBeFocused();
+ await expect(wizard(page).getByText(/Abaixo dos 14 anos/)).toBeVisible();
+ await expect(wizard(page).getByRole('button')).toHaveCount(1);
+});
+
+test('produção padrão oculta a opção de plano manual', async ({ page }) => {
+ test.skip(enabled, 'Requer build padrão');
+ await page.goto('./');
+ await expect(wizard(page).getByRole('button', { name: 'Montar meu plano' })).toBeVisible();
+ await expect(wizard(page).getByRole('button', { name: 'Eu mesmo monto', exact: true })).toHaveCount(0);
+});
