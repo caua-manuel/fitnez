@@ -1,4 +1,5 @@
 import type { DayRecord, Exercise } from '../application/repository';
+import { exerciseImageId } from './exerciseImages';
 import type { MuscleGroup } from './muscleGroups';
 import type { Experience, Place } from './onboarding';
 import { setsForWeek } from './workout';
@@ -42,10 +43,13 @@ export function swapOptions(exId: string, place: Place | null | undefined = 'aca
  const where: Place = place ?? 'academia';
  const ordered = [own, ...SWAP_GROUPS.filter(g => g !== own && g.group === own.group)];
  const beginner = experience === 'nunca' || experience === 'iniciante';
+ const seen = new Set([exId, ...present].map(exerciseImageId));
  const out: string[] = [];
  for (const g of ordered) for (const id of g[where]) {
-  if (id === exId || present.includes(id) || out.includes(id)) continue;
+  const identity = exerciseImageId(id);
+  if (seen.has(identity)) continue;
   if (beginner && BEGINNER_SWAP_EXCLUDED.includes(id)) continue;
+  seen.add(identity);
   out.push(id);
  }
  return out;

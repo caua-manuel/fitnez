@@ -1,6 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { swapOptions } from '../../src/domain/swap';
+import { SWAP_GROUPS, swapOptions } from '../../src/domain/swap';
 import { guideFor } from '../../src/domain/exerciseNotes';
+import seed from '../../data/plan.json';
+
+describe('identidades das trocas', () => {
+ it('oferece Hip thrust com barra uma vez e mantém a ordem', () => {
+  expect(swapOptions('stiff')).toEqual(['mesa', 'nordic', 'stiff_uni', 'hip_b', 'ponte_h', 'ponte', 'ponte_uni']);
+  expect(swapOptions('stiff', 'academia', 'intermediario', ['hip_l'])).not.toContain('hip_b');
+ });
+ it('não repete nomes do plano em nenhum local ou experiência', () => {
+  const places = ['academia', 'casa_equip', 'casa_livre'] as const;
+  const exercises: Record<string, { n: string }> = seed.plan.ex;
+  const ids = new Set(SWAP_GROUPS.flatMap(group => places.flatMap(place => group[place])));
+  for (const id of ids) for (const place of places) for (const experience of ['nunca', 'iniciante', 'intermediario'] as const) {
+   const names = swapOptions(id, place, experience).flatMap(option => exercises[option]?.n ?? []);
+   expect(new Set(names).size, `${id}, ${place}, ${experience}`).toBe(names.length);
+  }
+ });
+});
 
 // Trocas e instruções dos exercícios novos do ADR 012 (docs/handoffs/conteudo-adr-012-textos.md, itens 3 e 4).
 describe('trocas de ponte e sentar_levantar', () => {
@@ -11,7 +28,8 @@ describe('trocas de ponte e sentar_levantar', () => {
   expect(swapOptions('ponte_uni', 'casa_livre', 'nunca')).toEqual(['ponte', 'stiff_uni']);
  });
  it('ponte antes de ponte_uni; sentar_levantar por último no bilateral', () => {
-  expect(swapOptions('hip_b', 'academia', 'iniciante')).toEqual(['hip_l', 'ponte_h', 'ponte', 'ponte_uni', 'stiff', 'mesa', 'stiff_uni']);
+  expect(swapOptions('hip_b', 'academia', 'iniciante')).toEqual(['ponte_h', 'ponte', 'ponte_uni', 'stiff', 'mesa', 'stiff_uni']);
+  expect(swapOptions('hip_l', 'academia', 'iniciante')).toEqual(['ponte_h', 'ponte', 'ponte_uni', 'stiff', 'mesa', 'stiff_uni']);
   expect(swapOptions('ponte_h', 'casa_equip', 'nunca')).toEqual(['ponte', 'ponte_uni', 'stiff', 'stiff_uni']);
   expect(swapOptions('agach', 'academia', 'intermediario')).toEqual(['leg', 'goblet', 'agach_livre', 'sentar_levantar', 'bulg', 'afundo', 'afundo_livre']);
   expect(swapOptions('sentar_levantar', 'casa_equip', 'nunca')).toEqual(['goblet', 'agach_livre', 'bulg', 'afundo', 'afundo_livre']);
