@@ -20,6 +20,9 @@ jobs:
     env:
       # Base real do repositório (nome: fitnez); build, e2e e artefato usam a mesma.
       VITE_BASE_PATH: /fitnez/
+      VITE_MANUAL_PLAN: '1'
+      VITE_PUSH_URL: https://fitnez-push.capi-ponte-apple-pay.workers.dev
+      VITE_PUSH_PUBLIC_KEY: BByaofISOuvcpUlapRI99etQRLEaJsqZgW2l2xSpMFDjgKHQMvhCeFKSLyjooL_R2qE3DehXd7D_kF3boAX3VYA
     permissions:
       contents: read
       pages: read
