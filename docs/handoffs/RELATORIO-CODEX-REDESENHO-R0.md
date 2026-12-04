@@ -1,34 +1,23 @@
-# R0 · Base visual — aguardando decisão
+﻿# R0 · Base visual concluída
 
-O ponto de retorno `ponto-seguro-antes-redesenho` aponta para a `main`. O commit `73f0ec2`, em `codex/redesenho`, contém as especificações e referências visuais. R0 e R1 seguem pendentes. A conferência das seis referências da R1 foi feita. As capturas de antes e depois do app ficam pendentes.
+A paleta v2, a Nunito local, os raios, as sombras, a marca e os ícones de instalação estão na branch `codex/redesenho`. O componente Frango aceita as 24 poses. As imagens são carregadas sob demanda e ficam fora do precache. Os ícones de instalação e a Nunito entram no precache. O build gera uma nova identificação para o cache do service worker a partir desses arquivos e do manifesto. A versão instalada será atualizada depois de uma publicação.
 
-## Plano da R0
+## Decisões e conferência
 
-1. Capturar Início, treino aberto, Dieta e Perfil em 390×844 nos dois temas e conferir foco por teclado.
-2. Escrever e rodar os testes da paleta e das 24 poses do Frango.
-3. Aplicar a paleta e as formas aprovadas, instalar a Nunito local e atualizar a marca e os ícones.
-4. Implementar o Frango, conferir o precache e documentar a base visual em `DESIGN.md`.
-5. Repetir as capturas, rodar `npm run check` e registrar o resultado no commit e na tag da R0.
+- `flame-ink` usa `#DB6A00` no claro e `#FFA43D` no escuro. No claro, mede 3,22:1 na página, 3,46:1 no cartão e 3,11:1 no fundo de aviso. O teste exige 3:1. `flame` continua disponível para arte e detalhes decorativos.
+- O teste de formas confere botão de 999px, cartão de 24px, folha de 32px, campo de 14px e a sombra do cartão. Os testes das cores e do mascote passaram.
+- Conferi Início, treino aberto, Dieta e Perfil no Chromium em 390×844 @2x, claro e escuro. O script também verificou foco após Tab nas quatro telas. A Nunito mudou algumas quebras de linha. Os layouts de execução, descanso e conclusão seguem os da versão anterior até a R1. O aviso de offline nas capturas é do servidor de desenvolvimento.
+- Capturas [antes](capturas-redesenho/r0/antes/) e [depois](capturas-redesenho/r0/depois/). Para reproduzir, rode `node scripts/capturas-redesenho-r0.cjs antes|depois` com o Vite aberto. Para a versão anterior, aponte `FITNEZ_CAPTURAS_URL` para um Vite no ponto de retorno.
 
-## Decisão necessária
+## Resultado
 
-A R0 manda usar `flame` (`#FF8A00`) em `accent-brasa` no claro. A verificação existente de ícones exige pelo menos 3:1. Com a função `contrast()` do app, a mesma checagem falhou em ambos os fundos.
-
-| Fundo claro | Contraste de `#FF8A00` | Mínimo do teste |
-| --- | ---: | ---: |
-| Página `#F7F6FD` | 2,20:1 | 3:1 |
-| Cartão `#FFFFFF` | 2,36:1 | 3:1 |
-
-**Recomendação.** Manter `flame` nos detalhes decorativos e usar o par de âmbar já previsto para `on-warning-soft` nos ícones que precisam de contraste. Os valores são `#7A4300` no claro (7,43:1 na página e 7,98:1 no cartão) e `#FFC98A` no escuro (12,16:1 e 11,09:1). A verificação antiga de formas também exige botão sem pílula e raios do desenho anterior. Recomendo atualizar somente os valores esperados de formas para os da R0, preservando a checagem de cada propriedade.
-
-**Aprova o âmbar de maior contraste nesses ícones e a atualização das expectativas de forma para a R0?**
-
-## Verificações da base atual
-
-- `npm.cmd run check` passou em configuração (21 testes), TypeScript e Vitest (1.457 testes). No Worker, passaram 7 de 8. A verificação de observabilidade procura uma quebra LF em `server/wrangler.toml`, que está com CRLF nesta cópia. A execução parou antes do build. `server/` segue idêntico à `main` no Git.
-- `npm.cmd run build` passou separadamente. Carga inicial gzip de 176,4/205 KB de JS e 21,6/26 KB de CSS. Total de 278,2/300 KB de JS e 30,4/32 KB de CSS.
-- `git diff --stat main..codex/redesenho` antes deste relatório mostrou 113 arquivos e 4.461 inserções, referentes à documentação e aos recursos do desenho.
+- `npm.cmd run check` passou em configuração (21 testes), TypeScript e Vitest (1.462 testes). No Worker, 7 de 8 passaram. O teste de observabilidade procura LF em `server/wrangler.toml`, que está com CRLF nesta cópia. Assim, o comando parou antes do build.
+- `npm.cmd run build` separado passou. Gzip inicial de 176,1/205 KB de JS e 21,8/26 KB de CSS. Total de 277,9/300 KB de JS e 30,6/32 KB de CSS.
+- No Playwright, passou o teste existente de rodapé com descanso ativo em 320×640.
+- O ponto de retorno anterior ao redesenho é `ponto-seguro-antes-redesenho`. Consulte `git diff --stat ponto-seguro-antes-redesenho..redesenho-r0-ok` para a lista completa dos arquivos da R0 e das referências.
 
 ## Para o dono apagar
 
-Nenhum item nesta entrega. Os três arquivos da Figtree seguem em uso até a troca de fonte.
+- `public/fonts/figtree-latin-wght-normal.woff2`
+- `public/fonts/figtree-latin-ext-wght-normal.woff2`
+- `public/fonts/Figtree-OFL.txt`
