@@ -214,7 +214,7 @@ legend{font-weight:600}
 .sheet{border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;box-shadow:var(--shadow-float)}
 
 /* Ajustes de especificidade: o CSS de cada área carrega depois; estes alvos trazem o peso e o raio novos até que cada área adote os tokens. */
-body h1,body h2,body h3,body .in-week,body .in-hoje h2,body .tr-title h2,body .tr-hero h2,body .tr-section h3,body .tr-name,body .tr-exname,body .tr-ex-top h3,body .ex-name h2,body .ok-title,body .in-atalho-row strong,body .perfil-h2{font-weight:800}
+body h1,body h2,body h3,body .in-week,body .in-hoje h2,body .tr-title h2,body .tr-hero h2,body .tr-section h3,body .tr-name,body .tr-exname,body .tr-ex-top h3,body .in-atalho-row strong,body .perfil-h2{font-weight:800}
 body .segmented>*,body .tr-tabs button{border-radius:var(--radius-full)}
 body .in-seg{box-shadow:none;padding:4px}body .in-seg>a{min-height:44px}
 body .in-ghost{border:1px solid var(--field-border);border-radius:var(--radius-button);box-shadow:none;font-weight:600;color:var(--foreground)}
@@ -242,7 +242,7 @@ body .dt-daynav button{border-radius:10px}
 body .perfil-seg{border-radius:var(--radius-control);background:var(--surface-2);border:0;padding:4px;gap:4px}
 body .perfil .perfil-seg>*{border-radius:10px;font-weight:500}
 body .perfil .perfil-seg>[aria-pressed=true]{background:var(--primary);color:var(--primary-foreground);font-weight:600}
-body .perfil .perfil-avatar-edit::before,body .ex-pause{box-shadow:none}
+body .perfil .perfil-avatar-edit::before{box-shadow:none}
 body .perfil .perfil-pill{font-weight:600;font-size:.9375rem;border-radius:var(--radius-control)}
 body .dt-tag,body .ev-pill{font-weight:600}
 body .tr-row{min-height:88px}

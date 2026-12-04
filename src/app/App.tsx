@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useData } from './DataProvider';
+import { BarraTreino } from '../features/treino/execucao/BarraTreino';
 import { hrefFor, parseRoute } from './router';
 import type { Route } from './router';
 import { Logo } from '../ui/Logo';
@@ -86,6 +87,7 @@ export function App() {
  const title = mealRoute ? MEAL_NAME[mealRoute] : sharing ? SHARE_TITLE : sessTitle ?? baseTitle;
  const showTitle = (Boolean(subtitle) && !mealRoute) || sharing;
  const executing = route.tab === 'treino' && route.view === 'executar';
+ const finished = route.tab === 'treino' && route.view === 'concluido';
  const backupPending = shouldShowBackupReminder(data.state, data.protection?.backupDue);
  const hasAvisos = backupPending || pwa.updateAvailable;
  const name = (data.state?.settings.profile?.name as string | undefined)?.trim();
@@ -94,7 +96,7 @@ export function App() {
  return <>
   <a className="skip" href="#conteudo" onClick={e => { e.preventDefault(); document.getElementById('conteudo')?.focus(); }}>Pular para o conteúdo</a>
   {demo ? <DemoBanner repository={data.repository} /> : null}
-  {executing || mealRoute ? null : <header className="app-header">
+  {executing || finished || mealRoute ? null : <header className="app-header">
    <a className="brand" href={hrefFor({ tab: 'inicio' })} aria-label="Fitnez, ir para o início"><Logo size={34} withTagline /></a>
    <div className="header-actions">
     <button type="button" className="icon-button" aria-label={hasAvisos ? 'Avisos, há novidades' : 'Avisos'} aria-haspopup="dialog" onClick={() => setAvisosOpen(true)}><Icon name="sino" />{hasAvisos ? <span className="bell-dot" aria-hidden="true" /> : null}</button>
@@ -131,6 +133,6 @@ export function App() {
    <div className="sheet-actions"><button type="button" className="button secondary" onClick={() => setAvisosOpen(false)}>Fechar</button></div>
   </Sheet> : null}
   <ToastHost />
-  {executing ? null : <TabBar current={route.tab} />}
+  {executing || finished ? null : <><BarraTreino state={data.state} /><TabBar current={route.tab} /></>}
  </>;
 }

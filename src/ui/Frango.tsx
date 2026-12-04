@@ -3,9 +3,9 @@ export type FrangoPose = 'acenando' | 'academia' | 'agua' | 'comemorando' | 'cor
   | 'estagio-4' | 'frente' | 'futebol' | 'icone' | 'jiujitsu' | 'ofensiva' | 'ofensiva-perdida'
   | 'pensando' | 'recorde' | 'refeicao' | 'saudade' | 'volei' | 'yoga';
 
-export function Frango({ pose, size }: { pose: FrangoPose; size: number }) {
+export function Frango({ pose, size, className }: { pose: FrangoPose; size: number; className?: string }) {
   return <img
     src={`${import.meta.env.BASE_URL}img/frango/frango-${pose}.webp`}
-    alt="" width={size} height={size} loading="lazy" decoding="async"
+    alt="" width={size} height={size} loading="lazy" decoding="async" className={className}
   />;
 }
