@@ -55,7 +55,7 @@
 .dt-meal.done .dt-meal-opt{color:var(--foreground)}
 .dt-check{flex:none;display:inline-grid;place-items:center;width:48px;height:48px;min-height:48px;padding:0;border:0;background:transparent;border-radius:999px}
 .dt-check-dot{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--input);background:transparent;color:var(--primary-foreground);transition:background-color 120ms ease-out,border-color 120ms ease-out}
-.dt-check.on .dt-check-dot{background:var(--primary);border-color:var(--primary)}
+.dt-check.on .dt-check-dot{background:var(--fz-lime);border-color:var(--fz-on-lime);color:var(--fz-on-lime)}
 .dt-check:active .dt-check-dot{transform:scale(.94)}
 .dt-cta{margin:18px 0 20px;text-decoration:none;gap:10px}
 
@@ -267,6 +267,7 @@ button.dt-check,button.dt-check[aria-pressed=true],button.dt-cup-btn,button.dt-c
 :root{--dt-bar-h:56px}
 .dt-sticky{display:flex;align-items:center;gap:12px;min-height:var(--dt-bar-h);box-sizing:border-box;margin-top:16px;padding:4px 0}
 .dt-sticky .dt-bar-btn{min-height:48px;flex:1 1 auto}
+.dt-sticky .dt-bar-btn:not(.secondary):enabled{min-height:56px;background:var(--fz-lime);color:var(--fz-on-lime)}
 .dt-sticky .dt-bar-btn.secondary{flex:0 0 auto;padding:0 16px}
 .dt-sticky .dt-eaten-msg{flex:1 1 auto;margin:0;justify-content:flex-start;min-width:0}
 .dt-meal-screen .dt-opt{scroll-margin-bottom:calc(64px + var(--dt-bar-h) + env(safe-area-inset-bottom) + 16px)}

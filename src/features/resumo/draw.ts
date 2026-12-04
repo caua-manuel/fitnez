@@ -1,13 +1,12 @@
 import type { CardContent } from './content';
 
-// Desenho do cartão compartilhável (ADR 011, 2.5): canvas 1080 × 1350, Figtree local, cores do DESIGN.md.
-// Premium minimalista: fundo liso, linhas finas, sem pílulas, sem brilho; azul só no número de destaque.
+// Desenho do cartão compartilhável (ADR 011, 2.5): canvas 1080 × 1350, Nunito local, cores do DESIGN.md.
 // Sem nome, idade ou fotos: tudo o que é desenhado vem de CardContent.
 
 export const CARD_W = 1080;
 export const CARD_H = 1350;
 const M = 96; // margem
-const FONT = "Figtree, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+const FONT = "Nunito, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
 export interface Palette { background: string; foreground: string; muted: string; border: string; primary: string; leaf: string; card: string }
 export const LIGHT: Palette = { background: '#FFFFFF', foreground: '#111113', muted: '#5E5E66', border: '#E6E6E8', primary: '#0A58F0', leaf: '#4DB33D', card: '#FFFFFF' };
@@ -170,11 +169,11 @@ export function paletteFromDocument(): Palette {
  };
 }
 
-/** Espera a Figtree local nos pesos usados; sem a API, desenha com a fonte que houver. */
+/** Espera a Nunito local nos pesos usados; sem a API, usa a fonte disponível. */
 export async function fontsReady(): Promise<void> {
  const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
  if (!fonts) return;
- try { await Promise.all([400, 500, 600, 700, 800].map(w => fonts.load(`${w} 40px Figtree`, 'Semana 0123456789 × −'))); } catch { /* segue com o fallback */ }
+ try { await Promise.all([500, 600, 700, 800].map(w => fonts.load(`${w} 40px Nunito`, 'Semana 0123456789 × −'))); } catch { /* segue com o fallback */ }
  await fonts.ready;
 }
 

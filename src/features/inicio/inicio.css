@@ -107,7 +107,7 @@
 .in-sem-pendente .in-sem-bola{background:var(--surface-2);color:var(--muted-foreground)}
 .in-sem-livre .in-sem-bola{border-color:transparent;background:transparent;color:var(--muted-foreground)}
 .in-sem.is-today .in-sem-dia{color:var(--primary);font-weight:700}
-.in-sem.is-today .in-sem-bola{border:2px solid var(--primary)}
+.in-sem.is-today .in-sem-bola{border:2px solid var(--fz-flame-ink)}
 .in-sem.is-today.in-sem-hoje .in-sem-bola{color:var(--primary);font-weight:700}
 .in-sem.is-today.in-sem-feito .in-sem-bola{background:var(--foreground);color:var(--background)}
 

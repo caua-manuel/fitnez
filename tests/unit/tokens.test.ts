@@ -26,11 +26,13 @@ describe.each(['light', 'dark'] as const)('tokens do tema %s', (theme) => {
 });
 
 describe('direção visual premium minimalista', () => {
-  it('botão sem brilho e sem pílula; sombra de cartão mínima', () => {
+  it('botão sem brilho em pílula; formas e sombra da base visual', () => {
     expect(css).toContain('--shadow-blue:none');
-    expect(css).toContain('--shadow-card:0 1px 2px rgb(0 0 0 / .04)');
-    expect(css).toContain('--radius-card:16px');
-    expect(css).toContain('--radius-button:14px');
+    expect(css).toContain('--shadow-card:0 6px 24px rgba(97,85,245,0.08)');
+    expect(css).toContain('--radius-card:24px');
+    expect(css).toContain('--radius-button:999px');
+    expect(css).toContain('--radius-sheet:32px');
+    expect(css).toContain('--radius-control:14px');
   });
   it('folha de 430px no computador', () => { expect(css).toContain('--sheet-width:430px'); });
 });

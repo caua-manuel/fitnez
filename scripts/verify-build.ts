@@ -33,7 +33,12 @@ async function files(directory: string, relative = ''): Promise<string[]> {
 }
 const artifact = await files('dist');
 const exerciseFrame = /^img\/exercise\/[a-z0-9_-]+-[123]\.webp$/;
-assert.ok(artifact.every(file => exerciseFrame.test(file) || /^(?:assets\/[^/]+\.(?:js|css)|img\/(?:meal|exercise|hero)\/[A-Za-z0-9-]+\.jpg|fonts\/(?:figtree-latin(?:-ext)?-wght-normal\.woff2|Figtree-OFL\.txt)|index\.html|sw\.js|manifest\.webmanifest|(?:icon-(?:192|512|maskable-512)|apple-touch-icon)\.png)$/.test(file)), 'Arquivo inesperado no artefato público.');
+const frango = /^img\/frango\/frango-[a-z0-9-]+\.webp$/;
+const marca = /^img\/marca\/fitnez-(?:logo(?:-claro)?|simbolo)\.svg$/;
+const fontesPublicas = /^fonts\/(?:figtree-latin(?:-ext)?-wght-normal\.woff2|Figtree-OFL\.txt|nunito-latin-wght-normal\.woff2|OFL-Nunito\.txt)$/;
+assert.ok(artifact.every(file => exerciseFrame.test(file) || frango.test(file) || marca.test(file) || fontesPublicas.test(file) || /^(?:assets\/[^/]+\.(?:js|css)|img\/(?:meal|exercise|hero)\/[A-Za-z0-9-]+\.jpg|index\.html|sw\.js|manifest\.webmanifest|(?:icon-(?:192|512|maskable-512)|apple-touch-icon)\.png)$/.test(file)), 'Arquivo inesperado no artefato público.');
+assert.equal(artifact.filter(file => frango.test(file)).length, 24, 'Poses do Frango ausentes no build.');
+assert.ok(artifact.includes('fonts/nunito-latin-wght-normal.woff2'), 'Nunito ausente no build.');
 for (const url of urls) {
   assert.equal(typeof url, 'string');
   assert.ok(url.startsWith(base) && !url.includes('..'), `URL fora da base: ${url}`);
@@ -41,16 +46,18 @@ for (const url of urls) {
   assert.ok(artifact.includes(relative), `Recurso ausente no build: ${relative}`);
 }
 for (const file of artifact) {
-  const expected = !exerciseFrame.test(file) && !['sw.js', 'index.html', 'fonts/Figtree-OFL.txt'].includes(file);
+  const expected = !exerciseFrame.test(file) && !frango.test(file) && !['sw.js', 'index.html'].includes(file)
+    && (!fontesPublicas.test(file) || file === 'fonts/nunito-latin-wght-normal.woff2');
   assert.equal(urls.includes(`${base}${file}`), expected, `Recurso com precache incorreto: ${file}`);
 }
 assert.ok(urls.includes(base));
 const precacheSizes = await Promise.all(urls.map(url => stat(join('dist', url.slice(base.length) || 'index.html'))));
 const precacheBytes = precacheSizes.reduce((bytes, file) => bytes + file.size, 0);
-console.log(`Precache: ${precacheBytes} bytes em ${urls.length} URLs, sem os WebP dos exercícios.`);
+console.log(`Precache: ${precacheBytes} bytes em ${urls.length} URLs, sem os WebP dos exercícios ou do Frango.`);
 const manifest = JSON.parse(await readFile('dist/manifest.webmanifest', 'utf8'));
 for (const field of ['id', 'start_url', 'scope']) assert.equal(manifest[field], base);
 for (const icon of manifest.icons) assert.ok(urls.includes(icon.src), `Ícone sem precache: ${icon.src}`);
+assert.ok(urls.includes(`${base}apple-touch-icon.png`), 'Ícone da Apple sem precache.');
 // Atalhos do ícone: dentro da base do Pages, apontando para uma rota com hash, ícones no precache.
 assert.ok(Array.isArray(manifest.shortcuts) && manifest.shortcuts.length >= 3, 'Manifesto sem atalhos.');
 for (const s of manifest.shortcuts) {

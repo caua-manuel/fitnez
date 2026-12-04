@@ -22,7 +22,8 @@ Leia antes: `PLANO.md` (regras de trabalho), `DESIGN.md`, `src/ui/styles.css`, `
 | `pink` | `#F483C7` | destaque de categoria (3º treino, gráfico) |
 | `on-pink` | `#3A0F2C` | texto sobre `pink` |
 | `peach` | `#FFEBDC` | fundo das ilustrações de exercício |
-| `flame` | `#FF8A00` | ofensiva, dia de hoje, atenção leve |
+| `flame` | `#FF8A00` | arte e detalhes decorativos acompanhados de texto, como o desenho do Frango |
+| `flame-ink` | `#DB6A00` | ícones, contornos e marcações, como a chama da ofensiva e o anel do dia de hoje |
 | `crest` | `#F2353B` | crista do Frango e da logo (nunca em texto) |
 | `glow-lilac` | `#A79FFF59` | brilho desfocado de fundo |
 | `glow-peach` | `#FFC4A266` | brilho desfocado de fundo |
@@ -48,14 +49,14 @@ Já conferi os pares de texto dos dois temas: o menor contraste é 4,74:1 (`bran
 | `lime-soft` / `on-lime-soft` | `#2A3310` / `#D7F75E` |
 | `pink` / `on-pink` | `#F483C7` / `#3A0F2C` |
 | `peach` | `#2E2620` |
-| `flame` | `#FFA43D` |
+| `flame` / `flame-ink` | `#FFA43D` / `#FFA43D` |
 | `page` / `card` / `field` | `#15141C` / `#1E1D27` / `#272633` |
 | `ink` / `ink-muted` | `#F2F1F8` / `#A9A7B8` |
 | `border` | `#2E2C3B` |
 | `danger` | `#FF7C8B` |
 | `warning-soft` / `on-warning-soft` | `#3A2A12` / `#FFC98A` |
 
-O texto de cada par precisa de contraste de pelo menos 4,5:1. Use `contrast()` de `src/ui/tokens.ts` num teste novo, `tests/unit/tokens-v2.test.ts`, cobrindo todos os pares "on-x sobre x" e `ink`/`ink-muted` sobre `page`, `card` e `field`, nos dois temas. Se algum par falhar, **pare e mostre os números ao dono**. Não troque cor por conta própria.
+O texto de cada par precisa de contraste de pelo menos 4,5:1. Use `contrast()` de `src/ui/tokens.ts` num teste novo, `tests/unit/tokens-v2.test.ts`, cobrindo todos os pares "on-x sobre x" e `ink`/`ink-muted` sobre `page`, `card` e `field`, nos dois temas. `flame-ink` exige 3:1 na página, no cartão e sobre `warning-soft`. No claro, os valores são 3,22:1, 3,46:1 e 3,11:1. Se algum par falhar, **pare e mostre os números ao dono**. Não troque cor por conta própria.
 
 ### Como ligar às variáveis que já existem
 
@@ -75,7 +76,7 @@ Mantenha os nomes atuais das variáveis CSS (`--primary`, `--background` etc.) p
 | `--success-soft` | `lime-soft` |
 | `--warning` / `--warning-soft` | `on-warning-soft` / `warning-soft` |
 | `--destructive` | `danger` |
-| `--accent-brasa` | `flame` |
+| `--accent-brasa` | `flame-ink` |
 
 Acrescente também as variáveis novas com o prefixo `--fz-` (ex.: `--fz-lime`, `--fz-on-lime`, `--fz-peach`), que as rodadas seguintes vão usar. Atualize `palette` em `src/ui/tokens.ts` com os mesmos valores.
 
