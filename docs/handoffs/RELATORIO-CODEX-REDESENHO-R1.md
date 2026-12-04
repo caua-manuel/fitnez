@@ -1,6 +1,6 @@
 # R1 · Treino em andamento — aguardando decisão
 
-A R0 está concluída na tag `redesenho-r0-ok`. A implementação da R1 está pausada antes de alterar o domínio ou as telas. As seis referências visuais foram conferidas.
+A R0 está concluída na tag `redesenho-r0-ok`. A R1 já tem as funções puras de pulo, fila, pendências e progresso, com seis testes passando. A rodada está pausada antes de alterar os dados e as telas. As seis referências visuais foram conferidas.
 
 ## Plano da R1
 
@@ -10,13 +10,22 @@ A R0 está concluída na tag `redesenho-r0-ok`. A implementação da R1 está pa
 4. Cobrir os fluxos no Playwright, conferir 390×844 nos dois temas e comparar com as seis referências.
 5. Rodar as verificações, registrar as diferenças e criar a tag da R1.
 
-## Decisões necessárias
+## Decisões aprovadas
 
-- **Teste do rodapé.** `entrega-a-executar.spec.ts:213` exige que o descanso ocupe um rodapé de até 25% da altura e que os campos e Adicionar série permaneçam acessíveis na mesma tela. Esse teste passou na R0. A seção 9 da R1 põe o Descanso em tela inteira. Recomendo verificar os mesmos alvos de toque, rolagem horizontal, foco e acesso aos campos e à ação de adicionar série, distribuindo essas verificações entre Descanso e Execução. A restrição de 25% perde o sentido quando a faixa deixa de existir.
-- **Descanso sem tempo definido.** Hoje o app oferece o campo de segundos com Iniciar e Pular. A R1 define 90 s para esse caso e não localiza o campo. Recomendo usar os 90 s como valor inicial na tela de Descanso e manter ali a opção de editar os segundos.
-- **Fim do descanso.** A seção 5 diz que o fim do tempo abre a Execução. A seção 9 diz que o anel chega a `0:00` e a pessoa decide quando voltar. Recomendo a regra da seção 9. O próximo exercício fica preparado e abre quando a pessoa tocar em Começar série agora.
+- O teste do rodapé vai cobrir alvos de toque, rolagem, foco e acesso aos campos e a “Adicionar série” no fluxo de duas telas. O limite de 25% da altura fica dispensado.
+- O descanso sem duração definida começa em 90 s. Tocar em “de 1:30” abre o editor. O teste verifica o reinício após salvar 120 s.
+- Em `0:00`, o descanso continua aberto até a pessoa tocar em “Começar série N agora”. As seções 5 e 9 da especificação registram esse comportamento.
 
-**Aprova adaptar o teste às duas telas, manter a edição de segundos no Descanso e deixar a pessoa avançar ao tocar no botão após o cronômetro zerar?**
+## Decisão pendente
+
+O teste `entrega-a-executar.spec.ts:165` exige um link visível para voltar ao treino a partir do resumo final. O HTML `05-Concluido.html` e a seção 11 da R1 mostram apenas “Compartilhar” e “Pronto” nas ações do resumo. O link “Ver treino” da tela de descanso abre a lista da sessão e tem outra finalidade. Recomendo usar o nome do treino no subtítulo do resumo como link para o detalhe do treino. Isso mantém o destino existente, o texto do HTML e as duas ações no rodapé.
+
+**Aprova manter o acesso ao detalhe no nome do treino no resumo concluído e ajustar o seletor do teste para esse link?**
+
+## Verificações
+
+- `npm.cmd run check` passou em configuração (21 testes), TypeScript e Vitest (1.468 testes). O teste conhecido de observabilidade do Worker falhou por CRLF. Os outros sete testes do Worker passaram.
+- `npm.cmd run build` separado passou. Gzip inicial de 176,1/205 KB de JS e 21,8/26 KB de CSS. Total de 277,9/300 KB de JS e 30,6/32 KB de CSS. As funções novas ainda aguardam integração com o app.
 
 ## Para o dono apagar
 

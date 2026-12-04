@@ -107,7 +107,7 @@ O que sai da tela de hoje: as setas de anterior e próximo (a navegação passa 
 
 - **Pular exercício:** `skipExercise`, aviso "Exercício pulado." com "Desfazer", e vai para `nextPending`. Se não sobrar nenhum, abre o fluxo de concluir.
 - **Fazer depois** (só na lista, seção 6): `moveLater`, aviso "Vai para o fim do treino.", e vai para `nextPending`.
-- **Avanço automático:** quando a última série pendente de um exercício é concluída, o Descanso mostra como "Próxima" a primeira série do `nextPending`. Ao fim do descanso, ou com "Começar série agora", a Execução abre nesse exercício.
+- **Próximo exercício preparado:** quando a última série pendente de um exercício é concluída, o Descanso mostra como "Próxima" a primeira série do `nextPending`. Ao tocar em "Começar série agora", a Execução abre nesse exercício.
 - Nada disso muda o plano. Vale só para o treino deste dia.
 
 ## 6. Lista do treino (`03-ListaTreino.webp`)
@@ -143,6 +143,7 @@ Passa a ser uma **tela inteira**, não mais a faixa no rodapé.
 - **Anel grande** (`brand` sobre `lavender`) com o tempo restante em número enorme e "de 1:30" embaixo. `role="timer"` e `aria-label` com o tempo por extenso, atualizado no máximo a cada 15 s para o leitor de tela.
 - **Frango** `cronometro`, pequeno (cerca de 96px), apoiado na borda do anel. Com `prefers-reduced-motion`, continua aparecendo, só sem animação.
 - **Três botões:** "−15 s", "+15 s" e "Pular" (este com fundo `brand-soft`).
+- **Exercício sem duração definida:** o descanso começa com 90 s. Tocar em "de 1:30" abre o campo de segundos com "Salvar" e "Cancelar". Salvar reinicia o anel com o tempo escolhido. Como hoje, o valor digitado fica disponível durante a execução aberta e não é gravado no plano. O teste edita para 120 s e confere o reinício.
 - **Cartão "Próxima":** miniatura, "Série 4 de 4", nome do exercício e a carga e as repetições sugeridas ("22,5 kg × 8"). Embaixo, uma linha "Depois: Stiff com barra · 4 séries" e o link "Ver treino" (abre a lista).
 - **Botão principal:** "Começar série 4 agora". Encerra o descanso e volta para a Execução.
 - **Quando o tempo acaba:** o anel fica cheio, o número vira "0:00", o título vira "Bora para a série 4" e o resto continua igual. O aviso, a vibração e a notificação são os de hoje. A tela **não** volta sozinha para a Execução, para não mudar a tela na mão da pessoa.
