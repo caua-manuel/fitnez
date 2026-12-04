@@ -8,7 +8,11 @@ export type Payload = Record<string, any>;
 export interface Exercise extends Payload { n: string; s: number[]; r: string[]; m: string; t?: string; rest?: number }
 export interface Session extends Payload { name: string; sub?: string; min?: string; ex: string[] }
 export interface Plan extends Payload { ex: Record<string, Exercise>; sess: Record<string, Session>; order: string[]; alt?: string; cond?: string[]; /** RIR por semana (12 textos); lido via rirSequence, que cai no padrão se inválido. */ rir?: string[] }
-export interface WorkoutMeta { sessionId: string; startedAt: number; finishedAt?: number; status: 'partial' | 'done'; sets: number; volume: number }
+export type WorkoutFeel = 'leve' | 'medida' | 'pesado';
+export interface WorkoutMeta {
+ sessionId: string; startedAt: number; finishedAt?: number; status: 'partial' | 'done'; sets: number; volume: number;
+ skipped?: string[]; later?: string[]; feel?: WorkoutFeel;
+}
 export interface DayRecord extends Payload { log?: Record<string, Payload[]>; done?: boolean; feel?: number; over?: string; cond?: Payload; notes?: Record<string, string>; diet?: Payload;
  workout?: WorkoutMeta; // legado: mantido igual ao último treino tocado; leia via src/domain/workoutRecord
  workouts?: Record<string, WorkoutMeta>; // um registro por treino do dia, chave = sessionId

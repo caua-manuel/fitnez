@@ -39,6 +39,22 @@ export function upsertWorkout(day: DayRecord | null | undefined, meta: WorkoutMe
  return { ...base, workouts, workout: { ...meta } };
 }
 
+/** Limpa apenas as séries pertencentes ao treino cancelado. */
+export function removePartialWorkout(day: DayRecord, sessionId: string, exerciseIds: readonly string[], sharedIds: readonly string[]): DayRecord {
+ const workouts = listWorkouts(day);
+ const target = workouts.find(w => w.sessionId === sessionId);
+ if (!target || target.status !== 'partial' || target.sets > 0) return day;
+ const remaining = workouts.filter(w => w.sessionId !== sessionId);
+ const { workout: _workout, workouts: _workouts, ...next } = day;
+ const latest = day.workout && day.workout.sessionId !== sessionId
+  ? remaining.find(w => w.sessionId === day.workout!.sessionId) ?? remaining.at(-1) : remaining.at(-1);
+ if (day.log) {
+  const remove = new Set(exerciseIds.filter(id => !sharedIds.includes(id)));
+  next.log = Object.fromEntries(Object.entries(day.log).filter(([id]) => !remove.has(id)));
+ }
+ return latest ? { ...next, workout: latest, workouts: Object.fromEntries(remaining.map(w => [w.sessionId, w])) } : next;
+}
+
 export const isDone = (day: DayRecord | null | undefined, sessionId: string): boolean => getWorkout(day, sessionId)?.status === 'done';
 export const doneCount = (day: DayRecord | null | undefined): number => listWorkouts(day).filter(w => w.status === 'done').length;
 export const hasAnyDone = (day: DayRecord | null | undefined): boolean => doneCount(day) > 0;

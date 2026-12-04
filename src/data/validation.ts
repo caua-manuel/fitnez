@@ -1,5 +1,5 @@
 import { RepositoryError } from '../application/repository';
-import type { Payload, StateV3 } from '../application/repository';
+import type { Payload, Plan, StateV3 } from '../application/repository';
 import { isValidDietTargetsSetting } from '../domain/dietTargets';
 import { LIMITS as L } from '../domain/limits';
 import { checkStoredProfile } from '../domain/profile';
@@ -44,13 +44,42 @@ export function validatePlan(p: unknown) {
  list(p.order, 'Ordem', L.order, x => text(x, 'ID', L.id)); if (p.alt !== undefined) text(p.alt, 'Alternativo', L.id); if (p.rir !== undefined) { list(p.rir, 'RIR do plano', 12, x => text(x, 'RIR', L.value)); if (p.rir.length !== 12) fail('RIR do plano: são 12 semanas.'); } if (p.cond !== undefined) list(p.cond, 'Condomínio', L.planList, x => text(x, 'Item', L.line));
 }
 function schedule(s: unknown) { array(s,'Rotina'); if(s.length!==7) fail('A rotina precisa de sete dias.'); s.forEach(d=>{ object(d); if(!['bjj','gym','volei','esporte','rest'].includes(d.k)) fail('Atividade inválida.'); if(d.k==='gym') text(d.s,'Treino',L.id); if(d.k==='esporte'&&d.label!==undefined) text(d.label,'Nome do esporte',L.sportLabel); if(d.gi!==undefined) bool(d.gi,'Kimono'); }); }
-function log(v: unknown) { records(v, 'Registros', rows => { list(rows, 'Séries', L.rowsPerExercise, row => { object(row); for (const k of ['kg','reps','time']) if (row[k] !== undefined) text(row[k], k, L.value); if (row.done !== undefined) bool(row.done, 'Concluída'); if (row.kind !== undefined && row.kind !== 'warm') fail('Tipo de série inválido.'); }); }, L.exercisesPerDay); }
+function log(v: unknown) {
+ records(v, 'Registros', rows => list(rows, 'Séries', L.rowsPerExercise, row => {
+  object(row);
+  for (const k of ['kg','reps','time']) if (row[k] !== undefined) text(row[k], k, L.value);
+  if (row.done !== undefined) bool(row.done, 'Concluída');
+  if (row.kind !== undefined && row.kind !== 'warm') fail('Tipo de série inválido.');
+  if (row.skip !== undefined && (row.skip !== true || row.done === true)) fail('Série pulada inválida.');
+ }), L.exercisesPerDay);
+}
 function dietDay(d: unknown) { object(d,'Dieta'); for(const k of ['pick','eaten','skip']) if(d[k]!==undefined) records(d[k],k,x=> k==='pick'?text(x,k,L.value):bool(x,k)); if(d.water!==undefined) integer(d.water,'Água'); if(d.crea!==undefined) bool(d.crea,'Creatina'); }
 function measurement(m: unknown) { object(m,'Medidas'); for(const k of ['p','c','b','t']) if(m[k]!==undefined) text(m[k],k,L.value); }
-function workoutMeta(w: unknown) { object(w, 'Treino do dia'); text(w.sessionId, 'Treino do dia', L.id); if (!['partial','done'].includes(w.status)) fail('Treino do dia: situação inválida.'); for (const k of ['startedAt','finishedAt','sets','volume']) if (w[k] !== undefined) number(w[k], k); }
-function day(d: unknown) {
+function workoutMeta(w: unknown, d: Payload, plan?: Plan) {
+ object(w, 'Treino do dia'); text(w.sessionId, 'Treino do dia', L.id);
+ if (!['partial','done'].includes(w.status)) fail('Treino do dia: situação inválida.');
+ for (const k of ['startedAt','finishedAt','sets','volume']) if (w[k] !== undefined) number(w[k], k);
+ if (w.feel !== undefined && !['leve','medida','pesado'].includes(w.feel)) fail('Sensação do treino inválida.');
+ const planned = plan?.sess[w.sessionId]?.ex;
+ const known = new Set(planned?.map(id => d.swaps?.[id] ?? id));
+ const outside = new Set<string>();
+ for (const field of ['skipped', 'later']) {
+  if (w[field] === undefined) continue;
+  const checked = new Set<string>();
+  list(w[field], 'Exercícios do treino', L.sessionExercises, id => {
+   text(id, 'Exercício do treino', L.id);
+   if (checked.has(id)) fail('Exercício repetido no treino.');
+   checked.add(id);
+   if (!known.has(id) && Object.hasOwn(d.log ?? {}, id)) outside.add(id);
+  });
+ }
+ const limit = Math.min(L.sessionExercises, (planned?.length ?? 0) + outside.size);
+ for (const field of ['skipped', 'later']) if (w[field] !== undefined) cap(w[field].length, limit, 'Exercícios do treino');
+}
+function day(d: unknown, plan?: Plan) {
  object(d,'Dia'); if(d.log!==undefined) log(d.log); if(d.done!==undefined) bool(d.done,'Concluído'); if(d.feel!==undefined) { number(d.feel,'Sensação'); if(d.feel<1||d.feel>5) fail('Sensação inválida.'); } if(d.over!==undefined) text(d.over,'Substituição',L.id); if(d.cond!==undefined) records(d.cond,'Condomínio',x=>bool(x,'Item')); if(d.notes!==undefined) records(d.notes,'Notas',x=>text(x,'Nota',L.dayNote)); if(d.diet!==undefined) dietDay(d.diet); if(d.swaps!==undefined) records(d.swaps,'Trocas do dia',x=>text(x,'Troca do dia',L.id),L.sessionExercises);
- if (d.workout !== undefined) workoutMeta(d.workout); if (d.workouts !== undefined) records(d.workouts, 'Treinos do dia', workoutMeta, L.workoutsPerDay);
+ if (d.workout !== undefined) workoutMeta(d.workout, d, plan);
+ if (d.workouts !== undefined) records(d.workouts, 'Treinos do dia', w => workoutMeta(w, d, plan), L.workoutsPerDay);
  if (d.acts !== undefined) { object(d.acts, 'Atividades'); for (const k of ['gym','bjj','volei','esporte','cond']) if (d.acts[k] !== undefined) bool(d.acts[k], 'Atividade'); }
 }
 function catalogDiet(d: unknown) { records(d, 'Cardápio', options => { list(options, 'Opções', L.optionsPerMeal, o => { object(o); text(o.name, 'Refeição', L.name); text(o.key, 'Opção', L.id); for (const k of ['kcal','p','c','g']) number(o[k], k); list(o.items, 'Ingredientes', L.optionItems, x => text(x, 'Ingrediente', L.line)); if (o.rec !== undefined) text(o.rec, 'Receita', L.id); if (o.edited !== undefined) bool(o.edited, 'Edição da opção'); if (o.foods !== undefined) list(o.foods, 'Alimentos da opção', 8, x => { object(x, 'Alimento'); text(x.id, 'Alimento', 40); if (!/^[a-z0-9_-]{1,40}$/.test(x.id)) fail('Alimento: id inválido.'); number(x.qty, 'Quantidade'); if (x.qty < 0 || x.qty > 2000) fail('Quantidade do alimento fora do limite.'); }); }); }, L.meals); }
@@ -101,5 +130,5 @@ export function validateState(v: unknown): asserts v is StateV3 {
  safeJson(v); object(v); noPhotos(v); if(v.v!==3) { if(v.v>3) throw new RepositoryError('future-version','Este backup usa uma versão futura.'); fail('Estado v3 inválido.'); }
  integer(v.revision,'Revisão'); object(v.catalog); validatePlan(v.catalog.plan); integer(v.catalog.revision,'Revisão catálogo'); catalogDiet(v.catalog.diet); recipes(v.catalog.recipes);
  settings(v.settings);
- object(v.history); dates(v.history.days,'Dias',day); dates(v.history.measurements,'Medidas',measurement,L.measurements); snapshotsAndRecovery(v); object(v.meta); for(const k of ['initializedAt','updatedAt']) number(v.meta[k],k); bool(v.meta.migrationCompleted,'Migração'); for(const k of ['lastBackupGeneratedAt','lastBackupConfirmedAt']) if(v.meta[k]!==null) number(v.meta[k],k); if(v.meta.usage!==undefined) usage(v.meta.usage); if(v.meta.prompts!==undefined) prompts(v.meta.prompts); if(v.meta.demo!==undefined) bool(v.meta.demo,'Demonstração'); noPhotos(v.catalog); noPhotos(v.history);
+ object(v.history); dates(v.history.days,'Dias',d => day(d, v.catalog.plan as Plan)); dates(v.history.measurements,'Medidas',measurement,L.measurements); snapshotsAndRecovery(v); object(v.meta); for(const k of ['initializedAt','updatedAt']) number(v.meta[k],k); bool(v.meta.migrationCompleted,'Migração'); for(const k of ['lastBackupGeneratedAt','lastBackupConfirmedAt']) if(v.meta[k]!==null) number(v.meta[k],k); if(v.meta.usage!==undefined) usage(v.meta.usage); if(v.meta.prompts!==undefined) prompts(v.meta.prompts); if(v.meta.demo!==undefined) bool(v.meta.demo,'Demonstração'); noPhotos(v.catalog); noPhotos(v.history);
 }

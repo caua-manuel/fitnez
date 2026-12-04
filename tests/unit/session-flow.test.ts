@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canFinish, currentSetIndex, exerciseStatus, moveLater, nextPending, pending, progress, queue, skipExercise, skipSet, unskipExercise, unskipSet } from '../../src/domain/sessionFlow';
+import { removePartialWorkout } from '../../src/domain/workoutRecord';
 
 const row = (done = false) => ({ kg: '20', reps: '8', done });
 
@@ -48,5 +49,15 @@ describe('fluxo da sessão', () => {
   it('usa os ids efetivos do treino livre e da troca do dia', () => {
     const ids = ['troca', 'livre'];
     expect(nextPending(ids, { troca: [row()], livre: [row()] }, skipExercise({}, 'troca'), 'troca')).toBe('livre');
+  });
+
+  it('cancela apenas o treino parcial, preservando registros que os treinos compartilham', () => {
+    const closed = { sessionId: 'A', status: 'done' as const, startedAt: 1, sets: 1, volume: 160 };
+    const open = { sessionId: 'B', status: 'partial' as const, startedAt: 2, sets: 0, volume: 0 };
+    const day = { workout: open, workouts: { A: closed, B: open }, log: { shared: [row(true)], extra: [row()] }, feel: 3 };
+    expect(removePartialWorkout(day, 'B', ['shared', 'extra'], ['shared'])).toEqual({
+      workout: closed, workouts: { A: closed }, log: { shared: [row(true)] }, feel: 3,
+    });
+    expect(removePartialWorkout(day, 'A', ['shared'], [])).toBe(day);
   });
 });

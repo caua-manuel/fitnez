@@ -1,6 +1,6 @@
 import { isWarm, type SetEntry } from './workout';
 
-export type SessionRow = SetEntry & { skip?: true };
+export type SessionRow = SetEntry;
 type Rows = Readonly<Record<string, readonly SessionRow[]>>;
 type FlowMeta = { skipped?: readonly string[]; later?: readonly string[] };
 export type ExerciseStatus = 'pulado' | 'feito' | 'depois' | 'em andamento' | 'pendente';
