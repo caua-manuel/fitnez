@@ -64,3 +64,22 @@ A limpeza e a consolidação chegaram a 32.781 bytes. O limite foi atualizado pe
 ## Para o dono apagar
 
 Nenhum arquivo novo da R1. A lista dos três arquivos da Figtree está no [relatório da R0](RELATORIO-CODEX-REDESENHO-R0.md).
+
+## R1.1
+
+- **Execução.** O histórico usa “Última vez: 20 kg × 10 · Hoje: manter 20 kg”, com “subir para” quando a progressão indica aumento. As ações acompanham a altura do texto na página rolável. As dicas continuam disponíveis abaixo das ações, deixando a confirmação da série mais perto do histórico. O teste força a quebra com dados sintéticos longos em 390×844 e 360×740, verifica que a frase inteira entra na tela e toca em “Pular exercício”.
+- **Confirmação e barra.** “Voltar e terminar” recebe o foco inicial e o fundo `brand`. “Concluir assim mesmo” usa contorno e “ficou para depois” usa `on-brand-soft`. A barra de retomada usa `brand` e `on-brand`, com pílula `lime` e segmentos abaixo do texto.
+- **Concluído e Lista.** O recorde ocupa uma linha com reticências, os cartões têm a mesma altura dentro de cada linha e o ícone da chama é preenchido com `flame-ink`. Na Lista, o título e o resumo ficam juntos à esquerda, com as opções e “Fechar” à direita. A Execução e a Lista exibem “8 a 10” e preservam a faixa original nos dados.
+- **CSS removido.** A Execução deixou de usar a classe `.ex-footer`. A busca no `src` confirmou que nenhum componente a usa, e os estilos do rodapé fixo foram retirados de `treino.css` e `execucao.css`.
+
+As cinco comparações foram refeitas no Chromium em 390×844, com a referência à esquerda e a R1.1 à direita.
+
+| Tela | Claro | Escuro |
+| --- | --- | --- |
+| Execução | [comparação](capturas-redesenho/r1.1/light-01-Main.png) | [comparação](capturas-redesenho/r1.1/dark-01-Main.png) |
+| Concluir | [comparação](capturas-redesenho/r1.1/light-04-ConcluirTreino.png) | [comparação](capturas-redesenho/r1.1/dark-04-ConcluirTreino.png) |
+| Concluído | [comparação](capturas-redesenho/r1.1/light-05-Concluido.png) | [comparação](capturas-redesenho/r1.1/dark-05-Concluido.png) |
+| Lista | [comparação](capturas-redesenho/r1.1/light-03-ListaTreino.png) | [comparação](capturas-redesenho/r1.1/dark-03-ListaTreino.png) |
+| Barra | [comparação](capturas-redesenho/r1.1/light-06-BarraAndamento.png) | [comparação](capturas-redesenho/r1.1/dark-06-BarraAndamento.png) |
+
+Passaram os 46 testes de ponta a ponta no build de produção. Em `npm run check`, passaram os 21 testes de configuração, o TypeScript e os 1.481 testes do Vitest. O teste de observabilidade do Worker manteve a falha de CRLF já registrada. O build separado passou com 22,0/26 KB de CSS inicial, 30,8/36 KB de CSS total, 181,7/205 KB de JS inicial e 283,5/300 KB de JS total, em gzip.

@@ -1,5 +1,5 @@
 // Com o preview aberto: node scripts/capturas-redesenho-r1.cjs
-// FITNEZ_CAPTURAS_URL e FITNEZ_CAPTURAS_ETAPA permitem conferir um build anterior.
+// FITNEZ_CAPTURAS_URL permite apontar para outro preview. Use FITNEZ_CAPTURAS_ETAPA=r1.1 para as cinco telas da revisão.
 const { chromium } = require('@playwright/test');
 const { mkdir, readFile, writeFile } = require('node:fs/promises');
 const assert = require('node:assert/strict');
@@ -7,7 +7,8 @@ const assert = require('node:assert/strict');
 const url = process.env.FITNEZ_CAPTURAS_URL ?? 'http://localhost:4173/Projeto-Treino/';
 const stage = process.env.FITNEZ_CAPTURAS_ETAPA ?? 'final';
 const raw = `.frontend-checks/r1-capturas/${stage}`;
-const output = 'docs/handoffs/capturas-redesenho/r1';
+const revision = stage === 'r1.1';
+const output = revision ? 'docs/handoffs/capturas-redesenho/r1.1' : 'docs/handoffs/capturas-redesenho/r1';
 const day = '2026-12-04';
 const clockStart = new Date(`${day}T12:00:00`).getTime();
 const id = 'R1';
@@ -75,27 +76,30 @@ async function shot(browser, page, name, theme) {
  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${name}: rolagem horizontal`);
  const bytes = await page.screenshot({ animations: 'disabled' });
  await writeFile(`${raw}/${theme}-${name}.png`, bytes);
- if (stage === 'final') await pair(browser, bytes, name, theme);
+ if (stage === 'final' || revision) await pair(browser, bytes, name, theme);
  console.log(theme, name);
 }
 
 async function run() {
  await mkdir(raw, { recursive: true });
- if (stage === 'final') await mkdir(output, { recursive: true });
+ if (stage === 'final' || revision) await mkdir(output, { recursive: true });
  const backup = await fixture();
  const browser = await chromium.launch();
  try {
   for (const theme of ['light', 'dark']) {
    const options = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'pt-BR', colorScheme: theme, reducedMotion: 'reduce' };
    const context = await browser.newContext(options);
-   await context.addInitScript(() => Object.defineProperty(navigator, 'share', { configurable: true, value: async () => {} }));
+   await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async () => {} });
+    Object.defineProperty(navigator, 'standalone', { configurable: true, value: true });
+   });
    const page = await prepare(context, backup);
    await page.getByLabel('Carga (kg), série 3', { exact: true }).focus();
    await shot(browser, page, '01-Main', theme);
    await page.getByRole('button', { name: 'Série 3 concluída', exact: true }).click();
    await page.getByRole('timer').waitFor();
    await page.clock.runFor(6000);
-   await shot(browser, page, '02-Descanso', theme);
+   if (!revision) await shot(browser, page, '02-Descanso', theme);
    await page.getByRole('button', { name: 'Ver lista do treino' }).click();
    await page.getByRole('dialog', { name: 'Pernas A' }).waitFor();
    await shot(browser, page, '03-ListaTreino', theme);

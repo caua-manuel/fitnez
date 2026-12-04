@@ -81,9 +81,9 @@ De cima para baixo:
    - Série pulada: número riscado, o texto "pulada" no lugar dos valores, sem botão de marcar.
    - Tocar no **número da série** abre o menu da série (seção 4).
    - Tocar numa série feita reabre essa série para editar (a regra de hoje).
-6. **Linha "Última vez"** (texto que já existe, centralizado e discreto).
+6. **Linha "Última vez"**, centralizada e discreta. Exemplo: "Última vez: 20 kg × 10 · Hoje: manter 20 kg". Se a frase precisar de mais espaço, a linha quebra e empurra as ações para baixo.
 7. **Dois botões em contorno, lado a lado:** "Pular exercício" e "Trocar só hoje". O "Trocar só hoje" só aparece quando a regra de hoje permite, ou seja, antes da primeira série feita. Quando não aparece, "Pular exercício" ocupa a largura toda.
-8. **Botão principal**, fixo no rodapé, `lime` com texto `on-lime`, 56px de altura: "✓ Concluir série 3".
+8. **Botão principal**, abaixo das ações em contorno no fluxo rolável, `lime` com texto `on-lime`, 56px de altura: "✓ Concluir série 3".
    - Grava a série com os valores digitados ou, se os campos estiverem vazios, com o valor sugerido (a regra de hoje, `confirmSet`).
    - Depois inicia o descanso (o tempo do exercício ou 90 s) e abre a tela de Descanso.
    - Na última série pendente do último exercício pendente, o botão passa a ser "✓ Concluir série 4 e terminar". Ele grava a série e abre o fluxo de concluir (seção 7), sem descanso.
@@ -128,7 +128,7 @@ Folha que sobe de baixo, com raio de 32px e fundo escurecido atrás. Abre pelo b
 
 - Sem pendências: conclui direto e abre a tela Concluído.
 - Com pendências: abre a folha "Concluir o treino?" com o texto "Você fez 2 de 6 exercícios. O que faltou fica registrado como pulado; o seu plano não muda." e a lista de `pending()` (nome e motivo).
-  - Botões: "Voltar e terminar" (secundário, fecha a folha) e "Concluir assim mesmo" (principal).
+  - Botões: "Voltar e terminar" (principal, cheio em `brand`, recebe o foco inicial e fecha a folha) e "Concluir assim mesmo" (secundário, com contorno). O motivo "ficou para depois" usa `on-brand-soft`.
   - Ao concluir assim mesmo, as séries pendentes viram `skip: true`. Os exercícios sem nenhuma série feita entram em `skipped`. Depois disso o fluxo de hoje continua (`status: 'done'`, `finishedAt`, `acts.gym`).
 
 ## 8. Cancelar treino de hoje
@@ -153,10 +153,11 @@ Passa a ser uma **tela inteira**, não mais a faixa no rodapé.
 
 - A seta para baixo (na Execução e no Descanso) volta para o Início **sem encerrar** o treino. O cronômetro, o descanso e o rascunho continuam.
 - Enquanto houver um treino de **hoje** com `status: 'partial'` aberto nesta sessão do app, aparece uma barra flutuante logo acima da barra de abas, **em todas as abas** (Início, Treino, Dieta, Evolução, Perfil):
-  - cartão escuro (`ink` no claro, `card` com borda no escuro), raio de 24px, `shadow-float`;
+  - cartão com fundo `brand` (#6155F5 no claro, #8F86FF no escuro) e textos `on-brand` (brancos no claro, escuros no escuro), raio de 24px, `shadow-float`;
   - linha 1: "Pernas A · exercício 3 de 6";
   - linha 2: "Agachamento búlgaro · descanso" ou "Agachamento búlgaro · série 3";
-  - à direita, o tempo do descanso (quando houver) ou o tempo de treino;
+  - à direita, o tempo do descanso (quando houver) ou o tempo de treino em uma pílula `lime` com texto `on-lime`;
+  - embaixo, a barra de progresso em segmentos;
   - o cartão inteiro é um link de volta para a Execução ou para o Descanso, com `aria-label` por extenso, como no desenho.
 - "Aberto nesta sessão do app" vale para o que foi aberto desde que o app foi aberto (estado em memória ou `sessionStorage`, como o cursor de hoje). Um treino parcial de outro dia **não** mostra a barra.
 - Hoje a barra de abas some durante a execução (`App.tsx`, `executing`). Continua assim: na Execução e no Descanso não há barra de abas nem barra do treino.
