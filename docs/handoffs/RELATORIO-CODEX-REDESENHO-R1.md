@@ -1,6 +1,6 @@
 # R1 · Treino em andamento — aguardando decisão
 
-A R0 está concluída na tag `redesenho-r0-ok`. A R1 já tem as funções puras de pulo, fila, pendências e progresso, com seis testes passando. A rodada está pausada antes de alterar os dados e as telas. As seis referências visuais foram conferidas.
+A R0 está concluída na tag `redesenho-r0-ok`. A R1 tem as regras da sessão e o cancelamento validados, e os dados novos estão no commit `37a9b10`. A primeira versão das telas e dos testes de navegador está no diretório de trabalho. A rodada está pausada pelo orçamento de CSS. O Playwright, os ajustes dos testes antigos, a comparação lado a lado e a tag da R1 estão pendentes.
 
 ## Plano da R1
 
@@ -15,17 +15,25 @@ A R0 está concluída na tag `redesenho-r0-ok`. A R1 já tem as funções puras 
 - O teste do rodapé vai cobrir alvos de toque, rolagem, foco e acesso aos campos e a “Adicionar série” no fluxo de duas telas. O limite de 25% da altura fica dispensado.
 - O descanso sem duração definida começa em 90 s. Tocar em “de 1:30” abre o editor. O teste verifica o reinício após salvar 120 s.
 - Em `0:00`, o descanso continua aberto até a pessoa tocar em “Começar série N agora”. As seções 5 e 9 da especificação registram esse comportamento.
+- O nome do treino no subtítulo do Concluído é um link para o detalhe, com a tipografia do subtítulo, sublinhado no hover e no foco e nome acessível “Ver detalhes de [nome do treino]”.
 
 ## Decisão pendente
 
-O teste `entrega-a-executar.spec.ts:165` exige um link visível para voltar ao treino a partir do resumo final. O HTML `05-Concluido.html` e a seção 11 da R1 mostram apenas “Compartilhar” e “Pronto” nas ações do resumo. O link “Ver treino” da tela de descanso abre a lista da sessão e tem outra finalidade. Recomendo usar o nome do treino no subtítulo do resumo como link para o detalhe do treino. Isso mantém o destino existente, o texto do HTML e as duas ações no rodapé.
+O build compilou o app e falhou no limite de CSS total. A R0 usava 30,6 KB gzip. Com os estilos da R1, o total subiu para 34,4 KB diante de um limite de 32 KB. O CSS da execução anterior continua em `src/features/treino/treino.css`, junto dos estilos usados por outras telas de treino.
 
-**Aprova manter o acesso ao detalhe no nome do treino no resumo concluído e ajustar o seletor do teste para esse link?**
+Recomendo verificar quais seletores do fluxo anterior ficaram sem uso, retirar essas regras e reaproveitar estilos equivalentes antes de medir de novo. O limite de 32 KB continua valendo.
+
+**Aprova enxugar as regras de CSS substituídas pela R1 e medir de novo com o limite atual?**
+
+## Decidi sozinho
+
+- `ondas-hevy.spec.ts`, resumo de recordes. O cartão de recorde recebe o nome acessível “Recordes de hoje” com os valores da sessão. Isso preserva a informação quando só há um recorde e o desenho mostra apenas o cartão. A adaptação e a execução desse teste estão pendentes.
+- `rascunho-executar.spec.ts`, recarregar um rascunho. Abrir a tela e digitar continuam sem criar registro no IndexedDB. Ao minimizar, o app guarda apenas os metadados da sessão parcial para a barra de retomada. Os valores digitados seguem no rascunho. A execução do teste está pendente.
 
 ## Verificações
 
-- `npm.cmd run check` passou em configuração (21 testes), TypeScript e Vitest (1.468 testes). O teste conhecido de observabilidade do Worker falhou por CRLF. Os outros sete testes do Worker passaram.
-- `npm.cmd run build` separado passou. Gzip inicial de 176,1/205 KB de JS e 21,8/26 KB de CSS. Total de 277,9/300 KB de JS e 30,6/32 KB de CSS. As funções novas ainda aguardam integração com o app.
+- `npm.cmd run check` passou em configuração (21 testes), TypeScript e Vitest (1.477 testes). O teste conhecido de observabilidade do Worker falhou por CRLF. Os outros sete testes do Worker passaram.
+- `npm.cmd run build` separado compilou e falhou no orçamento. Gzip inicial de 165,0/205 KB de JS e 22,4/26 KB de CSS. Total de 287,0/300 KB de JS e 34,4/32 KB de CSS.
 
 ## Para o dono apagar
 
