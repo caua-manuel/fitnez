@@ -1,67 +1,66 @@
-# R1 · Treino em andamento — aguardando decisão
+﻿# R1 · Treino em andamento
 
-A R0 está concluída na tag `redesenho-r0-ok`. A R1 tem as regras da sessão e o cancelamento validados, e os dados novos estão no commit `37a9b10`. A primeira versão das telas e dos testes de navegador está no diretório de trabalho. A rodada está pausada pelo orçamento de CSS. O Playwright, os ajustes dos testes antigos, a comparação lado a lado e a tag da R1 estão pendentes.
+A R0 segue disponível na tag `redesenho-r0-ok`. A R1 inclui Execução, menu das séries, Lista, Descanso, confirmação e cancelamento, Concluído e a barra para retomar o treino. Os campos opcionais e a compatibilidade de backup estão na [ADR 019](../decisoes/019-redesenho-v2-treino-em-andamento.md).
 
-## Plano da R1
+## Conferência visual
 
-1. Escrever os testes vermelhos e implementar as funções puras da sessão.
-2. Registrar a ADR 019 e validar os campos opcionais, os backups e os cálculos existentes.
-3. Implementar Execução, menu da série, Lista, Descanso, Concluir, Cancelar, Concluído e a barra de treino aberto.
-4. Cobrir os fluxos no Playwright, conferir 390×844 nos dois temas e comparar com as seis referências.
-5. Rodar as verificações, registrar as diferenças e criar a tag da R1.
+Conferi no Chromium em 390×844 a 2x, em tema claro e escuro. Cada imagem mostra a referência aprovada à esquerda e o app à direita, com dados sintéticos. O script [capturas-redesenho-r1.cjs](../../scripts/capturas-redesenho-r1.cjs) reproduz as capturas com o preview aberto. A captura também testa rolagem horizontal e o retorno de foco ao fechar a Lista com Escape.
 
-## Decisões aprovadas
+| Tela | Claro | Escuro |
+| --- | --- | --- |
+| Execução | [comparação](capturas-redesenho/r1/light-01-Main.png) | [comparação](capturas-redesenho/r1/dark-01-Main.png) |
+| Descanso | [comparação](capturas-redesenho/r1/light-02-Descanso.png) | [comparação](capturas-redesenho/r1/dark-02-Descanso.png) |
+| Lista | [comparação](capturas-redesenho/r1/light-03-ListaTreino.png) | [comparação](capturas-redesenho/r1/dark-03-ListaTreino.png) |
+| Concluir | [comparação](capturas-redesenho/r1/light-04-ConcluirTreino.png) | [comparação](capturas-redesenho/r1/dark-04-ConcluirTreino.png) |
+| Concluído | [comparação](capturas-redesenho/r1/light-05-Concluido.png) | [comparação](capturas-redesenho/r1/dark-05-Concluido.png) |
+| Barra | [comparação](capturas-redesenho/r1/light-06-BarraAndamento.png) | [comparação](capturas-redesenho/r1/dark-06-BarraAndamento.png) |
 
-- O teste do rodapé vai cobrir alvos de toque, rolagem, foco e acesso aos campos e a “Adicionar série” no fluxo de duas telas. O limite de 25% da altura fica dispensado.
-- O descanso sem duração definida começa em 90 s. Tocar em “de 1:30” abre o editor. O teste verifica o reinício após salvar 120 s.
-- Em `0:00`, o descanso continua aberto até a pessoa tocar em “Começar série N agora”. As seções 5 e 9 da especificação registram esse comportamento.
-- O nome do treino no subtítulo do Concluído é um link para o detalhe, com a tipografia do subtítulo, sublinhado no hover e no foco e nome acessível “Ver detalhes de [nome do treino]”.
+A comparação identificou e levou à correção da sobreposição no rodapé da Execução e de um aviso de gravação no Concluído. O build anterior à consolidação está em `.frontend-checks/r1-antes-css/` para comparação local.
 
-## Decisão pendente
+As referências fornecidas têm tema claro. Nas comparações do tema escuro, a estrutura foi conferida com a mesma referência e as cores seguem os tokens desse tema. Diferenças que permanecem incluem os casos abaixo.
 
-O build compilou o app. A limpeza reduziu o CSS total de 34,4 KB para 33.066 bytes gzip. A consolidação seguinte reduziu mais 285 bytes, chegando a 32.781 bytes. O limite de 32.768 bytes foi excedido em 13 bytes. O resumo arredondado do build mostra 32,0 KB para ambos. A pausa mantém os ajustes de CSS junto da primeira versão das telas no diretório de trabalho.
+- **Execução e Lista.** As áreas de toque usam pelo menos 48 px, conforme a especificação, e algumas medidas do HTML eram menores. O cartão ilustrado usa raio de 24 px, conforme o texto da rodada. “Trocar só hoje” some após a primeira série feita, e a Lista inclui o menu de mais opções.
+- **Descanso e Concluir.** No Descanso, a próxima série usa os valores sugeridos pelo app. Na confirmação, “Concluir assim mesmo” é a ação principal, como pede a especificação, com o foco inicial em “Voltar e terminar”. Os motivos vêm do registro da sessão.
+- **Concluído.** O mascote é o da pose de recorde e os cartões exibem os resultados do treino de exemplo. A faixa exibe o progresso semanal. A ofensiva diária pertence à R2. O nome do treino leva ao detalhe e mantém o estilo do subtítulo.
+- **Barra.** O cartão usa o fundo escuro da especificação. O Início e a barra de abas ao redor seguem o desenho da R0. O novo Início faz parte da R2.
 
-Os estilos de cartões, arte, linhas, colunas e controles da R1 agora compartilham classes pequenas. A regra para retirar o CSS substituído na mesma rodada consta no plano geral. A comparação visual dos dois builds fica pendente para verificar a equivalência; uma cópia local do build anterior à consolidação está em `.frontend-checks/r1-antes-css/`.
+## Decidi sozinho
 
-Recomendo continuar reaproveitando estilos compartilhados da R1 e medir até ficar abaixo do mesmo limite, antes de retomar o Playwright.
+- `entrega-a-executar.spec.ts` e `adr011-academia.spec.ts`. Os testes alcançam Concluir pela Lista e conferem os controles do Descanso em sua tela. Foram mantidas as checagens de foco, alcance, ausência de rolagem horizontal, campos editáveis e persistência. O limite antigo de 25% do rodapé foi retirado com autorização.
+- `adr011-academia.spec.ts`. O teste de histórico prepara o rascunho antes de iniciar o descanso e abre o histórico pelo menu da Lista. Confere as cinco sessões, o timer, o retorno de foco e os valores digitados ao voltar à Execução.
+- `ondas-hevy.spec.ts`. Os testes consultam o menu da Lista ou da série. Quando há só um recorde, o nome acessível do cartão preserva “Recordes de hoje” e o teste confere o exercício e a carga no cartão visível.
+- `hoje-livre-atalhos.spec.ts` e `pendencias-hoje.spec.ts`. A preparação abre o Perfil diretamente para importar os dados sintéticos. Assim, o assistente de primeira abertura não interfere na preparação. O teste do próprio assistente continua abrindo o Início.
+- `rascunho-executar.spec.ts`. Abrir a Execução e digitar preservam o rascunho sem gravar uma série. Ao minimizar, a barra recebe os metadados do treino parcial e os valores digitados continuam no rascunho.
 
 ## CSS removido
 
-A busca em `src/**/*.ts` e `src/**/*.tsx` incluiu os trechos das classes construídas em template strings. Nas regras agrupadas, os seletores em uso foram preservados. As regras da Evolução, dos editores, das folhas de anilhas e das demais telas que a rodada não refez foram preservadas.
+A busca em arquivos `.ts` e `.tsx` do `src` incluiu classes de template strings. Foram preservados os seletores compartilhados ou de uso incerto. O plano geral passou a exigir a mesma limpeza a cada rodada.
 
-| Arquivo fonte | Regras removidas | Gzip antes | Gzip depois |
-| --- | ---: | ---: | ---: |
-| `src/features/treino/treino.css` | 189 regras de seletor e 3 animações sem referência | 7.842 B | 5.422 B |
-| `src/ui/styles.css` | 0 regras inteiras e 3 seletores retirados de regras agrupadas | 10.918 B | 10.903 B |
+| Arquivo fonte | Remoção | Gzip antes | Gzip depois |
+| --- | --- | ---: | ---: |
+| `src/features/treino/treino.css` | 189 regras e 3 animações sem referência | 7.842 B | 5.422 B |
+| `src/ui/styles.css` | 3 seletores de regras agrupadas | 10.918 B | 10.903 B |
 
-### CSS final do build por arquivo
+A limpeza e a consolidação chegaram a 32.781 bytes. O limite foi atualizado pelo dono para 36.864 bytes, com revisão ao fim da R4 na [ADR 020](../decisoes/020-orcamento-css-redesenho.md). O build final também incorporou os estilos da execução ao módulo de Treino, como antes da R1, e totalizou 31.780 bytes gzip.
 
-| Arquivo em `dist/assets` | Gzip |
+| CSS do build | Gzip |
 | --- | ---: |
-| `index-C25B20e1.css` | 20.346 B |
+| `index-CM0Hmb7C.css` | 22.737 B |
 | `evolucao-DhYaMxkW.css` | 2.740 B |
-| `execucao-D1DoWx-P.css` | 2.267 B |
 | `Perfil-BV9-Whz1.css` | 2.090 B |
 | `Assistente-BFZB-6vo.css` | 1.327 B |
-| `Concluido-Dpmt6l4Y.css` | 747 B |
 | `ResumoSemana-B4VMj59Y.css` | 826 B |
 | `ManualPlan-Ddi8Njvv.css` | 817 B |
 | `Compartilhar-DKniyaXj.css` | 692 B |
 | `ComoFazer-DjkrqkVY.css` | 551 B |
-| `motion-Bm7nzXVk.css` | 378 B |
-| **Total** | **32.781 B** |
-
-## Decidi sozinho
-
-- `ondas-hevy.spec.ts`, resumo de recordes. O cartão de recorde recebe o nome acessível “Recordes de hoje” com os valores da sessão. Isso preserva a informação quando só há um recorde e o desenho mostra apenas o cartão. A adaptação e a execução desse teste estão pendentes.
-- `rascunho-executar.spec.ts`, recarregar um rascunho. Abrir a tela e digitar continuam sem criar registro no IndexedDB. Ao minimizar, o app guarda apenas os metadados da sessão parcial para a barra de retomada. Os valores digitados seguem no rascunho. A execução do teste está pendente.
+| **Total** | **31.780 B** |
 
 ## Verificações
 
-- `npm.cmd run check` passou em configuração (21 testes), TypeScript e Vitest (1.477 testes). O teste conhecido de observabilidade do Worker falhou por CRLF. Os outros sete testes do Worker passaram.
-- `npm.cmd run build` separado compilou e falhou no orçamento. Gzip inicial de 165,1/205 KB de JS e 20,2/26 KB de CSS. Total de 287,3/300 KB de JS e 32.781/32.768 B de CSS.
-- Ficaram pendentes os e2e antigos solicitados (`entrega-a-treino`, `entrega-a-editor`, `hoje-livre-atalhos`, `rascunho-executar` e `ondas-hevy`), os testes novos e a conferência visual. A pausa ocorreu logo após a nova medição do orçamento.
+- `npm run check`. Configuração (21 testes), TypeScript e Vitest (1.477 testes) passaram. No Worker, 7 passaram e o teste de observabilidade falhou no CRLF de `server/wrangler.toml`, já registrado na R0.
+- `npm run build` separado passou. Gzip inicial de 181,8/205 KB de JS e 22,2/26 KB de CSS. Total de 283,5/300 KB de JS e 31,0/36 KB de CSS.
+- Playwright passou nos 90 testes das nove suítes de treino verificadas, incluindo os cinco e2e pedidos para a limpeza de CSS e o caso que confere o exercício marcado como “Agora” na Lista durante o descanso.
 
 ## Para o dono apagar
 
-Nenhum arquivo da R1 nesta etapa.
+Nenhum arquivo novo da R1. A lista dos três arquivos da Figtree está no [relatório da R0](RELATORIO-CODEX-REDESENHO-R0.md).
