@@ -1,3 +1,4 @@
+import { abrirExercicio, abrirOpcoes, concluir, lista, pedirConclusao, saltarDescanso } from './acoes-execucao-r1';
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
@@ -66,15 +67,17 @@ test('Ondas: placeholder com "Antes", ✓ sem digitar e Desfazer; aquecimento A 
  await expect(page.getByRole('button', { name: 'Aquecimento 1 concluída' })).toBeVisible();
  await expect(page.getByText('Aquecimento sugerido: séries leves para preparar o movimento. Não contam no volume.')).toBeVisible();
  await done(page, 1).click();
- await expect(done(page, 1)).toHaveAttribute('aria-pressed', 'true');
  await expect(page.locator('.ui-toast')).toContainText(/Registrado [\d,]+ kg × \d+/);
+ await saltarDescanso(page);
+ await expect(done(page, 1)).toHaveAttribute('aria-pressed', 'true');
  await page.locator('.ui-toast').getByRole('button', { name: 'Desfazer' }).click();
  await expect(done(page, 1)).toHaveAttribute('aria-pressed', 'false');
  await expect.poll(async () => (await dayRecord(page))?.log?.supino?.filter((s: any) => s.done).length ?? 0).toBe(0);
  // Aquecimento: grava com kind 'warm' e não conta como série.
  await page.getByRole('button', { name: 'Aquecimento 1 concluída' }).click();
  await expect.poll(async () => (await dayRecord(page))?.log?.supino?.[0]?.kind).toBe('warm');
- await expect(page.getByRole('button', { name: 'Concluir treino' })).toBeDisabled();
+ await lista(page).click();
+ await expect(concluir(page)).toBeDisabled();
  expect(await noHScroll(page)).toBe(true);
 });
 
@@ -83,19 +86,21 @@ test('Ondas: recorde na hora e Concluído com recordes e comparação de volume'
  await page.getByLabel('Carga (kg), série 1').fill('40');
  await page.getByLabel('Repetições, série 1').fill('6');
  await done(page, 1).click();
+ await saltarDescanso(page);
  await expect(page.locator('.ex-pr')).toHaveText('Recorde de carga: 40 kg × 6');
- await page.getByRole('button', { name: 'Concluir treino' }).click();
- await page.getByRole('button', { name: 'Concluir', exact: true }).click();
+ await pedirConclusao(page);
+ await page.getByRole('button', { name: 'Concluir assim mesmo', exact: true }).click();
  await expect(page.getByRole('heading', { name: 'Treino concluído!' })).toBeVisible();
- await expect(page.getByText('Recordes de hoje:')).toBeVisible();
- await expect(page.locator('.ok-pr')).toContainText('Supino com halteres 40 kg');
+ await expect(page.getByRole('listitem', { name: /Recordes de hoje: Supino com halteres 40 kg/ })).toBeVisible();
+ await expect(page.locator('.r1-record')).toContainText('Supino com halteres');
+ await expect(page.locator('.r1-record')).toContainText('40 kg');
  await expect(page.getByText(/% em relação à última vez/)).toBeVisible();
 });
 
 test('Ondas: página do exercício com instruções, recordes, histórico e nota fixa', async ({ page }) => {
  await open(page, histUA());
  // ADR 011, 2.3: o nome abre o histórico rápido; a página completa fica no menu do exercício.
- await page.getByRole('button', { name: 'Mais opções de Supino com halteres' }).click();
+ await abrirOpcoes(page);
  await page.getByRole('menuitem', { name: 'Ver exercício' }).click();
  // A página do exercício é carregada sob demanda (Suspense); com o relógio parado, o React só revela o conteúdo
  // depois do próprio intervalo de espera, então o relógio anda 1 s (o usuário real não percebe a espera).
@@ -110,16 +115,17 @@ test('Ondas: página do exercício com instruções, recordes, histórico e nota
  await dlg.getByRole('button', { name: 'Salvar nota' }).click();
  await expect(dlg.getByText('Banco na posição 4')).toBeVisible();
  await dlg.getByRole('button', { name: 'Fechar' }).click();
- await expect(page.locator('.ex-name').getByText('Banco na posição 4')).toBeVisible();
+ await expect(page.locator('.r1-exercise-name').getByText('Banco na posição 4')).toBeVisible();
 });
 
 test('Ondas: calculadora de anilhas só em exercício com barra', async ({ page }) => {
  await open(page, {});
- await page.getByRole('button', { name: 'Mais opções de Supino com halteres' }).click();
+ await abrirOpcoes(page);
  await expect(page.getByRole('menuitem', { name: 'Calcular anilhas' })).toHaveCount(0);
  await page.keyboard.press('Escape');
- await page.getByRole('button', { name: 'Próximo exercício' }).click();
- await page.getByRole('button', { name: /^Mais opções de Remada/ }).click();
+ await page.keyboard.press('Escape');
+ await abrirExercicio(page, 2);
+ await abrirOpcoes(page);
  await page.getByRole('menuitem', { name: 'Calcular anilhas' }).click();
  const dlg = page.getByRole('dialog', { name: 'Anilhas' });
  await dlg.getByLabel('Carga total (kg)').fill('62,5');
@@ -132,7 +138,7 @@ test('Ondas: calculadora de anilhas só em exercício com barra', async ({ page 
 
 test('Ondas: trocar exercício só hoje', async ({ page }) => {
  await open(page, {});
- await page.getByRole('button', { name: 'Mais opções de Supino com halteres' }).click();
+ await abrirOpcoes(page);
  await page.getByRole('menuitem', { name: 'Trocar exercício só hoje' }).click();
  const dlg = page.getByRole('dialog', { name: /Trocar Supino com halteres só hoje/ });
  await expect(dlg.getByRole('button', { name: 'Ver mais do mesmo grupo' })).toHaveCount(0);
@@ -159,7 +165,8 @@ test.describe('mais trocas em 390 × 844', () => {
    await expect(page.getByRole('heading', { name: 'Meu supino', exact: true })).toBeVisible();
    await page.goto('#treino/UA/executar');
    const openSwap = async (name: string) => {
-    await page.getByRole('button', { name: `Mais opções de ${name}` }).click();
+    await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible();
+    await abrirOpcoes(page);
     await page.getByRole('menuitem', { name: 'Trocar exercício só hoje' }).click();
    };
    await openSwap('Supino com halteres');

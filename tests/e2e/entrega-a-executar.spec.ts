@@ -1,3 +1,4 @@
+import { abrirExercicio, abrirOpcoes, conferirPosicao, concluir, lista, minimizar, pedirConclusao, retomar, saltarDescanso, serieMenu } from './acoes-execucao-r1';
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
@@ -61,7 +62,7 @@ async function start(page: Page, days: Record<string, any> = {}) {
 
 test('Executar: série 1 inicia o descanso de 150 s e +15, −15 e Pular funcionam', async ({ page }) => {
  await start(page);
- await expect(page.getByText('Exercício 1 de 10')).toBeVisible();
+ await conferirPosicao(page, 1);
  await expect(page.getByLabel('Última vez: sem registro').first()).toBeVisible();
  await expect(kg(page, 1)).toHaveAttribute('inputmode', 'decimal');
  await expect(reps(page, 1)).toHaveAttribute('inputmode', 'numeric'); // ADR 011, 2.2: repetições sem vírgula
@@ -85,9 +86,10 @@ test('Executar: série 2 com campos vazios herda os valores da anterior em um to
  await start(page);
  await kg(page, 1).fill('30'); await reps(page, 1).fill('8');
  await done(page, 1).click();
- await page.getByRole('button', { name: 'Pular' }).click();
+ await saltarDescanso(page);
  await expect(kg(page, 2)).toHaveValue('');
  await done(page, 2).click();
+ await saltarDescanso(page);
  await expect(kg(page, 2)).toHaveValue('30');
  await expect(reps(page, 2)).toHaveValue('8');
  await expect(page.getByRole('button', { name: 'Série 2 concluída' })).toHaveAttribute('aria-pressed', 'true');
@@ -98,11 +100,12 @@ test('Executar: sair no meio e voltar mostra Continuar treino com tudo preservad
  await kg(page, 1).fill('30'); await reps(page, 1).fill('8');
  await done(page, 1).click();
  await expect(page.getByRole('timer')).toBeVisible();
- await page.getByRole('link', { name: /Voltar/ }).first().click();
- await expect(page).toHaveURL(/#treino\/UA$/);
+ await minimizar(page).click();
+ await expect(page).toHaveURL(/#inicio$/);
  await expect.poll(async () => (await dayRecord(page))?.workout?.status).toBe('partial');
- await page.goto('#inicio');
  await page.getByRole('link', { name: 'Continuar treino' }).click();
+ await expect(page.getByRole('timer')).toBeVisible();
+ await saltarDescanso(page);
  await expect(kg(page, 1)).toHaveValue('30');
  await expect(reps(page, 1)).toHaveValue('8');
  await expect(page.getByRole('button', { name: 'Série 1 concluída' })).toHaveAttribute('aria-pressed', 'true');
@@ -120,7 +123,7 @@ test('Executar: recarregar durante o descanso retoma o tempo restante', async ({
  await expect.poll(async () => (await dayRecord(page))?.workout?.status).toBe('partial');
  await page.clock.runFor(20_000);
  await page.reload();
- await expect(page.getByRole('heading', { name: 'Supino com halteres', level: 2 })).toBeVisible();
+ await expect(page.getByText('Supino com halteres · série 1 feita', { exact: true })).toBeVisible();
  const text = (await page.getByRole('timer').textContent()) ?? '';
  const [m, s] = text.match(/(\d+):(\d{2})/)!.slice(1).map(Number);
  expect(m * 60 + s).toBeLessThanOrEqual(100);
@@ -130,7 +133,8 @@ test('Executar: recarregar durante o descanso retoma o tempo restante', async ({
 test('Executar: Adicionar série cria uma série extra', async ({ page }) => {
  await start(page);
  await expect(page.getByRole("button", { name: /Série [0-9] concluída/ })).toHaveCount(4);
- await page.getByRole('button', { name: 'Adicionar série' }).click();
+ await serieMenu(page).click();
+ await page.getByRole('menuitem', { name: 'Adicionar série' }).click();
  await expect(page.getByRole("button", { name: /Série [0-9] concluída/ })).toHaveCount(5);
  await expect(kg(page, 5)).toBeVisible();
 });
@@ -139,20 +143,21 @@ test('Executar: Concluir treino grava os campos e mostra o resumo real', async (
  await start(page);
  await kg(page, 1).fill('30'); await reps(page, 1).fill('8');
  await done(page, 1).click();
+ await saltarDescanso(page);
  await done(page, 2).click();
- await page.getByRole('button', { name: 'Pular' }).click();
- await page.getByRole('button', { name: 'Próximo exercício' }).click();
- await expect(page.getByText('Exercício 2 de 10')).toBeVisible();
+ await saltarDescanso(page);
+ await abrirExercicio(page, 2);
+ await conferirPosicao(page, 2);
  await kg(page, 1).fill('20'); await reps(page, 1).fill('10,5');
  await done(page, 1).click();
- await page.getByRole('button', { name: 'Concluir treino' }).click();
- await page.getByRole('dialog', { name: 'Concluir o treino?' }).getByRole('button', { name: 'Concluir', exact: true }).click();
+ await pedirConclusao(page);
+ await page.getByRole('dialog', { name: 'Concluir o treino?' }).getByRole('button', { name: 'Concluir assim mesmo', exact: true }).click();
  await expect(page).toHaveURL(/#treino\/UA\/concluido\?dia=/);
  await expect(page.getByRole('heading', { name: 'Treino concluído!' })).toBeVisible();
  const stats = page.getByRole('list', { name: 'Resumo do treino' });
- await expect(stats).toContainText(/2\s*Exercícios/);
- await expect(stats).toContainText(/3\s*Séries/);
- await expect(stats).toContainText('Duração');
+ await expect(stats.getByRole('listitem').filter({ hasText: 'Exercícios' })).toContainText('2 de 10');
+ await expect(stats.getByRole('listitem').filter({ hasText: 'Séries' })).toContainText(/3 de \d+/);
+ await expect(stats).toContainText('Tempo');
  await expect(page.getByText('Total levantado')).toBeVisible();
  await expect(page.getByText(/(?:^|\D)690\s*kg/)).toBeVisible();
  const rec = await dayRecord(page);
@@ -161,8 +166,9 @@ test('Executar: Concluir treino grava os campos e mostra o resumo real', async (
  expect(rec.acts.gym).toBe(true);
  expect(rec.log.supino[1]).toMatchObject({ kg: '30', reps: '8', done: true });
  expect(await noHScroll(page)).toBe(true);
- await expect(page.getByRole('link', { name: 'Voltar ao início' })).toBeVisible();
- await expect(page.getByRole('link', { name: 'Ver treino' })).toBeVisible();
+ await expect(page.getByRole('link', { name: 'Pronto' })).toBeVisible();
+ await expect(page.getByRole('link', { name: 'Ver detalhes de Upper A' })).toBeVisible();
+ await expect(page.getByRole('link', { name: 'Ver detalhes de Upper A' })).toHaveAttribute('href', '#treino/UA');
 });
 
 test('Executar: retomar abre no primeiro exercício incompleto', async ({ page }) => {
@@ -170,7 +176,7 @@ test('Executar: retomar abre no primeiro exercício incompleto', async ({ page }
  await seed(page, { [today()]: { over: 'UA', workout: { sessionId: 'UA', startedAt: 1, status: 'partial', sets: 4, volume: 960 }, log: { supino: rows } } });
  await page.clock.pauseAt(new Date(Date.now() + 60_000));
  await page.getByRole('link', { name: 'Continuar treino' }).click();
- await expect(page.getByText('Exercício 2 de 10')).toBeVisible();
+ await conferirPosicao(page, 2);
  await expect(page.getByRole('heading', { name: 'Remada curvada ou apoiada no banco', level: 2 })).toBeVisible();
 });
 
@@ -178,9 +184,10 @@ test('Executar: série concluída com campos vazios grava o placeholder da séri
  await start(page);
  await kg(page, 1).fill('70'); await reps(page, 1).fill('8');
  await done(page, 1).click();
- await page.getByRole('button', { name: 'Pular' }).click();
+ await saltarDescanso(page);
  await done(page, 2).click();
  await expect(page.locator('.ui-toast')).toContainText('Registrado 70 kg × 8');
+ await saltarDescanso(page);
  await expect(kg(page, 2)).toHaveValue('70');
 });
 
@@ -188,14 +195,16 @@ test('Executar: Concluir treino com exercícios intocados pede confirmação', a
  await start(page);
  await kg(page, 1).fill('30'); await reps(page, 1).fill('8');
  await done(page, 1).click();
- await page.getByRole('button', { name: 'Concluir treino' }).click();
+ await pedirConclusao(page);
  const dialog = page.getByRole('dialog', { name: 'Concluir o treino?' });
- await expect(dialog).toContainText('Você registrou 1 de 10 exercícios. Concluir mesmo assim?');
- await dialog.getByRole('button', { name: 'Continuar treinando' }).click();
+ await expect(dialog).toContainText('Você fez 0 de 10 exercícios.');
+ await expect(dialog).toContainText('faltam 3 séries');
+ await expect(dialog).toContainText('não feito');
+ await dialog.getByRole('button', { name: 'Voltar e terminar' }).click();
  await expect(dialog).toHaveCount(0);
  await expect(page).toHaveURL(/executar/);
- await page.getByRole('button', { name: 'Concluir treino' }).click();
- await page.getByRole('dialog').getByRole('button', { name: 'Concluir', exact: true }).click();
+ await pedirConclusao(page);
+ await page.getByRole('dialog').getByRole('button', { name: 'Concluir assim mesmo', exact: true }).click();
  await expect(page).toHaveURL(/#treino\/UA\/concluido\?dia=/);
 });
 
@@ -205,27 +214,36 @@ test('Executar: rótulo da série é estável e o estado fica em aria-pressed', 
  await expect(check).toHaveAttribute('aria-pressed', 'false');
  await kg(page, 1).fill('30'); await reps(page, 1).fill('8');
  await check.click();
+ await saltarDescanso(page);
  await expect(page.getByRole('button', { name: 'Série 1 concluída' })).toHaveAttribute('aria-pressed', 'true');
  await expect(page.getByRole('button', { name: /Reabrir/ })).toHaveCount(0);
- await expect(page.getByRole('button', { name: 'Pausar cronômetro do treino' })).toHaveAttribute('aria-pressed', 'false');
+ await abrirOpcoes(page);
+ await expect(page.getByRole('menuitem', { name: 'Pausar cronômetro', exact: true })).toBeVisible();
+ await expect(page.getByRole('menuitem', { name: 'Retomar cronômetro', exact: true })).toHaveCount(0);
 });
 
-test('Executar: 320x640 com descanso ativo, o rodapé é enxuto e não cobre o campo focado nem Adicionar série', async ({ page }) => {
+test('Executar: 320x640, o descanso permite voltar aos campos e adicionar série sem sobreposição', async ({ page }) => {
  await page.setViewportSize({ width: 320, height: 640 });
  await start(page);
  await kg(page, 1).fill('30'); await reps(page, 1).fill('8');
  await done(page, 1).click();
  await expect(page.getByRole('timer')).toBeVisible();
  const footer = page.locator('.ex-footer');
- const fh = (await footer.boundingBox())!.height;
- expect(fh).toBeLessThanOrEqual(640 * 0.25);
  expect(await noHScroll(page)).toBe(true);
  // Fase 3: os botões do descanso são falados por extenso (o texto visível continua −15 s, +15 s e Pular).
- for (const name of ['Tirar 15 segundos', 'Somar 15 segundos', 'Pular descanso', 'Concluir treino']) {
+ for (const name of ['Tirar 15 segundos', 'Somar 15 segundos', 'Pular descanso', 'Começar série 2 agora']) {
   const box = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(44);
   expect(box.x + box.width).toBeLessThanOrEqual(320);
  }
+ await page.getByRole('button', { name: 'Começar série 2 agora' }).click();
+ await expect(page.getByRole('timer')).toHaveCount(0);
+ expect(await noHScroll(page)).toBe(true);
+ await lista(page).click();
+ const concluirBox = (await concluir(page).boundingBox())!;
+ expect(concluirBox.height).toBeGreaterThanOrEqual(48);
+ expect(concluirBox.x + concluirBox.width).toBeLessThanOrEqual(320);
+ await page.getByRole('button', { name: 'Fechar lista e voltar ao exercício' }).click();
  const clear = async (loc: ReturnType<Page['locator']>) => {
   const top = (await footer.boundingBox())!.y;
   const b = (await loc.boundingBox())!;
@@ -233,10 +251,12 @@ test('Executar: 320x640 com descanso ativo, o rodapé é enxuto e não cobre o c
   expect(b.y).toBeGreaterThanOrEqual(0);
  };
  await reps(page, 2).focus(); // primeiro campo vazio, focado por teclado
+ await expect(reps(page, 2)).toBeFocused();
  await clear(reps(page, 2));
  await reps(page, 4).focus(); // última série, mais perto do rodapé
  await clear(reps(page, 4));
- const add = page.getByRole('button', { name: 'Adicionar série' });
+ await serieMenu(page).click();
+ const add = page.getByRole('menuitem', { name: 'Adicionar série' });
  await add.scrollIntoViewIfNeeded();
  await clear(add);
  await add.click();
@@ -249,8 +269,8 @@ test('Executar: concluir Upper A e depois registrar Upper B no mesmo dia mantém
  await start(page);
  await kg(page, 1).fill('30'); await reps(page, 1).fill('8');
  await done(page, 1).click();
- await page.getByRole('button', { name: 'Concluir treino' }).click();
- await page.getByRole('dialog', { name: 'Concluir o treino?' }).getByRole('button', { name: 'Concluir', exact: true }).click();
+ await pedirConclusao(page);
+ await page.getByRole('dialog', { name: 'Concluir o treino?' }).getByRole('button', { name: 'Concluir assim mesmo', exact: true }).click();
  await expect(page).toHaveURL(/#treino\/UA\/concluido\?dia=/);
  // Segundo treino do dia (Upper B não repete exercícios do Upper A).
  await page.goto(`#treino/UB/executar?dia=${today()}`);
@@ -260,9 +280,9 @@ test('Executar: concluir Upper A e depois registrar Upper B no mesmo dia mantém
  const carga = page.getByLabel(/^Carga \(kg\), série 1$/);
  if (await carga.count()) await carga.fill('20');
  await done(page, 1).click();
- await page.getByRole('button', { name: 'Concluir treino' }).click();
+ await pedirConclusao(page);
  const dlg = page.getByRole('dialog', { name: 'Concluir o treino?' });
- if (await dlg.count()) await dlg.getByRole('button', { name: 'Concluir', exact: true }).click();
+ if (await dlg.count()) await dlg.getByRole('button', { name: 'Concluir assim mesmo', exact: true }).click();
  await expect(page).toHaveURL(/#treino\/UB\/concluido\?dia=/);
  const rec = await dayRecord(page);
  expect(rec.workouts.UA).toMatchObject({ status: 'done', sets: 1 });
@@ -278,12 +298,12 @@ test('Executar: concluir Upper A e depois registrar Upper B no mesmo dia mantém
 
 test('Executar: Continuar treino volta ao exercício em que a pessoa estava', async ({ page }) => {
  await start(page);
- await page.getByRole('button', { name: 'Próximo exercício' }).click();
- await page.getByRole('button', { name: 'Próximo exercício' }).click();
- await expect(page.getByText('Exercício 3 de 10')).toBeVisible();
- await page.getByRole('link', { name: 'Voltar ao treino' }).click();
- await page.getByRole('link', { name: /Começar treino|Continuar treino/ }).click();
- await expect(page.getByText('Exercício 3 de 10')).toBeVisible();
+ await abrirExercicio(page, 2);
+ await abrirExercicio(page, 3);
+ await conferirPosicao(page, 3);
+ await minimizar(page).click();
+ await retomar(page).click();
+ await conferirPosicao(page, 3);
 });
 
 test('Executar: ao iniciar um treino com exercícios que já têm séries hoje, avisa sem apagar nada', async ({ page }) => {

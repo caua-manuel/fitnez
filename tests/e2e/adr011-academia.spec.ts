@@ -1,3 +1,4 @@
+import { abrirExercicio, abrirOpcoes, conferirPosicao, lista, minimizar, pedirConclusao, retomar, saltarDescanso } from './acoes-execucao-r1';
 import { test, expect, type Page } from '@playwright/test';
 import { addDays, backupFile, importBackup, readDb, today, watchErrors } from './support/adr011';
 
@@ -24,11 +25,11 @@ async function start(page: Page, days: Record<string, any> = {}, sess = 'UA', fi
  await expect(page.getByRole('heading', { name: first, level: 2 })).toBeVisible();
 }
 async function conclude(page: Page) {
- await page.getByRole('button', { name: 'Concluir treino' }).click();
+ await pedirConclusao(page);
  const dialog = page.getByRole('dialog', { name: 'Concluir o treino?' });
  // Com exercícios intocados, o app pede confirmação.
  await expect(dialog).toBeVisible();
- await dialog.getByRole('button', { name: 'Concluir', exact: true }).click();
+ await dialog.getByRole('button', { name: 'Concluir assim mesmo', exact: true }).click();
  await expect(page).toHaveURL(/\/concluido\?dia=/);
  await expect(page.getByText('Treino concluído!')).toBeAttached();
 }
@@ -79,21 +80,21 @@ test('2.1: sair da execução, avançar o relógio e voltar mostra o tempo certo
  await start(page);
  await logSet(page, 1);
  await expect(timer(page)).toHaveText(/2:30/);
- // Sai para o detalhe do treino; 60 s depois, volta: faltam 90 s.
- await page.getByRole('link', { name: 'Voltar ao treino' }).click();
- await expect(page).toHaveURL(/#treino\/UA$/);
+ // Minimiza; 60 s depois, volta pela barra: faltam 90 s.
+ await minimizar(page).click();
+ await expect(page).toHaveURL(/#inicio$/);
  await page.clock.runFor(60_000);
- await page.getByRole('link', { name: /Continuar treino/ }).click();
+ await retomar(page).click();
  await expect(timer(page)).toHaveText(/1:30/);
  // Sai de novo; 2 min depois (o descanso venceu há 30 s), volta: "Próxima série", sem descanso contando.
- await page.getByRole('link', { name: 'Voltar ao treino' }).click();
+ await minimizar(page).click();
  await page.clock.runFor(120_000);
- await page.getByRole('link', { name: /Continuar treino/ }).click();
- await expect(page.getByRole('region', { name: 'Descanso' })).toContainText('Próxima série');
+ await retomar(page).click();
+ await expect(page.getByText('Bora para a série 2', { exact: true })).toBeVisible();
  await expect(timer(page)).toHaveText(/0:00/);
- await expect(page.getByRole('button', { name: 'Fechar descanso' })).toBeVisible();
+ await expect(page.getByRole('button', { name: 'Começar série 2 agora', exact: true })).toBeVisible();
  expect(await page.evaluate(() => localStorage.getItem('treino12:descanso'))).toBeNull();
- await page.getByRole('button', { name: 'Fechar descanso' }).click();
+ await page.getByRole('button', { name: 'Começar série 2 agora', exact: true }).click();
  await expect(timer(page)).toHaveCount(0);
 
  // Descanso vencido há mais de 10 min: ao voltar (recarregando), nada aparece.
@@ -120,7 +121,7 @@ test('2.1: ao voltar à aba, o relógio do descanso atualiza na hora (sem espera
  await setVisibility(page, 'hidden');
  await page.clock.setSystemTime(new Date((await page.evaluate(() => Date.now())) + 200_000));
  await setVisibility(page, 'visible');
- await expect(page.getByRole('region', { name: 'Descanso' })).toContainText('Próxima série');
+ await expect(page.getByText('Bora para a série 2', { exact: true })).toBeVisible();
  await expect(timer(page)).toHaveText(/0:00/);
 });
 
@@ -184,13 +185,13 @@ test.describe('2.2 em 360 x 740', () => {
   const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
   return hit && (hit === el || el.contains(hit)) ? 'ok' : `coberto por ${hit?.closest('[class]')?.className ?? hit?.tagName}`;
  });
- const inFooter = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).evaluate(el => !!el.closest('.ex-footer'));
+ const inRegion = (page: Page, name: string, selector: string) => page.getByRole('button', { name, exact: true }).evaluate((el, sel) => !!el.closest(sel), selector);
  const inputModes = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLInputElement>('main input:not([type=checkbox]):not([type=radio]):not([type=file])')].map(i => `${i.getAttribute('aria-label') ?? i.id}=${i.getAttribute('inputmode')}`));
 
  test('execução: todo botão e campo com 48 px ou mais e inputmode certo em cada exercício', async ({ page }) => {
   await start(page, {}, 'UA', 'Supino com halteres', false);
   for (let i = 0; i < 10; i++) {
-   await expect(page.getByText(`Exercício ${i + 1} de 10`, { exact: true })).toBeVisible();
+   await conferirPosicao(page, i + 1);
    expect(await small(page, 'main'), `alvos do exercício ${i + 1}`).toEqual([]);
    const modes = await inputModes(page);
    expect(modes.length, `campos do exercício ${i + 1}`).toBeGreaterThan(0);
@@ -199,7 +200,7 @@ test.describe('2.2 em 360 x 740', () => {
     else if (/^(Repetições|Segundos|Tempo)/.test(m)) expect(m).toMatch(/=numeric$/);
     else throw new Error(`campo inesperado na execução: ${m}`);
    }
-   if (i < 9) await page.getByRole('button', { name: 'Próximo exercício' }).click();
+   if (i < 9) await abrirExercicio(page, i + 2);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
  });
@@ -210,35 +211,42 @@ test.describe('2.2 em 360 x 740', () => {
   await start(page, {}, 'UA', 'Supino com halteres', false);
   await settle(page);
   expect(await page.evaluate(() => scrollY)).toBe(0);
-  expect(await reachable(page, 'Concluir treino'), 'Concluir treino').toBe('ok');
   expect(await reachable(page, 'Série 1 concluída'), 'Série 1 concluída').toBe('ok');
+  expect(await reachable(page, 'Ver lista do treino'), 'Ver lista do treino').toBe('ok');
+  await lista(page).click();
+  expect(await reachable(page, 'Concluir treino'), 'Concluir treino').toBe('ok');
+  expect(await inRegion(page, 'Concluir treino', '.r1-list-footer')).toBe(true);
  });
 
  test('execução: descanso ativo, menu, Como fazer, histórico e anilhas também com 48 px', async ({ page }) => {
   await start(page, {}, 'UA', 'Supino com halteres', false);
   await logSet(page, 1);
   await expect(timer(page)).toBeVisible();
-  await settle(page);
   expect(await small(page, 'main'), 'com descanso').toEqual([]);
-  // Com o descanso ativo, a próxima série fica acima do rodapé, sem rolar; descanso e concluir ficam no rodapé fixo.
-  for (const name of ['Série 2 concluída', 'Pular descanso', 'Concluir treino']) expect(await reachable(page, name), name).toBe('ok');
-  for (const name of ['Pular descanso', 'Concluir treino']) expect(await inFooter(page, name), name).toBe(true);
-  await page.getByRole('button', { name: 'Supino com halteres', exact: true }).click();
+  expect(await reachable(page, 'Pular descanso')).toBe('ok');
+  expect(await inRegion(page, 'Pular descanso', '.r1-rest-controls')).toBe(true);
+  await lista(page).click();
+  expect(await reachable(page, 'Concluir treino')).toBe('ok');
+  expect(await inRegion(page, 'Concluir treino', '.r1-list-footer')).toBe(true);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Começar série 2 agora' }).click();
+  expect(await reachable(page, 'Série 2 concluída')).toBe('ok');
+  await page.getByRole('button', { name: 'Como fazer', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Como fazer' })).toBeVisible();
   expect(await small(page, '[role=dialog]'), 'Como fazer').toEqual([]);
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Mais opções de Supino com halteres' }).click();
+  await abrirOpcoes(page);
   await page.getByRole('menuitem', { name: 'Últimas sessões' }).click();
   await expect(page.getByRole('dialog', { name: 'Supino com halteres' })).toBeVisible();
   expect(await small(page, '[role=dialog]'), 'histórico rápido').toEqual([]);
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Próximo exercício' }).click();
+  await abrirExercicio(page, 2);
   await page.getByRole('button', { name: /^Anilhas para|^Calcular anilhas/ }).click();
   await expect(page.getByRole('dialog', { name: 'Anilhas' })).toBeVisible();
   expect(await small(page, '[role=dialog]'), 'anilhas').toEqual([]);
   expect(await page.getByRole('dialog', { name: 'Anilhas' }).getByLabel('Carga total (kg)').getAttribute('inputmode')).toBe('decimal');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: /^Mais opções de Remada/ }).click();
+  await abrirOpcoes(page);
   expect(await small(page, '[role=menu]'), 'menu do exercício').toEqual([]);
  });
 });
@@ -248,11 +256,11 @@ test('2.3: histórico rápido abre no meio da série, mostra 5 sessões sem aque
  const days: Record<string, any> = {};
  for (let i = 1; i <= 6; i++) days[addDays(today(), -i)] = { log: { supino: [{ kind: 'warm', kg: '10', reps: '12', done: true }, { kg: String(20 + i), reps: '8', done: true }] } };
  await start(page, days);
+ await kg(page, 2).fill('32,5'); await reps(page, 2).fill('7');
  await logSet(page, 1);
  await expect(timer(page)).toHaveText(/2:30/);
- await kg(page, 2).fill('32,5'); await reps(page, 2).fill('7');
- const menu = page.getByRole('button', { name: 'Mais opções de Supino com halteres' });
- await menu.click();
+ const menu = lista(page);
+ await abrirOpcoes(page);
  await page.getByRole('menuitem', { name: 'Últimas sessões' }).click();
  const sheet = page.getByRole('dialog', { name: 'Supino com halteres' });
  const list = sheet.getByRole('list', { name: 'Últimas sessões de Supino com halteres' });
@@ -267,12 +275,13 @@ test('2.3: histórico rápido abre no meio da série, mostra 5 sessões sem aque
  await expect(sheet).toHaveCount(0);
  await expect(menu).toBeFocused();
  await expect(page).toHaveURL(/executar/);
+ await expect(timer(page)).toHaveText(/2:25/);
+ await saltarDescanso(page);
  await expect(kg(page, 2)).toHaveValue('32,5');
  await expect(reps(page, 2)).toHaveValue('7');
  await expect(done(page, 2)).toHaveAttribute('aria-pressed', 'false');
- await expect(timer(page)).toHaveText(/2:25/);
  // Pelo menu "Últimas sessões" também abre e fecha sem mexer no digitado.
- await page.getByRole('button', { name: 'Mais opções de Supino com halteres' }).click();
+ await abrirOpcoes(page);
  await page.getByRole('menuitem', { name: 'Últimas sessões' }).click();
  await expect(sheet).toBeVisible();
  await page.keyboard.press('Escape');
@@ -282,7 +291,7 @@ test('2.3: histórico rápido abre no meio da série, mostra 5 sessões sem aque
 // ---------- 2.4: anilhas na série ----------
 test('2.4: anilhas da série: "Usar 42,5 kg" troca a carga e não conclui a série', async ({ page }) => {
  await start(page);
- await page.getByRole('button', { name: 'Próximo exercício' }).click();
+ await abrirExercicio(page, 2);
  await expect(page.getByRole('heading', { name: /^Remada/, level: 2 })).toBeVisible();
  await kg(page, 1).fill('43'); await reps(page, 1).fill('8');
  await page.getByRole('button', { name: 'Anilhas para 43 kg, série 1' }).click();

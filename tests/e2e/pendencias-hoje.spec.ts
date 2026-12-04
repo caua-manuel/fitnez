@@ -1,3 +1,4 @@
+import { abrirExercicio, abrirOpcoes, conferirPosicao, concluir, lista, saltarDescanso } from './acoes-execucao-r1';
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
@@ -46,7 +47,7 @@ test.afterEach(async ({ page }) => { expect((page as any).__errors, 'Sem erros d
 
 test('Atalho Treino de hoje: em dia de academia abre direto a execução do treino do dia', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
- await page.goto('./'); await seed(page, backupFull({}));
+ await seed(page, backupFull({}));
  await page.goto('#treino/_/hoje');
  await expect(page).toHaveURL(/#treino\/UA\/executar\?dia=2026-11-11$/);
  await expect(page.getByRole('heading', { name: 'Supino com halteres', level: 2 })).toBeVisible();
@@ -58,7 +59,7 @@ test('Atalho Treino de hoje: em dia de academia abre direto a execução do trei
 
 test('Atalho Treino de hoje: em dia sem academia cai no Início com a explicação do dia', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-11-12T12:00:00')); // quinta: aula de jiu-jitsu
- await page.goto('./'); await seed(page, backupFull({}));
+ await seed(page, backupFull({}));
  await page.goto('#treino/_/hoje');
  await expect(page).toHaveURL(/#inicio$/);
  await expect(page.getByRole('heading', { name: 'Aula de jiu-jitsu', level: 2 })).toBeVisible();
@@ -66,20 +67,22 @@ test('Atalho Treino de hoje: em dia sem academia cai no Início com a explicaç�
 
 test('Treino livre: adicionar exercício na execução sem perder séries; reordenar e remover só o que não começou', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
- await page.goto('./'); await seed(page, backupFull({}));
+ await seed(page, backupFull({}));
  await page.goto('#treino/livre/executar?ex=supino'); await page.reload();
  await page.getByLabel('Repetições, série 1').fill('8');
  await page.getByLabel('Carga (kg), série 1').fill('20');
  await page.getByRole('button', { name: 'Série 1 concluída' }).click();
+ await saltarDescanso(page);
  await expect.poll(async () => (await dia(page))?.log?.supino?.[0]?.done === true).toBe(true);
  // Digitado e ainda não concluído também não se perde ao adicionar.
  await page.getByLabel('Repetições, série 2').fill('7');
  // Exercício já começado: sem mover nem remover.
- await page.getByRole('button', { name: 'Mais opções de Supino com halteres' }).click();
+ await abrirOpcoes(page);
  await expect(page.getByRole('menuitem', { name: 'Ver exercício' })).toBeVisible();
  await expect(page.getByRole('menuitem', { name: 'Remover do treino' })).toHaveCount(0);
  await page.keyboard.press('Escape');
- await page.getByRole('button', { name: 'Adicionar exercício' }).click();
+ await abrirOpcoes(page);
+ await page.getByRole('menuitem', { name: 'Adicionar exercício' }).click();
  const sheet = page.getByRole('dialog', { name: 'Adicionar exercício' });
  await expect(sheet.getByLabel('Buscar exercício')).toBeFocused();
  await sheet.getByLabel('Buscar exercício').fill('agach');
@@ -87,25 +90,26 @@ test('Treino livre: adicionar exercício na execução sem perder séries; reord
  await sheet.getByRole('button', { name: /^Agachamento com barra/ }).click();
  await expect(page).toHaveURL(/\?ex=supino,agach$/);
  await expect(page.getByRole('heading', { name: 'Agachamento com barra', level: 2 })).toBeVisible();
- await expect(page.getByText('Exercício 2 de 2')).toBeVisible();
- await page.getByRole('button', { name: 'Adicionar exercício' }).click();
+ await conferirPosicao(page, 2, 2);
+ await abrirOpcoes(page);
+ await page.getByRole('menuitem', { name: 'Adicionar exercício' }).click();
  await page.getByRole('dialog', { name: 'Adicionar exercício' }).getByLabel('Buscar exercício').fill('puxada');
  await page.getByRole('dialog', { name: 'Adicionar exercício' }).getByRole('button', { name: /^Puxada na frente/ }).click();
  await expect(page).toHaveURL(/\?ex=supino,agach,puxada$/);
- await expect(page.getByText('Exercício 3 de 3')).toBeVisible();
+ await conferirPosicao(page, 3, 3);
  // Reordenar: a puxada sobe uma posição e continua em foco.
- await page.getByRole('button', { name: 'Mais opções de Puxada na frente, pegada aberta' }).click();
+ await abrirOpcoes(page);
  await page.getByRole('menuitem', { name: 'Mover para cima' }).click();
  await expect(page).toHaveURL(/\?ex=supino,puxada,agach$/);
- await expect(page.getByText('Exercício 2 de 3')).toBeVisible();
+ await conferirPosicao(page, 2, 3);
  await expect(page.getByRole('heading', { name: 'Puxada na frente, pegada aberta', level: 2 })).toBeVisible();
  // Remover: sai da lista e o foco vai ao vizinho.
- await page.getByRole('button', { name: 'Mais opções de Puxada na frente, pegada aberta' }).click();
+ await abrirOpcoes(page);
  await page.getByRole('menuitem', { name: 'Remover do treino' }).click();
  await expect(page).toHaveURL(/\?ex=supino,agach$/);
- await expect(page.getByText('Exercício 2 de 2')).toBeVisible();
+ await conferirPosicao(page, 2, 2);
  // As séries do supino continuam (a concluída e a digitada), também depois de recarregar.
- await page.getByRole('button', { name: 'Exercício anterior' }).click();
+ await abrirExercicio(page, 1);
  await expect(page.getByRole('button', { name: 'Série 1 concluída' })).toHaveAttribute('aria-pressed', 'true');
  await expect(page.getByLabel('Repetições, série 2')).toHaveValue('7');
  await expect.poll(async () => (await dia(page))?.log?.supino?.[1]?.reps).toBe('7');
@@ -117,7 +121,7 @@ test('Treino livre: adicionar exercício na execução sem perder séries; reord
 
 test('Aquecimento manual: dispensar a linha A sugerida, marcar e desmarcar uma série; fora das séries contadas', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
- await page.goto('./'); await seed(page, backupFull(semanaPassada));
+ await seed(page, backupFull(semanaPassada));
  await page.goto('#treino/UA/executar?dia=2026-11-11'); await page.reload();
  await expect(page.getByRole('heading', { name: 'Supino com halteres', level: 2 })).toBeVisible();
  // Dispensar a sugerida: some da tela e não é gravada.
@@ -137,9 +141,12 @@ test('Aquecimento manual: dispensar a linha A sugerida, marcar e desmarcar uma s
  await page.getByLabel('Repetições, aquecimento 1').fill('10');
  await page.getByLabel('Carga (kg), aquecimento 1').fill('12');
  await page.getByRole('button', { name: 'Aquecimento 1 concluída' }).click();
+ await saltarDescanso(page);
  await expect.poll(async () => (await dia(page))?.log?.supino?.[0]).toMatchObject({ kg: '12', reps: '10', done: true, kind: 'warm' });
  // Aquecimento não conta como série: o treino ainda não pode ser concluído.
- await expect(page.getByRole('button', { name: 'Concluir treino' })).toBeDisabled();
+ await lista(page).click();
+ await expect(concluir(page)).toBeDisabled();
+ await page.getByRole('button', { name: 'Fechar lista e voltar ao exercício' }).click();
  expect((await dia(page)).workouts?.UA?.sets ?? 0).toBe(0);
  // Desmarcar: volta a ser a série 1 de trabalho e passa a contar.
  await page.getByRole('button', { name: 'Opções do aquecimento 1' }).click();
@@ -147,5 +154,6 @@ test('Aquecimento manual: dispensar a linha A sugerida, marcar e desmarcar uma s
  await page.getByRole('menuitem', { name: 'Marcar como série de trabalho' }).click();
  await expect(page.getByRole('button', { name: 'Série 1 concluída' })).toHaveAttribute('aria-pressed', 'true');
  await expect.poll(async () => { const d = await dia(page); return [d?.log?.supino?.[0]?.kind ?? null, d?.workouts?.UA?.sets]; }).toEqual([null, 1]);
- await expect(page.getByRole('button', { name: 'Concluir treino' })).toBeEnabled();
+ await lista(page).click();
+ await expect(concluir(page)).toBeEnabled();
 });

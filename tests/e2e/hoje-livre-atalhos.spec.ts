@@ -1,3 +1,4 @@
+import { pedirConclusao, saltarDescanso } from './acoes-execucao-r1';
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
@@ -58,7 +59,6 @@ test('Hoje: o cartão mostra o 1º exercício com a carga sugerida do domínio e
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
  // Semana anterior: supino 30 kg × 8 em todas as séries; a carga sugerida vem de placeholderFor + suggestNext.
  const sets = Array.from({ length: 4 }, () => ({ kg: '30', reps: '8', done: true }));
- await page.goto('./');
  await seed(page, backupFull({ '2026-11-04': { workouts: { UA: { sessionId: 'UA', startedAt: 1, finishedAt: 2, status: 'done', sets: 4, volume: 960 } }, log: { supino: sets } } }));
  const card = page.getByRole('region', { name: 'Hoje' });
  await expect(card.getByText('1º exercício')).toBeVisible();
@@ -69,7 +69,7 @@ test('Hoje: o cartão mostra o 1º exercício com a carga sugerida do domínio e
 
 test('Hoje: dia de esporte mostra amanhã e a semana; o menu do dia guarda as funções', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-11-12T12:00:00')); // quinta: aula na rotina de exemplo
- await page.goto('./'); await seed(page, backupFull({}));
+ await seed(page, backupFull({}));
  await expect(page.getByRole('heading', { name: 'Aula de jiu-jitsu', level: 2 })).toBeVisible();
  await expect(page.getByText(/^Amanhã:/)).toBeVisible();
  await expect(page.getByRole('list', { name: 'Sua semana' })).toBeVisible();
@@ -83,7 +83,7 @@ test('Hoje: dia de esporte mostra amanhã e a semana; o menu do dia guarda as fu
 
 test('Hoje: com hideDietNumbers, a linha da dieta e as opções da refeição não mostram kcal', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
- await page.goto('./'); await seed(page, backupFull({}, { onboarding: { v: 1, appliedOn: '2026-10-18', dietTargetsDisabled: false, hideDietNumbers: true, answers: { goal: 'saude', experience: 'nunca', daysPerWeek: 3, duration: 'medio', place: 'academia', activities: [] } } }));
+ await seed(page, backupFull({}, { onboarding: { v: 1, appliedOn: '2026-10-18', dietTargetsDisabled: false, hideDietNumbers: true, answers: { goal: 'saude', experience: 'nunca', daysPerWeek: 3, duration: 'medio', place: 'academia', activities: [] } } }));
  const line = page.locator('a.in-dieta');
  await expect(line).toContainText('0 de 5 refeições');
  await expect(line).not.toContainText('kcal');
@@ -94,7 +94,7 @@ test('Hoje: com hideDietNumbers, a linha da dieta e as opções da refeição n�
 
 test('Treino livre: escolher da biblioteca, registrar, concluir; não marca o dia nem a sequência', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
- await page.goto('./'); await seed(page, backupFull({}));
+ await seed(page, backupFull({}));
  await page.goto('#treino');
  await page.getByRole('link', { name: /Treino livre/ }).click();
  await expect(page.getByRole('heading', { name: 'Treino livre', level: 2 })).toBeVisible();
@@ -108,15 +108,16 @@ test('Treino livre: escolher da biblioteca, registrar, concluir; não marca o di
  await page.getByLabel('Repetições, série 1').fill('8');
  await page.getByLabel('Carga (kg), série 1').fill('20');
  await page.getByRole('button', { name: 'Série 1 concluída' }).click();
+ await saltarDescanso(page);
  await expect(page.getByRole('button', { name: 'Série 1 concluída' })).toHaveAttribute('aria-pressed', 'true');
  // Recarregar não perde a escolha (fica na URL) nem a série, depois de a gravação no IndexedDB concluir
  // (regressão do CI, run 44598078875: o reload caiu 3,4 ms depois do clique, antes da gravação assíncrona).
  await expect.poll(() => serieGravada(page), { message: 'série gravada no IndexedDB antes do reload' }).toBe(true);
  await page.reload();
  await expect(page.getByRole('button', { name: 'Série 1 concluída' })).toHaveAttribute('aria-pressed', 'true');
- await page.getByRole('button', { name: 'Concluir treino' }).click();
+ await pedirConclusao(page);
  const dlg = page.getByRole('dialog', { name: 'Concluir o treino?' });
- if (await dlg.isVisible().catch(() => false)) await dlg.getByRole('button', { name: 'Concluir' }).click();
+ if (await dlg.isVisible().catch(() => false)) await dlg.getByRole('button', { name: 'Concluir assim mesmo' }).click();
  await expect(page.getByRole('heading', { name: 'Treino concluído!' })).toBeVisible();
  await expect(page.getByText('Treino livre · salvo neste aparelho')).toBeVisible();
  const day = (await state(page)).history.days['2026-11-11'];
@@ -132,12 +133,13 @@ test('Treino livre: escolher da biblioteca, registrar, concluir; não marca o di
 // Regressão do CI (run 44598078875): com a gravação lenta, a série só sobrevive ao reload depois de gravada, e o app a mantém depois disso.
 test('Treino livre: série concluída sobrevive ao reload quando a gravação é lenta, desde que concluída', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
- await page.goto('./'); await seed(page, backupFull({}));
+ await seed(page, backupFull({}));
  await slowWrites(page, 800);
  await page.goto('#treino/livre/executar?ex=supino'); await page.reload();
  await page.getByLabel('Repetições, série 1').fill('8');
  await page.getByLabel('Carga (kg), série 1').fill('20');
  await page.getByRole('button', { name: 'Série 1 concluída' }).click();
+ await saltarDescanso(page);
  await expect(page.getByRole('button', { name: 'Série 1 concluída' })).toHaveAttribute('aria-pressed', 'true');
  await expect.poll(() => serieGravada(page), { timeout: 8000 }).toBe(true);
  await page.reload();
@@ -147,7 +149,7 @@ test('Treino livre: série concluída sobrevive ao reload quando a gravação é
 test('PWA: o manifesto tem os atalhos Treino de hoje, Registrar peso e Dieta, apontando para rotas que abrem', async ({ page, baseURL }) => {
  // Quinta sem academia: "Treino de hoje" cai no Início (o dia de academia está em pendencias-hoje.spec.ts).
  await page.clock.setFixedTime(new Date('2026-11-12T12:00:00'));
- await page.goto('./'); await seed(page, backupFull({}));
+ await seed(page, backupFull({}));
  const manifest = await (await page.request.get(`${baseURL}manifest.webmanifest`)).json();
  const base = new URL(baseURL!).pathname;
  const names = manifest.shortcuts.map((s: any) => s.name);
