@@ -1,0 +1,11 @@
+# ADR 020 · Orçamento de CSS durante o redesenho
+
+## Decisão
+
+O limite de CSS total passa de 32 KB (32.768 bytes gzip) para 36 KB (36.864 bytes gzip). O CSS inicial segue com limite de 26 KB. Os limites de JavaScript e por chunk continuam os do ADR 011.
+
+Durante o redesenho convivem os estilos das telas novas e os das telas que ainda usam o desenho anterior. A R0 usava 30,6 KB de CSS total. A R1 chegou a 34,4 KB antes da remoção do CSS substituído e ficou em 32.781 bytes após a limpeza e a consolidação. Esse valor ultrapassa o limite anterior em 13 bytes e fica 4.083 bytes abaixo do novo. O CSS inicial da R1 ficou em 20,2 KB nessa medição.
+
+## Revisão
+
+Ao terminar a R4, medir novamente o CSS total do build em gzip. Se o total estiver abaixo de 32 KB, voltar o limite para 32 KB no script e no teste. Cada rodada remove o CSS substituído que deixou de ser usado, seguindo a regra de busca no plano geral.

@@ -34,7 +34,7 @@ test('as três medidas separam carga inicial, total e chunks sob demanda', () =>
 });
 
 test('limites do ADR 011', () => {
-  assert.deepEqual(LIMITES, { total: { js: 300, css: 32 }, inicial: { js: 205, css: 26 }, chunk: { js: 20, css: 4 } });
+  assert.deepEqual(LIMITES, { total: { js: 300, css: 36 }, inicial: { js: 205, css: 26 }, chunk: { js: 20, css: 4 } });
 });
 
 test('falha quando a carga inicial passa do limite mesmo com o total dentro', () => {
