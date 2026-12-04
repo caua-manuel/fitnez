@@ -1,0 +1,1755 @@
+{
+ "versao": 1,
+ "fonte": "treinos enviados pelo dono em 04/12/2026",
+ "divisoes": [
+  {
+   "id": "upper-lower-esporte",
+   "nome": "Upper / Lower + esporte",
+   "dias": "4 dias",
+   "resumo": "Para quem luta ou joga e quer poupar o joelho. Foco em braços e ombros.",
+   "semana": {
+    "seg": "ua",
+    "ter": "la",
+    "qui": "ub",
+    "sab": "lb"
+   },
+   "nota": "Step-up só se o joelho estiver confortável. Se não estiver, troque por leg press ou cadeira extensora.",
+   "treinos": [
+    {
+     "id": "ua",
+     "nome": "Upper A",
+     "foco": "Força",
+     "ex": [
+      {
+       "nome": "Supino reto",
+       "alternativas": [
+        "Supino máquina"
+       ],
+       "grupo": "peito",
+       "series": "2",
+       "reps": "5–8",
+       "rir": "2",
+       "nota": null
+      },
+      {
+       "nome": "Barra fixa pronada",
+       "alternativas": [],
+       "grupo": "costas",
+       "series": "2",
+       "reps": "5–8",
+       "rir": "1–2",
+       "nota": null
+      },
+      {
+       "nome": "Remada com apoio no peito",
+       "alternativas": [],
+       "grupo": "costas",
+       "series": "2",
+       "reps": "6–10",
+       "rir": "1–2",
+       "nota": null
+      },
+      {
+       "nome": "Supino inclinado com halteres",
+       "alternativas": [],
+       "grupo": "peito",
+       "series": "1",
+       "reps": "8–12",
+       "rir": "1–2",
+       "nota": null
+      },
+      {
+       "nome": "Elevação lateral na polia",
+       "alternativas": [],
+       "grupo": "ombros",
+       "series": "3",
+       "reps": "12–20",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Rosca Scott",
+       "alternativas": [],
+       "grupo": "biceps",
+       "series": "2",
+       "reps": "8–12",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Rosca martelo",
+       "alternativas": [],
+       "grupo": "biceps",
+       "series": "1",
+       "reps": "10–15",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Tríceps francês no cabo",
+       "alternativas": [],
+       "grupo": "triceps",
+       "series": "2",
+       "reps": "8–12",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Tríceps corda",
+       "alternativas": [],
+       "grupo": "triceps",
+       "series": "1",
+       "reps": "10–15",
+       "rir": "0–1",
+       "nota": null
+      }
+     ]
+    },
+    {
+     "id": "la",
+     "nome": "Lower A",
+     "foco": "Quadríceps",
+     "ex": [
+      {
+       "nome": "Leg press",
+       "alternativas": [
+        "Hack squat"
+       ],
+       "grupo": "quadriceps",
+       "series": "2",
+       "reps": "8–12",
+       "rir": "2–3",
+       "nota": "em amplitude sem dor"
+      },
+      {
+       "nome": "Levantamento terra romeno (RDL)",
+       "alternativas": [],
+       "grupo": "posterior",
+       "series": "2",
+       "reps": "6–10",
+       "rir": "2",
+       "nota": null
+      },
+      {
+       "nome": "Flexora sentada",
+       "alternativas": [],
+       "grupo": "posterior",
+       "series": "2",
+       "reps": "8–12",
+       "rir": "1–2",
+       "nota": null
+      },
+      {
+       "nome": "Cadeira extensora",
+       "alternativas": [],
+       "grupo": "quadriceps",
+       "series": "1–2",
+       "reps": "12–15",
+       "rir": "2–3",
+       "nota": "em amplitude sem dor"
+      },
+      {
+       "nome": "Panturrilha em pé",
+       "alternativas": [],
+       "grupo": "panturrilha",
+       "series": "2",
+       "reps": "8–15",
+       "rir": "1",
+       "nota": null
+      },
+      {
+       "nome": "Abdução de quadril",
+       "alternativas": [],
+       "grupo": "gluteo",
+       "series": "1–2",
+       "reps": "12–20",
+       "rir": "1–2",
+       "nota": null
+      }
+     ]
+    },
+    {
+     "id": "ub",
+     "nome": "Upper B",
+     "foco": "Hipertrofia",
+     "ex": [
+      {
+       "nome": "Supino inclinado máquina",
+       "alternativas": [],
+       "grupo": "peito",
+       "series": "2",
+       "reps": "8–12",
+       "rir": "1–2",
+       "nota": null
+      },
+      {
+       "nome": "Puxada neutra",
+       "alternativas": [],
+       "grupo": "costas",
+       "series": "2",
+       "reps": "8–12",
+       "rir": "1–2",
+       "nota": null
+      },
+      {
+       "nome": "Remada unilateral máquina",
+       "alternativas": [],
+       "grupo": "costas",
+       "series": "2",
+       "reps": "8–12",
+       "rir": "1–2",
+       "nota": null
+      },
+      {
+       "nome": "Crossover",
+       "alternativas": [],
+       "grupo": "peito",
+       "series": "1",
+       "reps": "12–15",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Elevação lateral máquina",
+       "alternativas": [],
+       "grupo": "ombros",
+       "series": "3",
+       "reps": "12–20",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Crucifixo inverso",
+       "alternativas": [],
+       "grupo": "ombros",
+       "series": "2",
+       "reps": "12–20",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Rosca no cabo",
+       "alternativas": [],
+       "grupo": "biceps",
+       "series": "2",
+       "reps": "10–15",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Rosca inclinada",
+       "alternativas": [],
+       "grupo": "biceps",
+       "series": "1",
+       "reps": "10–12",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Tríceps corda",
+       "alternativas": [],
+       "grupo": "triceps",
+       "series": "2",
+       "reps": "10–15",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Tríceps francês",
+       "alternativas": [],
+       "grupo": "triceps",
+       "series": "1",
+       "reps": "10–15",
+       "rir": "0–1",
+       "nota": null
+      }
+     ]
+    },
+    {
+     "id": "lb",
+     "nome": "Lower B",
+     "foco": "Posterior",
+     "ex": [
+      {
+       "nome": "Hip thrust",
+       "alternativas": [],
+       "grupo": "gluteo",
+       "series": "2",
+       "reps": "8–12",
+       "rir": "2",
+       "nota": null
+      },
+      {
+       "nome": "Step-up baixo",
+       "alternativas": [
+        "Leg press"
+       ],
+       "grupo": "quadriceps",
+       "series": "2",
+       "reps": "8–12",
+       "rir": "2–3",
+       "nota": "só se o joelho estiver confortável"
+      },
+      {
+       "nome": "Flexora sentada",
+       "alternativas": [],
+       "grupo": "posterior",
+       "series": "2",
+       "reps": "10–15",
+       "rir": "1–2",
+       "nota": null
+      },
+      {
+       "nome": "Extensão de quadril no banco 45°",
+       "alternativas": [],
+       "grupo": "gluteo",
+       "series": "1–2",
+       "reps": "10–15",
+       "rir": "2",
+       "nota": null
+      },
+      {
+       "nome": "Panturrilha sentada",
+       "alternativas": [],
+       "grupo": "panturrilha",
+       "series": "2",
+       "reps": "12–20",
+       "rir": "1",
+       "nota": null
+      },
+      {
+       "nome": "Pallof press",
+       "alternativas": [],
+       "grupo": "core",
+       "series": "2",
+       "reps": "10–15",
+       "rir": null,
+       "nota": "execução controlada"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "upper-lower",
+   "nome": "Upper / Lower",
+   "dias": "4 dias",
+   "resumo": "Superior e inferior, cada um 2 vezes na semana.",
+   "semana": {
+    "seg": "ua",
+    "ter": "la",
+    "qui": "ub",
+    "sab": "lb"
+   },
+   "treinos": [
+    {
+     "id": "ua",
+     "nome": "Upper A",
+     "foco": "Força",
+     "ex": [
+      {
+       "nome": "Supino reto",
+       "alternativas": [
+        "Supino máquina"
+       ],
+       "grupo": "peito",
+       "series": "2",
+       "reps": "5–8",
+       "rir": "1–2",
+       "nota": null
+      },
+      {
+       "nome": "Barra fixa pronada",
+       "alternativas": [],
+       "grupo": "costas",
+       "series": "2",
+       "reps": "6–10",
+       "rir": "1",
+       "nota": null
+      },
+      {
+       "nome": "Supino inclinado com halteres",
+       "alternativas": [],
+       "grupo": "peito",
+       "series": "2",
+       "reps": "8–10",
+       "rir": "1–2",
+       "nota": null
+      },
+      {
+       "nome": "Remada unilateral máquina",
+       "alternativas": [
+        "Remada serrote"
+       ],
+       "grupo": "costas",
+       "series": "2",
+       "reps": "8–10",
+       "rir": "1",
+       "nota": null
+      },
+      {
+       "nome": "Elevação lateral",
+       "alternativas": [
+        "Elevação lateral na polia"
+       ],
+       "grupo": "ombros",
+       "series": "3",
+       "reps": "12–20",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Tríceps corda",
+       "alternativas": [
+        "Tríceps barra V"
+       ],
+       "grupo": "triceps",
+       "series": "2",
+       "reps": "8–12",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Rosca inclinada com halteres",
+       "alternativas": [],
+       "grupo": "biceps",
+       "series": "2",
+       "reps": "8–12",
+       "rir": "0–1",
+       "nota": null
+      }
+     ]
+    },
+    {
+     "id": "la",
+     "nome": "Lower A",
+     "foco": "Quadríceps",
+     "ex": [
+      {
+       "nome": "Agachamento livre",
+       "alternativas": [],
+       "grupo": "quadriceps",
+       "series": "2",
+       "reps": "6–10",
+       "rir": "2",
+       "nota": "em amplitude sem dor"
+      },
+      {
+       "nome": "Leg press",
+       "alternativas": [],
+       "grupo": "quadriceps",
+       "series": "2",
+       "reps": "10–15",
+       "rir": "1–2",
+       "nota": "amplitude controlada"
+      },
+      {
+       "nome": "Mesa flexora",
+       "alternativas": [],
+       "grupo": "posterior",
+       "series": "3",
+       "reps": "8–12",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Cadeira extensora",
+       "alternativas": [],
+       "grupo": "quadriceps",
+       "series": "2",
+       "reps": "12–20",
+       "rir": "1–2",
+       "nota": "em amplitude sem dor"
+      },
+      {
+       "nome": "Panturrilha em pé",
+       "alternativas": [
+        "Panturrilha sentada"
+       ],
+       "grupo": "panturrilha",
+       "series": "3",
+       "reps": "8–15",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Abdução de quadril",
+       "alternativas": [],
+       "grupo": "gluteo",
+       "series": "2",
+       "reps": "12–20",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Prancha",
+       "alternativas": [
+        "Dead bug"
+       ],
+       "grupo": "core",
+       "series": "2",
+       "reps": null,
+       "rir": null,
+       "nota": null
+      }
+     ]
+    },
+    {
+     "id": "ub",
+     "nome": "Upper B",
+     "foco": "Ombros e braços",
+     "ex": [
+      {
+       "nome": "Desenvolvimento máquina",
+       "alternativas": [
+        "Desenvolvimento com halteres"
+       ],
+       "grupo": "ombros",
+       "series": "2",
+       "reps": "6–10",
+       "rir": "1–2",
+       "nota": null
+      },
+      {
+       "nome": "Puxada neutra",
+       "alternativas": [
+        "Puxada supinada"
+       ],
+       "grupo": "costas",
+       "series": "2",
+       "reps": "8–12",
+       "rir": "1",
+       "nota": null
+      },
+      {
+       "nome": "Remada baixa",
+       "alternativas": [
+        "Remada cavalinho"
+       ],
+       "grupo": "costas",
+       "series": "2",
+       "reps": "8–12",
+       "rir": "1",
+       "nota": null
+      },
+      {
+       "nome": "Crucifixo máquina",
+       "alternativas": [
+        "Crossover"
+       ],
+       "grupo": "peito",
+       "series": "2",
+       "reps": "10–15",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Elevação lateral",
+       "alternativas": [],
+       "grupo": "ombros",
+       "series": "3",
+       "reps": "12–20",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Rosca direta barra W",
+       "alternativas": [],
+       "grupo": "biceps",
+       "series": "2",
+       "reps": "6–10",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Tríceps francês no cabo",
+       "alternativas": [],
+       "grupo": "triceps",
+       "series": "2",
+       "reps": "10–15",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Face pull",
+       "alternativas": [
+        "Crucifixo inverso"
+       ],
+       "grupo": "ombros",
+       "series": "2",
+       "reps": "12–20",
+       "rir": "0–1",
+       "nota": null
+      }
+     ]
+    },
+    {
+     "id": "lb",
+     "nome": "Lower B",
+     "foco": "Posterior e glúteo",
+     "ex": [
+      {
+       "nome": "Levantamento terra romeno (RDL)",
+       "alternativas": [],
+       "grupo": "posterior",
+       "series": "3",
+       "reps": "6–10",
+       "rir": "1–2",
+       "nota": null
+      },
+      {
+       "nome": "Hack squat",
+       "alternativas": [
+        "Agachamento guiado"
+       ],
+       "grupo": "quadriceps",
+       "series": "2",
+       "reps": "8–12",
+       "rir": "1–2",
+       "nota": "em amplitude sem dor"
+      },
+      {
+       "nome": "Afundo búlgaro",
+       "alternativas": [
+        "Passada reversa"
+       ],
+       "grupo": "quadriceps",
+       "series": "2",
+       "reps": "8–12 por perna",
+       "rir": "1–2",
+       "nota": "se o joelho tolerar"
+      },
+      {
+       "nome": "Flexora sentada",
+       "alternativas": [
+        "Flexora deitada"
+       ],
+       "grupo": "posterior",
+       "series": "2",
+       "reps": "10–15",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Hip thrust",
+       "alternativas": [
+        "Glute bridge"
+       ],
+       "grupo": "gluteo",
+       "series": "2",
+       "reps": "8–12",
+       "rir": "1",
+       "nota": null
+      },
+      {
+       "nome": "Panturrilha em pé",
+       "alternativas": [],
+       "grupo": "panturrilha",
+       "series": "2",
+       "reps": "12–20",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Pallof press",
+       "alternativas": [
+        "Abdominal na polia"
+       ],
+       "grupo": "core",
+       "series": "2",
+       "reps": null,
+       "rir": null,
+       "nota": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "full-body",
+   "nome": "Full body",
+   "dias": "3 ou 4 dias",
+   "resumo": "Corpo todo em cada treino. Alterne A e B.",
+   "semana": {
+    "seg": "a",
+    "ter": "b",
+    "qui": "a",
+    "sab": "b"
+   },
+   "treinos": [
+    {
+     "id": "a",
+     "nome": "Full body A",
+     "foco": "",
+     "ex": [
+      {
+       "nome": "Supino reto",
+       "alternativas": [],
+       "grupo": "peito",
+       "series": "2",
+       "reps": "5–8",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Barra fixa",
+       "alternativas": [],
+       "grupo": "costas",
+       "series": "2",
+       "reps": "6–10",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Hack squat",
+       "alternativas": [
+        "Leg press"
+       ],
+       "grupo": "quadriceps",
+       "series": "2",
+       "reps": "8–12",
+       "rir": null,
+       "nota": "em amplitude sem dor"
+      },
+      {
+       "nome": "Levantamento terra romeno (RDL)",
+       "alternativas": [],
+       "grupo": "posterior",
+       "series": "2",
+       "reps": "8–10",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Elevação lateral",
+       "alternativas": [],
+       "grupo": "ombros",
+       "series": "2",
+       "reps": "12–20",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Rosca direta",
+       "alternativas": [],
+       "grupo": "biceps",
+       "series": "2",
+       "reps": "8–12",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Tríceps corda",
+       "alternativas": [],
+       "grupo": "triceps",
+       "series": "2",
+       "reps": "10–15",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Panturrilha em pé",
+       "alternativas": [],
+       "grupo": "panturrilha",
+       "series": "1",
+       "reps": "12–20",
+       "rir": null,
+       "nota": null
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "nome": "Full body B",
+     "foco": "",
+     "ex": [
+      {
+       "nome": "Supino inclinado com halteres",
+       "alternativas": [],
+       "grupo": "peito",
+       "series": "2",
+       "reps": "8–12",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Remada com apoio no peito",
+       "alternativas": [],
+       "grupo": "costas",
+       "series": "2",
+       "reps": "8–12",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Agachamento livre",
+       "alternativas": [
+        "Leg press"
+       ],
+       "grupo": "quadriceps",
+       "series": "2",
+       "reps": "8–12",
+       "rir": null,
+       "nota": "em amplitude sem dor"
+      },
+      {
+       "nome": "Flexora sentada",
+       "alternativas": [],
+       "grupo": "posterior",
+       "series": "2",
+       "reps": "10–15",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Hip thrust",
+       "alternativas": [],
+       "grupo": "gluteo",
+       "series": "1",
+       "reps": "8–12",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Elevação lateral",
+       "alternativas": [],
+       "grupo": "ombros",
+       "series": "2",
+       "reps": "12–20",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Crucifixo inverso",
+       "alternativas": [],
+       "grupo": "ombros",
+       "series": "1",
+       "reps": "15–20",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Rosca Scott",
+       "alternativas": [],
+       "grupo": "biceps",
+       "series": "2",
+       "reps": "10–15",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Tríceps francês",
+       "alternativas": [],
+       "grupo": "triceps",
+       "series": "2",
+       "reps": "10–15",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Panturrilha em pé",
+       "alternativas": [],
+       "grupo": "panturrilha",
+       "series": "1",
+       "reps": "12–20",
+       "rir": null,
+       "nota": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ppl",
+   "nome": "Push / Pull / Legs",
+   "dias": "5 ou 6 dias",
+   "resumo": "Empurrar, puxar e pernas, em sequência que se repete.",
+   "semana": {
+    "seg": "push",
+    "ter": "pull",
+    "qui": "legs",
+    "sex": "push",
+    "sab": "pull"
+   },
+   "rotativo": true,
+   "treinos": [
+    {
+     "id": "push",
+     "nome": "Push",
+     "foco": "Peito, ombro e tríceps",
+     "ex": [
+      {
+       "nome": "Supino reto",
+       "alternativas": [],
+       "grupo": "peito",
+       "series": "2",
+       "reps": "4–8",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Supino inclinado com halteres",
+       "alternativas": [],
+       "grupo": "peito",
+       "series": "2",
+       "reps": "8–12",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Desenvolvimento máquina",
+       "alternativas": [],
+       "grupo": "ombros",
+       "series": "1",
+       "reps": "6–10",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Elevação lateral",
+       "alternativas": [],
+       "grupo": "ombros",
+       "series": "3",
+       "reps": "12–20",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Tríceps francês",
+       "alternativas": [],
+       "grupo": "triceps",
+       "series": "2",
+       "reps": "8–12",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Tríceps corda",
+       "alternativas": [],
+       "grupo": "triceps",
+       "series": "1",
+       "reps": "12–15",
+       "rir": null,
+       "nota": null
+      }
+     ]
+    },
+    {
+     "id": "pull",
+     "nome": "Pull",
+     "foco": "Costas e bíceps",
+     "ex": [
+      {
+       "nome": "Barra fixa",
+       "alternativas": [],
+       "grupo": "costas",
+       "series": "2",
+       "reps": "6–10",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Remada com apoio no peito",
+       "alternativas": [],
+       "grupo": "costas",
+       "series": "2",
+       "reps": "6–10",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Puxada neutra",
+       "alternativas": [],
+       "grupo": "costas",
+       "series": "2",
+       "reps": "8–12",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Crucifixo inverso",
+       "alternativas": [],
+       "grupo": "ombros",
+       "series": "2",
+       "reps": "12–20",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Rosca direta barra W",
+       "alternativas": [],
+       "grupo": "biceps",
+       "series": "2",
+       "reps": "8–12",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Rosca martelo",
+       "alternativas": [],
+       "grupo": "biceps",
+       "series": "2",
+       "reps": "10–15",
+       "rir": null,
+       "nota": null
+      }
+     ]
+    },
+    {
+     "id": "legs",
+     "nome": "Legs",
+     "foco": "Pernas e core",
+     "ex": [
+      {
+       "nome": "Hack squat",
+       "alternativas": [
+        "Leg press"
+       ],
+       "grupo": "quadriceps",
+       "series": "2",
+       "reps": "6–10",
+       "rir": null,
+       "nota": "em amplitude sem dor"
+      },
+      {
+       "nome": "Levantamento terra romeno (RDL)",
+       "alternativas": [],
+       "grupo": "posterior",
+       "series": "2",
+       "reps": "6–10",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Cadeira extensora",
+       "alternativas": [],
+       "grupo": "quadriceps",
+       "series": "1",
+       "reps": "12–15",
+       "rir": null,
+       "nota": "em amplitude sem dor"
+      },
+      {
+       "nome": "Mesa flexora",
+       "alternativas": [],
+       "grupo": "posterior",
+       "series": "2",
+       "reps": "8–12",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Hip thrust",
+       "alternativas": [],
+       "grupo": "gluteo",
+       "series": "1",
+       "reps": "8–12",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Panturrilha em pé",
+       "alternativas": [],
+       "grupo": "panturrilha",
+       "series": "2",
+       "reps": "10–20",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Abdominal na polia",
+       "alternativas": [],
+       "grupo": "core",
+       "series": "2",
+       "reps": "10–15",
+       "rir": null,
+       "nota": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tronco-membros",
+   "nome": "Tronco / Membros",
+   "dias": "4 dias + 1 opcional",
+   "resumo": "Tronco: peito, costas e ombro. Membros: pernas e braços.",
+   "semana": {
+    "seg": "ta",
+    "ter": "ma",
+    "qui": "tb",
+    "sab": "mb"
+   },
+   "treinos": [
+    {
+     "id": "ta",
+     "nome": "Tronco A",
+     "foco": "Força",
+     "ex": [
+      {
+       "nome": "Supino reto",
+       "alternativas": [],
+       "grupo": "peito",
+       "series": "2",
+       "reps": "4–8",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Barra fixa",
+       "alternativas": [],
+       "grupo": "costas",
+       "series": "2",
+       "reps": "6–10",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Remada com apoio no peito",
+       "alternativas": [],
+       "grupo": "costas",
+       "series": "2",
+       "reps": "8–10",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Desenvolvimento máquina",
+       "alternativas": [],
+       "grupo": "ombros",
+       "series": "1",
+       "reps": "6–10",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Elevação lateral",
+       "alternativas": [],
+       "grupo": "ombros",
+       "series": "3",
+       "reps": "12–20",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Crucifixo inverso",
+       "alternativas": [],
+       "grupo": "ombros",
+       "series": "1",
+       "reps": "12–20",
+       "rir": null,
+       "nota": null
+      }
+     ]
+    },
+    {
+     "id": "ma",
+     "nome": "Membros A",
+     "foco": "Quadríceps",
+     "ex": [
+      {
+       "nome": "Hack squat",
+       "alternativas": [
+        "Agachamento livre"
+       ],
+       "grupo": "quadriceps",
+       "series": "2",
+       "reps": "6–10",
+       "rir": null,
+       "nota": "em amplitude sem dor"
+      },
+      {
+       "nome": "Levantamento terra romeno (RDL)",
+       "alternativas": [],
+       "grupo": "posterior",
+       "series": "2",
+       "reps": "8–10",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Mesa flexora",
+       "alternativas": [],
+       "grupo": "posterior",
+       "series": "1",
+       "reps": "10–15",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Rosca Scott",
+       "alternativas": [],
+       "grupo": "biceps",
+       "series": "3",
+       "reps": "8–12",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Tríceps francês no cabo",
+       "alternativas": [],
+       "grupo": "triceps",
+       "series": "3",
+       "reps": "8–12",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Panturrilha em pé",
+       "alternativas": [],
+       "grupo": "panturrilha",
+       "series": "2",
+       "reps": "10–15",
+       "rir": null,
+       "nota": null
+      }
+     ]
+    },
+    {
+     "id": "tb",
+     "nome": "Tronco B",
+     "foco": "Hipertrofia",
+     "ex": [
+      {
+       "nome": "Supino inclinado com halteres",
+       "alternativas": [],
+       "grupo": "peito",
+       "series": "2",
+       "reps": "8–12",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Puxada neutra",
+       "alternativas": [],
+       "grupo": "costas",
+       "series": "2",
+       "reps": "8–12",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Remada unilateral máquina",
+       "alternativas": [],
+       "grupo": "costas",
+       "series": "2",
+       "reps": "8–12",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Crossover",
+       "alternativas": [],
+       "grupo": "peito",
+       "series": "1",
+       "reps": "12–15",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Elevação lateral na polia",
+       "alternativas": [],
+       "grupo": "ombros",
+       "series": "3",
+       "reps": "12–20",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Crucifixo inverso",
+       "alternativas": [],
+       "grupo": "ombros",
+       "series": "2",
+       "reps": "12–20",
+       "rir": null,
+       "nota": null
+      }
+     ]
+    },
+    {
+     "id": "mb",
+     "nome": "Membros B",
+     "foco": "Posterior e braços",
+     "ex": [
+      {
+       "nome": "Leg press",
+       "alternativas": [],
+       "grupo": "quadriceps",
+       "series": "2",
+       "reps": "10–15",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Hip thrust",
+       "alternativas": [],
+       "grupo": "gluteo",
+       "series": "2",
+       "reps": "8–12",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Flexora sentada",
+       "alternativas": [],
+       "grupo": "posterior",
+       "series": "2",
+       "reps": "10–15",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Cadeira extensora",
+       "alternativas": [],
+       "grupo": "quadriceps",
+       "series": "1",
+       "reps": "12–15",
+       "rir": null,
+       "nota": "em amplitude sem dor"
+      },
+      {
+       "nome": "Rosca inclinada",
+       "alternativas": [],
+       "grupo": "biceps",
+       "series": "2",
+       "reps": "8–12",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Rosca martelo",
+       "alternativas": [],
+       "grupo": "biceps",
+       "series": "1",
+       "reps": "10–15",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Tríceps corda",
+       "alternativas": [],
+       "grupo": "triceps",
+       "series": "2",
+       "reps": "10–15",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Tríceps francês",
+       "alternativas": [],
+       "grupo": "triceps",
+       "series": "1",
+       "reps": "10–15",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Panturrilha sentada",
+       "alternativas": [],
+       "grupo": "panturrilha",
+       "series": "2",
+       "reps": "12–20",
+       "rir": null,
+       "nota": null
+      }
+     ]
+    },
+    {
+     "id": "extra",
+     "nome": "Braços e ombros",
+     "foco": "Opcional",
+     "opcional": true,
+     "ex": [
+      {
+       "nome": "Elevação lateral",
+       "alternativas": [],
+       "grupo": "ombros",
+       "series": "2",
+       "reps": "15–20",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Rosca no cabo",
+       "alternativas": [],
+       "grupo": "biceps",
+       "series": "2",
+       "reps": "10–15",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Tríceps corda",
+       "alternativas": [],
+       "grupo": "triceps",
+       "series": "2",
+       "reps": "10–15",
+       "rir": null,
+       "nota": null
+      },
+      {
+       "nome": "Crucifixo inverso",
+       "alternativas": [],
+       "grupo": "ombros",
+       "series": "1",
+       "reps": "15–20",
+       "rir": null,
+       "nota": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "por-grupos",
+   "nome": "Por grupos (A, B, C, D)",
+   "dias": "3 ou 4 dias",
+   "resumo": "Peito e braços, costas e ombro, perna. O 4º dia é opcional.",
+   "semana": {
+    "seg": "a",
+    "ter": "b",
+    "qui": "c",
+    "sab": "d"
+   },
+   "nota": "O treino D é opcional. Em semanas de muito cansaço, reduza ou tire.",
+   "treinos": [
+    {
+     "id": "a",
+     "nome": "Peito e braços",
+     "foco": "Treino A",
+     "ex": [
+      {
+       "nome": "Supino máquina",
+       "alternativas": [
+        "Supino reto"
+       ],
+       "grupo": "peito",
+       "series": "2",
+       "reps": "5–8",
+       "rir": "1–2",
+       "nota": null
+      },
+      {
+       "nome": "Supino inclinado com halteres",
+       "alternativas": [],
+       "grupo": "peito",
+       "series": "2",
+       "reps": "8–10",
+       "rir": "1–2",
+       "nota": null
+      },
+      {
+       "nome": "Crossover",
+       "alternativas": [
+        "Crucifixo máquina"
+       ],
+       "grupo": "peito",
+       "series": "2",
+       "reps": "10–15",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Rosca inclinada",
+       "alternativas": [],
+       "grupo": "biceps",
+       "series": "2",
+       "reps": "8–12",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Rosca martelo",
+       "alternativas": [],
+       "grupo": "biceps",
+       "series": "1–2",
+       "reps": "10–15",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Tríceps corda",
+       "alternativas": [
+        "Tríceps barra V"
+       ],
+       "grupo": "triceps",
+       "series": "2",
+       "reps": "8–12",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Tríceps francês no cabo",
+       "alternativas": [],
+       "grupo": "triceps",
+       "series": "1–2",
+       "reps": "10–15",
+       "rir": "0–1",
+       "nota": null
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "nome": "Costas e ombro",
+     "foco": "Treino B",
+     "ex": [
+      {
+       "nome": "Barra fixa",
+       "alternativas": [],
+       "grupo": "costas",
+       "series": "2",
+       "reps": "6–10",
+       "rir": "1",
+       "nota": null
+      },
+      {
+       "nome": "Remada serrote",
+       "alternativas": [
+        "Remada unilateral máquina"
+       ],
+       "grupo": "costas",
+       "series": "2",
+       "reps": "8–10",
+       "rir": "1",
+       "nota": null
+      },
+      {
+       "nome": "Puxada neutra",
+       "alternativas": [
+        "Puxada supinada"
+       ],
+       "grupo": "costas",
+       "series": "2",
+       "reps": "8–12",
+       "rir": "1",
+       "nota": null
+      },
+      {
+       "nome": "Remada baixa",
+       "alternativas": [
+        "Remada cavalinho"
+       ],
+       "grupo": "costas",
+       "series": "1–2",
+       "reps": "10–12",
+       "rir": "1–2",
+       "nota": null
+      },
+      {
+       "nome": "Desenvolvimento máquina",
+       "alternativas": [
+        "Desenvolvimento com halteres"
+       ],
+       "grupo": "ombros",
+       "series": "2",
+       "reps": "6–10",
+       "rir": "1–2",
+       "nota": null
+      },
+      {
+       "nome": "Elevação lateral",
+       "alternativas": [],
+       "grupo": "ombros",
+       "series": "3",
+       "reps": "12–20",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Crucifixo inverso",
+       "alternativas": [
+        "Face pull"
+       ],
+       "grupo": "ombros",
+       "series": "2",
+       "reps": "12–20",
+       "rir": "0–1",
+       "nota": null
+      }
+     ]
+    },
+    {
+     "id": "c",
+     "nome": "Perna e core",
+     "foco": "Treino C",
+     "ex": [
+      {
+       "nome": "Agachamento livre",
+       "alternativas": [
+        "Hack squat"
+       ],
+       "grupo": "quadriceps",
+       "series": "2",
+       "reps": "6–10",
+       "rir": "2",
+       "nota": "em amplitude sem dor"
+      },
+      {
+       "nome": "Leg press",
+       "alternativas": [],
+       "grupo": "quadriceps",
+       "series": "2",
+       "reps": "10–15",
+       "rir": "1–2",
+       "nota": "em amplitude sem dor"
+      },
+      {
+       "nome": "Levantamento terra romeno (RDL)",
+       "alternativas": [],
+       "grupo": "posterior",
+       "series": "3",
+       "reps": "6–10",
+       "rir": "1–2",
+       "nota": null
+      },
+      {
+       "nome": "Mesa flexora",
+       "alternativas": [],
+       "grupo": "posterior",
+       "series": "2",
+       "reps": "8–12",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Cadeira extensora",
+       "alternativas": [],
+       "grupo": "quadriceps",
+       "series": "1–2",
+       "reps": "12–20",
+       "rir": "1–2",
+       "nota": "em amplitude sem dor"
+      },
+      {
+       "nome": "Panturrilha em pé",
+       "alternativas": [],
+       "grupo": "panturrilha",
+       "series": "3",
+       "reps": "8–15",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Abdução de quadril",
+       "alternativas": [],
+       "grupo": "gluteo",
+       "series": "2",
+       "reps": "12–20",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Prancha",
+       "alternativas": [
+        "Pallof press"
+       ],
+       "grupo": "core",
+       "series": "2",
+       "reps": null,
+       "rir": null,
+       "nota": null
+      }
+     ]
+    },
+    {
+     "id": "d",
+     "nome": "Ombro e braço",
+     "foco": "Treino D · opcional",
+     "opcional": true,
+     "ex": [
+      {
+       "nome": "Elevação lateral na polia",
+       "alternativas": [],
+       "grupo": "ombros",
+       "series": "3",
+       "reps": "12–20",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Desenvolvimento máquina",
+       "alternativas": [],
+       "grupo": "ombros",
+       "series": "1–2",
+       "reps": "8–12",
+       "rir": "2",
+       "nota": "leve"
+      },
+      {
+       "nome": "Crucifixo inverso",
+       "alternativas": [],
+       "grupo": "ombros",
+       "series": "2",
+       "reps": "15–25",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Rosca direta barra W",
+       "alternativas": [],
+       "grupo": "biceps",
+       "series": "2",
+       "reps": "6–10",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Rosca no cabo",
+       "alternativas": [
+        "Rosca Scott"
+       ],
+       "grupo": "biceps",
+       "series": "2",
+       "reps": "10–15",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Tríceps testa",
+       "alternativas": [
+        "Tríceps francês"
+       ],
+       "grupo": "triceps",
+       "series": "2",
+       "reps": "8–12",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Tríceps corda",
+       "alternativas": [],
+       "grupo": "triceps",
+       "series": "2",
+       "reps": "12–20",
+       "rir": "0–1",
+       "nota": null
+      },
+      {
+       "nome": "Crossover",
+       "alternativas": [
+        "Flexão"
+       ],
+       "grupo": "peito",
+       "series": "1–2",
+       "reps": "12–20",
+       "rir": "1–2",
+       "nota": "leve"
+      },
+      {
+       "nome": "Puxada neutra",
+       "alternativas": [
+        "Remada baixa"
+       ],
+       "grupo": "costas",
+       "series": "1–2",
+       "reps": "12–15",
+       "rir": "1–2",
+       "nota": "leve"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
