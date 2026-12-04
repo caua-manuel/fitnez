@@ -120,7 +120,7 @@ export function Concluido({ id, day: dayParam }: { id: string; day?: string }) {
   </ul>
   {recs.length > 1 ? <p className="ex-pr ok-pr"><Glyph name="trofeu" size={18} /><span><strong>Recordes de hoje:</strong> {recText}</span></p> : null}
   <section className="r1-result-week r1-card r1-result-card">
-   <h3 className="r1-row"><Icon name="fogo" size={24} />{continuity.show ? 'Semana ' + continuity.count + ' seguida' : 'Esta semana: ' + done + ' de ' + weeklyGoal(sched) + ' treinos'}</h3>
+   <h3 className="r1-row"><Icon name="fogo" size={24} look="fill" />{continuity.show ? 'Semana ' + continuity.count + ' seguida' : 'Esta semana: ' + done + ' de ' + weeklyGoal(sched) + ' treinos'}</h3>
    <SemanaFaixa days={weekStrip({ sched, plan, days, today })} />
   </section>
   <div className="r1-feeling"><strong>Como foi o treino?</strong>

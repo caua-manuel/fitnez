@@ -8,8 +8,8 @@
   gap: 10px;
   padding: 12px 14px;
   border-radius: var(--radius-card);
-  background: var(--fz-ink);
-  color: var(--fz-card);
+  background: var(--fz-brand);
+  color: var(--fz-on-brand);
   box-shadow: var(--shadow-float);
   text-decoration: none;
 }
@@ -44,8 +44,8 @@
   min-height: 32px;
   padding: 0 12px;
   border-radius: var(--radius-full);
-  background: var(--fz-field);
-  color: var(--fz-ink);
+  background: var(--fz-lime);
+  color: var(--fz-on-lime);
   font-size: 15px;
   font-weight: 800;
 }
@@ -69,12 +69,6 @@
 
 .r1-open-segments>[data-position=current] {
   opacity: .65;
-}
-
-[data-theme="dark"] .r1-open-workout {
-  background: var(--fz-card);
-  color: var(--fz-ink);
-  border: 1px solid var(--fz-border);
 }
 
 body:has(.r1-open-workout) main {

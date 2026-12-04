@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { formatarRepeticoes } from './execucao/formatarRepeticoes';
 import { useData } from '../../app/DataProvider';
 import { hrefFor } from '../../app/router';
 import { isLower, muscleGroupOf } from '../../domain/muscleGroups';
@@ -214,17 +215,6 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
   notifyRestEnd(name).catch(() => undefined);
  }, [rest, ended, now, id, day, plan]);
 
- // Mede a altura real do rodapé fixo e a publica em --ex-footer-h (espaçador e scroll-padding dependem dela).
- const observer = useRef<ResizeObserver | null>(null);
- const footerRef = useCallback((node: HTMLDivElement | null) => {
-  observer.current?.disconnect(); observer.current = null;
-  const root = document.documentElement;
-  if (!node) { root.style.removeProperty('--ex-footer-h'); return; }
-  const publish = () => root.style.setProperty('--ex-footer-h', `${Math.ceil(node.getBoundingClientRect().height)}px`);
-  publish();
-  if (typeof ResizeObserver !== 'undefined') { observer.current = new ResizeObserver(publish); observer.current.observe(node); }
- }, []);
-
  const back = <a className="tr-back" href={hrefFor({ tab: 'treino', view: 'detalhe', id })}>← Voltar</a>;
  const togglePause = () => {
   if (pausedAt === null) setPausedAt(Date.now());
@@ -410,10 +400,6 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
   else setSaveError(true);
  };
 
- const sug = ctx.suggestion;
- const sugText = !ctx.previous.length || sug.reason === 'sem-historico' ? null
-  : sug.reason === 'reduzir' ? `reduzir a carga${weighted(ex) && sug.kg !== null ? ` (${formatKg(sug.kg)} kg)` : ''} e manter ${sug.reps}`
-  : weighted(ex) && sug.kg !== null ? `${formatKg(sug.kg)} kg · ${sug.reps}${sug.reason === 'manter' ? ' (manter a carga)' : ''}` : sug.reps;
  const plannedNow = { sets: plannedSets(state, day, exId, week), reps: setsForWeek(ex, week).reps };
  // Dicas da primeira execução (ux-primeira-abertura.md, E1 a E3): somem sozinhas quando deixam de fazer sentido.
  const rirNow = rirSequence(plan)[week] ?? '';
@@ -428,7 +414,6 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
  const barbell = BARBELL_EXERCISES.includes(exerciseSourceId(exId)) && weighted(ex);
  // Série ativa: a primeira série de trabalho ainda não concluída (recebe o botão de anilhas).
  const activeIdx = list.findIndex(s => !s.done && s.kind !== 'warm');
- const antesText = (s: SetEntry | null | undefined) => !s ? '—' : kgCol && s.kg !== '' ? `${s.kg.replace('.', ',')}×${s.reps}` : s.reps || '—';
  const doSwap = async (to: string | null) => {
   setOpen(null);
   const target = to ?? original;
@@ -534,7 +519,12 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
  const finalSet = active !== null && list[active]?.kind !== 'warm'
   && !list.slice(active + 1).some(s => !s.done && !s.skip) && (nextId === exId || nextId === null);
  const recent = (active === null ? ctx.previous.at(-1) : ctx.previous[workIdx(active)]) ?? ctx.previous[0];
- const recentLabel = recent ? 'Última vez: ' + (kgCol && recent.kg ? recent.kg.replace('.', ',') + ' kg, ' : '') + recent.reps + (ex.m === 's' ? ' segundos' : ' repetições') : 'Última vez: sem registro';
+ const previous = recent ? setLabel(recent) : 'sem registro';
+ const { reason, kg: suggestedKg, reps: suggestedReps } = ctx.suggestion;
+ const weight = weighted(ex) && suggestedKg !== null ? `${formatKg(suggestedKg)} kg` : null;
+ const suggestion = !recent || reason === 'sem-historico' ? null
+  : reason === 'reduzir' ? 'reduzir a carga' + (weight ? ` (${weight})` : '') + ` e manter ${formatarRepeticoes(suggestedReps)}`
+  : weight ? `${reason === 'subir' ? 'subir para' : 'manter'} ${weight}` : formatarRepeticoes(suggestedReps);
  const restFrom = rest?.exId ?? exId;
  const restRows = rows[restFrom] ?? [];
  const restIndex = currentSetIndex(restRows);
@@ -575,7 +565,7 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
    </div>
    <header className="r1-exercise-name">
     <h2>{ex.n}</h2>
-    <p>{[group ? GROUP_LABEL[group] : '', plannedNow.sets + (plannedNow.sets === 1 ? ' série' : ' séries'), plannedNow.reps].filter(Boolean).join(' · ')}</p>
+    <p>{[group ? GROUP_LABEL[group] : '', plannedNow.sets + (plannedNow.sets === 1 ? ' série' : ' séries'), formatarRepeticoes(plannedNow.reps)].filter(Boolean).join(' · ')}</p>
     {original !== exId ? <p>no lugar de {plan.ex[original]?.n}</p> : null}
     {note ? <p>{note}</p> : null}
    </header>
@@ -590,17 +580,11 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
       {r ? <p className="ex-pr"><Glyph name="trofeu" size={16} />{recordLine(r)}</p> : null}
      </>;
     }} />
-   <p className="r1-previous r1-muted" aria-label={recentLabel}>{recent ? 'Última vez: ' + antesText(recent) + (sugText ? '. Sugestão: ' + sugText + '.' : '') : recentLabel}</p>
+   <p className="r1-previous r1-muted">Última vez: {previous}{suggestion ? ` · Hoje: ${suggestion}` : null}</p>
    {notice?.exId === exId ? <span className="visually-hidden">{notice.text}</span> : null}
    {hasWarm ? <p className="r1-information r1-muted">{WARMUP_TEXT}</p> : null}
-   <details className="r1-tips r1-muted">
-    <summary>Dicas do exercício</summary>
-    {firstTime ? <p>Primeira vez neste exercício: escolha uma carga que dê para fazer {plannedNow.reps} repetições com boa técnica, parando com {rirNow} ainda sobrando.</p> : rirNow ? <p>Pare com {rirNow} {rirNow === '1' ? 'repetição' : 'repetições'} ainda sobrando</p> : null}
-    {ex.t ? <p>{ex.t}</p> : null}
-    {idx === 0 ? <p>{GENERAL_WARMUP_TEXT}</p> : null}
-   </details>
    <AvisoEstagnacao exId={exId} day={day} onSwap={canSwap ? () => setOpen('swap') : undefined} />
-   <div className="r1-bottom ex-footer" ref={footerRef}>
+   <div className="r1-bottom">
     <div className="r1-secondary-actions">
      <button type="button" className="r1-action r1-outline" onClick={() => changeFlow(status === 'pulado' ? 'undo' : 'skip')}>{status === 'pulado' ? 'Desfazer pulo' : 'Pular exercício'}</button>
      {canSwap && status !== 'pulado' ? <button type="button" className="r1-action r1-outline" onClick={() => setOpen('swap')}>Trocar só hoje</button> : null}
@@ -609,6 +593,12 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
      <Icon name="marca" size={20} />{list[active]?.kind === 'warm' ? 'Concluir aquecimento' : 'Concluir série ' + (workIdx(active) + 1) + (finalSet ? ' e terminar' : '')}
     </button> : nextId && nextId !== exId ? <button type="button" className="r1-action r1-outline" onClick={() => goTo(nextId)}>Próximo: {plan.ex[nextId]?.n}</button> : null}
    </div>
+   <details className="r1-tips r1-muted">
+    <summary>Dicas do exercício</summary>
+    {firstTime ? <p>Primeira vez neste exercício: escolha uma carga que dê para fazer {plannedNow.reps} repetições com boa técnica, parando com {rirNow} ainda sobrando.</p> : rirNow ? <p>Pare com {rirNow} {rirNow === '1' ? 'repetição' : 'repetições'} ainda sobrando</p> : null}
+    {ex.t ? <p>{ex.t}</p> : null}
+    {idx === 0 ? <p>{GENERAL_WARMUP_TEXT}</p> : null}
+   </details>
   </div>}
   <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announce}</p>
   {saveError ? <p className="ex-problem" role="alert">Não foi possível salvar agora. O que você digitou continua na tela; conclua uma série ou o treino para tentar de novo.</p> : null}
@@ -625,7 +615,7 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
     const actual = e === exId || e === restNextId && !!rest || s === 'feito';
     const summary = s === 'pulado' ? 'Pulado' : s === 'depois' && !actual ? 'Ficou para o fim' : actual
      ? done.length + ' de ' + planned + ' séries' + (max && s === 'feito' ? ' · ' + formatKg(max) + ' kg' : '')
-     : planned + ' séries · ' + setsForWeek(ex, week).reps;
+     : planned + ' séries · ' + formatarRepeticoes(setsForWeek(ex, week).reps);
     return { id: e, ex, status: s, summary };
    })} /> : null}
   {askFinish ? <ConcluirTreino done={completed.done} total={completed.total}

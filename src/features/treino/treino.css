@@ -83,7 +83,6 @@
 .ex-input{min-height:48px;width:100%;min-width:0;text-align:center;font-size:1.125rem;font-weight:600;border:1.5px solid var(--input);border-radius:12px;background:var(--card);color:var(--foreground);padding:0 4px}
 .ex-input[aria-invalid=true]{border-color:var(--destructive)}
 .ex-problem{margin:8px 0 0;color:var(--destructive);font-weight:600}
-.ex-footer{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;gap:8px;max-width:30rem;margin:0 auto;padding:10px 20px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--border)}
 .ex-sheet-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ex-bar{height:8px;border-radius:999px;background:var(--secondary);overflow:hidden}
 .ex-bar>span{display:block;height:100%;background:var(--primary)}
@@ -138,9 +137,7 @@
 .ex-last{font-size:.875rem}
 .ex-input{min-height:48px;border:1px solid var(--field-border);border-radius:var(--radius-control);font-weight:500;font-size:1.0625rem}
 .ex-input:focus-visible{border-color:var(--ring)}
-.ex-footer{border-top:1px solid var(--border);box-shadow:none}
 .ex-bar{height:6px;background:var(--track)}
-@media(min-width:48rem){.ex-footer{max-width:var(--sheet-width)}}
 
 /* Concluído */
 .tr-detail .tr-stack{margin-top:0}
@@ -163,13 +160,8 @@
 .tr-empty-card p{margin:0}
 .tr-empty-card strong{font-size:1.0625rem}
 
-/* Rodapé compacto da execução: altura real medida (--ex-footer-h) e foco nunca sob o rodapé */
-html:has(.ex-footer){scroll-padding-bottom:calc(var(--ex-footer-h,132px) + 16px)}
-.ex-footer{gap:8px;padding:8px 16px calc(8px + env(safe-area-inset-bottom));max-height:45vh;overflow:auto}
 .tr-tabs button{white-space:normal;line-height:1.15;overflow-wrap:anywhere}
 .tr-facts span{white-space:normal}
-@media(max-height:26rem){.ex-footer{position:static;max-height:none}html:has(.ex-footer){scroll-padding-bottom:1rem}}
-@media(max-width:23.75rem){.ex-footer{padding-left:10px;padding-right:10px}}
 
 /* Detalhe: legenda do anel do plano, "Refazer hoje" e aviso de exercícios repetidos no dia */
 .tr-ring-box{flex:none;display:grid;justify-items:center;gap:4px}
@@ -183,7 +175,6 @@ html:has(.ex-footer){scroll-padding-bottom:calc(var(--ex-footer-h,132px) + 16px)
 .pl-seg>*{padding:0 2px;min-width:0;white-space:nowrap;font-size:.875rem}.pl-out{margin:0;font-size:1.125rem;font-weight:600}
 .xp h3{font-size:1rem;margin:8px 0}.xp p{margin:0}.xp-steps{margin:0;padding-left:1.25rem}.xp-note{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.sw-list,.sg-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}
 .sg-list{margin-bottom:12px}.sg-list li{display:grid;grid-template-columns:1fr auto;gap:4px}.sg-list .ex-bar{grid-column:1/-1}.sg-streak{margin:8px 0 0}
-body:has(.ex-footer) .ui-toast-wrap{bottom:calc(var(--ex-footer-h,140px) + 8px)}
 /* Entrada do treino livre: linha simples, sem cartão com sombra */
 .tr-livre{display:flex;align-items:center;gap:12px;min-height:56px;margin:12px 0 4px;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-control);color:var(--foreground);text-decoration:none}
 .tr-livre>span{display:grid;flex:1;gap:2px;min-width:0}
@@ -196,7 +187,7 @@ body:has(.ex-footer) .ui-toast-wrap{bottom:calc(var(--ex-footer-h,140px) + 8px)}
 /* ADR 011, 2.2: na execução todo botão e campo tem pelo menos --tap-min (48 px) nos dois eixos. */
 .ex-input{min-height:var(--tap-min)}
 .ex-pr{margin-left:54px}
-body:has(.ex-footer) .ui-toast button{min-height:var(--tap-min);min-width:var(--tap-min)}
+body:has(.r1-execution) .ui-toast button{min-height:var(--tap-min);min-width:var(--tap-min)}
 .ex-tap button,.ex-tap .button,.ex-tap input,.ex-tap .segmented>*{min-height:var(--tap-min)}
 .ex-tap .ed-linkbtn{min-width:var(--tap-min)}
 

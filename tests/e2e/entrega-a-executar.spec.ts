@@ -63,7 +63,7 @@ async function start(page: Page, days: Record<string, any> = {}) {
 test('Executar: série 1 inicia o descanso de 150 s e +15, −15 e Pular funcionam', async ({ page }) => {
  await start(page);
  await conferirPosicao(page, 1);
- await expect(page.getByLabel('Última vez: sem registro').first()).toBeVisible();
+ await expect(page.getByText('Última vez: sem registro', { exact: true }).first()).toBeVisible();
  await expect(kg(page, 1)).toHaveAttribute('inputmode', 'decimal');
  await expect(reps(page, 1)).toHaveAttribute('inputmode', 'numeric'); // ADR 011, 2.2: repetições sem vírgula
  await kg(page, 1).fill('30'); await reps(page, 1).fill('8');
@@ -228,7 +228,7 @@ test('Executar: 320x640, o descanso permite voltar aos campos e adicionar série
  await kg(page, 1).fill('30'); await reps(page, 1).fill('8');
  await done(page, 1).click();
  await expect(page.getByRole('timer')).toBeVisible();
- const footer = page.locator('.ex-footer');
+ const footer = page.locator('.r1-execution .r1-bottom');
  expect(await noHScroll(page)).toBe(true);
  // Fase 3: os botões do descanso são falados por extenso (o texto visível continua −15 s, +15 s e Pular).
  for (const name of ['Tirar 15 segundos', 'Somar 15 segundos', 'Pular descanso', 'Começar série 2 agora']) {
@@ -249,6 +249,7 @@ test('Executar: 320x640, o descanso permite voltar aos campos e adicionar série
   const b = (await loc.boundingBox())!;
   expect(b.y + b.height, 'acima do rodapé').toBeLessThanOrEqual(top + 0.5);
   expect(b.y).toBeGreaterThanOrEqual(0);
+  await expect(loc).toBeInViewport({ ratio: 1 });
  };
  await reps(page, 2).focus(); // primeiro campo vazio, focado por teclado
  await expect(reps(page, 2)).toBeFocused();

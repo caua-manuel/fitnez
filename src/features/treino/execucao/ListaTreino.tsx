@@ -15,13 +15,11 @@ type Props = {
 };
 
 export function ListaTreino({ name, summary, items, active, options, finish, close, select, unskip, skip, later, swap, onFinish }: Props) {
- return <Sheet title={name} onClose={close} initialFocus="[data-r1-close]" className="r1-sheet r1-column r1-lista">
-  <div className="r1-grip" aria-hidden="true" />
-  <header className="r1-list-top r1-row r1-muted">
-   <span>{summary}</span>
+ return <Sheet title={name} subtitle={summary} onClose={close} initialFocus="[data-r1-close]" className="r1-sheet r1-column r1-lista" titleActions={<>
    <Menu label="Mais opções do treino" items={options} trigger={<Icon name="mais" size={20} />} buttonClassName="r1-round r1-unadorned" />
    <button type="button" className="r1-close r1-button-label r1-soft-brand" aria-label="Fechar lista e voltar ao exercício" onClick={close} data-r1-close>Fechar</button>
-  </header>
+  </>}>
+  <div className="r1-grip" aria-hidden="true" />
   <ul className="r1-list" aria-label="Exercícios do treino">
    {items.map(({ id, ex, status, summary: detail }) => {
     const current = id === active;

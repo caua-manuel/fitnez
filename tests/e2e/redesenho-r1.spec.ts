@@ -21,12 +21,12 @@ const fillDone = async (p: Page, i: number, kg = '20', reps = '8') => {
  await p.getByRole('button', { name: `Série ${i} concluída`, exact: true }).click();
 };
 
-async function seed(page: Page, days: Record<string, unknown> = {}, withoutRest = false) {
+async function seed(page: Page, days: Record<string, unknown> = {}, withoutRest = false, firstName = names[0]!) {
  const plan: Plan = structuredClone(planData.plan);
  plan.sess.R1 = { ...plan.sess.LW!, name: 'Pernas A', ex: ids };
  for (const [i, id] of ids.entries()) {
   const ex = plan.ex[id]!;
-  ex.n = names[i]!;
+  ex.n = i === 0 ? firstName : names[i]!;
   ex.s = Array.isArray(ex.s) ? ex.s.map(() => i === 1 || i === 4 ? 3 : 4) : [4, 4, 4, 4];
   ex.rest = 90;
  }
@@ -60,6 +60,31 @@ async function record(page: Page) {
 }
 
 test.use({ viewport: { width: 390, height: 844 } });
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 740 }]) {
+ test(`execução em ${viewport.width}×${viewport.height}: o histórico longo empurra as ações`, async ({ page }) => {
+  const exercise = 'Agachamento com barra e pausa no fundo com os pés afastados';
+  await page.setViewportSize(viewport);
+  await seed(page, { '2026-12-02': { log: { agach: Array.from({ length: 4 }, () => row(true, '12345678.25', '12345678')) } } }, false, exercise);
+  await page.goto(`#treino/R1/executar?dia=${day}`);
+  await expect(page.getByRole('heading', { name: exercise })).toBeVisible();
+  const history = page.locator('.r1-previous');
+  const skip = page.getByRole('button', { name: 'Pular exercício' });
+  await expect(history).toBeVisible();
+  await expect(skip).toBeVisible();
+  const text = (await history.boundingBox())!;
+  const action = (await skip.boundingBox())!;
+  expect(text.y + text.height).toBeLessThanOrEqual(action.y);
+  await expect(history).toHaveText('Última vez: 12345678,25 kg × 12345678 · Hoje: subir para 12345683,25 kg');
+  const lineHeight = await history.evaluate(el => Number.parseFloat(getComputedStyle(el).lineHeight));
+  expect(text.height).toBeGreaterThan(lineHeight);
+  await history.evaluate(el => el.scrollIntoView({ block: 'center' }));
+  await expect(history).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await skip.click();
+  await expect(page.getByRole('heading', { name: names[1], exact: true })).toBeVisible();
+ });
+}
 
 test('duas séries feitas, terceira pulada e descanso prepara o próximo exercício', async ({ page }) => {
  await seed(page); await start(page);
@@ -143,6 +168,7 @@ test('concluir com motivos, gravar pulos e opinar sem alterar o jiu-jitsu', asyn
  await goList(page); await page.getByRole('button', { name: 'Concluir treino' }).click();
  const dialog = page.getByRole('dialog', { name: 'Concluir o treino?' });
  for (const reason of ['faltam 3 séries', 'não feito', 'ficou para depois', 'pulado']) await expect(dialog).toContainText(reason);
+ await expect(dialog.getByRole('button', { name: 'Voltar e terminar' })).toBeFocused();
  await dialog.getByRole('button', { name: 'Concluir assim mesmo' }).click();
  await expect(page.getByRole('heading', { name: 'Treino concluído!' })).toBeVisible();
  await expect(page.getByRole('link', { name: 'Ver detalhes de Pernas A' })).toHaveAttribute('href', '#treino/R1');

@@ -60,7 +60,7 @@ const done = (page: Page, n: number) => page.getByRole('button', { name: `Série
 
 test('Ondas: placeholder com "Antes", ✓ sem digitar e Desfazer; aquecimento A fora do volume', async ({ page }) => {
  await open(page, histUA());
- await expect(page.getByLabel('Última vez: 30 kg, 8 repetições').first()).toBeVisible();
+ await expect(page.getByText(/^Última vez: 30 kg × 8\b/).first()).toBeVisible();
  const kg1 = page.getByLabel('Carga (kg), série 1');
  await expect(kg1).toHaveValue('');
  expect(await kg1.getAttribute('placeholder')).toMatch(/^\d/);

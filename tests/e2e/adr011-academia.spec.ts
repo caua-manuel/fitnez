@@ -176,8 +176,6 @@ test.describe('2.2 em 360 x 740', () => {
   }
   return out;
  }, scope);
- /** Espera o rodapé fixo terminar a animação de entrada (encostado no fim da tela). */
- const settle = (page: Page) => expect.poll(() => page.evaluate(() => { const f = document.querySelector('.ex-footer'); return f ? Math.round(f.getBoundingClientRect().bottom) : -1; })).toBe(740);
  /** O botão está inteiro na tela e um toque no centro dele chega nele (não fica sob o rodapé nem fora da tela)? */
  const reachable = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).evaluate(el => {
   const r = el.getBoundingClientRect();
@@ -206,10 +204,9 @@ test.describe('2.2 em 360 x 740', () => {
  });
 
  // Achado do QA (ADR 011, 2.2): em 360 x 740, ao abrir a execução, a caixa "Série 1 concluída" fica em y 720 a 768,
- // sob o rodapé fixo (y 646) e cortada pela borda da tela: concluir a primeira série exige rolar. Falha até a correção.
+ // O caso curto deve continuar acessível na primeira tela mesmo com as ações no fluxo da página.
  test('execução: ao abrir, a primeira série e "Concluir treino" se alcançam sem rolar', async ({ page }) => {
   await start(page, {}, 'UA', 'Supino com halteres', false);
-  await settle(page);
   expect(await page.evaluate(() => scrollY)).toBe(0);
   expect(await reachable(page, 'Série 1 concluída'), 'Série 1 concluída').toBe('ok');
   expect(await reachable(page, 'Ver lista do treino'), 'Ver lista do treino').toBe('ok');

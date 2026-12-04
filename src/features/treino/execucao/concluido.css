@@ -49,6 +49,7 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
+  align-items: stretch;
   gap: 10px;
 }
 
@@ -69,8 +70,11 @@
   font-size: 12px;
 }
 
-.r1-result-grid li.r1-record>span {
-  color: inherit;
+.r1-record>span {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .r1-result-week {
