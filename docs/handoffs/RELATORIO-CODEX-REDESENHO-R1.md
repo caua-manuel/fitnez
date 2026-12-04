@@ -19,11 +19,36 @@ A R0 está concluída na tag `redesenho-r0-ok`. A R1 tem as regras da sessão e 
 
 ## Decisão pendente
 
-O build compilou o app e falhou no limite de CSS total. A R0 usava 30,6 KB gzip. Com os estilos da R1, o total subiu para 34,4 KB diante de um limite de 32 KB. O CSS da execução anterior continua em `src/features/treino/treino.css`, junto dos estilos usados por outras telas de treino.
+O build compilou o app. A limpeza aprovada reduziu o CSS total de 34,4 KB para 32,3 KB gzip. São 33.066 bytes, 298 bytes acima do limite de 32.768 bytes. A pausa mantém os ajustes de CSS junto da primeira versão das telas no diretório de trabalho.
 
-Recomendo verificar quais seletores do fluxo anterior ficaram sem uso, retirar essas regras e reaproveitar estilos equivalentes antes de medir de novo. O limite de 32 KB continua valendo.
+Recomendo consolidar as declarações repetidas nas folhas novas da R1, mantendo os seletores em uso, as medidas do desenho e o limite atual.
 
-**Aprova enxugar as regras de CSS substituídas pela R1 e medir de novo com o limite atual?**
+**Aprova consolidar os estilos novos da R1 e medir de novo com o limite de 32 KB?**
+
+## CSS removido
+
+A busca em `src/**/*.ts` e `src/**/*.tsx` incluiu os trechos das classes construídas em template strings. Nas regras agrupadas, os seletores em uso foram preservados. As regras da Evolução, dos editores, das folhas de anilhas e das demais telas que a rodada não refez foram preservadas.
+
+| Arquivo fonte | Regras removidas | Gzip antes | Gzip depois |
+| --- | ---: | ---: | ---: |
+| `src/features/treino/treino.css` | 189 regras de seletor e 3 animações sem referência | 7.842 B | 5.422 B |
+| `src/ui/styles.css` | 0 regras inteiras e 3 seletores retirados de regras agrupadas | 10.918 B | 10.903 B |
+
+### CSS do build por arquivo
+
+| Arquivo em `dist/assets` | Gzip |
+| --- | ---: |
+| `index-DfdMeYub.css` | 20.332 B |
+| `evolucao-DhYaMxkW.css` | 2.740 B |
+| `execucao-CQnqx4_t.css` | 2.381 B |
+| `Perfil-BV9-Whz1.css` | 2.090 B |
+| `Assistente-BFZB-6vo.css` | 1.327 B |
+| `Concluido-Dc8w9Lbb.css` | 932 B |
+| `ResumoSemana-B4VMj59Y.css` | 826 B |
+| `ManualPlan-Ddi8Njvv.css` | 817 B |
+| `Compartilhar-DKniyaXj.css` | 692 B |
+| `ComoFazer-DjkrqkVY.css` | 551 B |
+| `motion-Bm7nzXVk.css` | 378 B |
 
 ## Decidi sozinho
 
@@ -33,7 +58,8 @@ Recomendo verificar quais seletores do fluxo anterior ficaram sem uso, retirar e
 ## Verificações
 
 - `npm.cmd run check` passou em configuração (21 testes), TypeScript e Vitest (1.477 testes). O teste conhecido de observabilidade do Worker falhou por CRLF. Os outros sete testes do Worker passaram.
-- `npm.cmd run build` separado compilou e falhou no orçamento. Gzip inicial de 165,0/205 KB de JS e 22,4/26 KB de CSS. Total de 287,0/300 KB de JS e 34,4/32 KB de CSS.
+- `npm.cmd run build` separado compilou e falhou no orçamento. Gzip inicial de 165,0/205 KB de JS e 20,2/26 KB de CSS. Total de 287,0/300 KB de JS e 32,3/32 KB de CSS.
+- Ficaram pendentes os e2e antigos solicitados (`entrega-a-treino`, `entrega-a-editor`, `hoje-livre-atalhos`, `rascunho-executar` e `ondas-hevy`), os testes novos e a conferência visual. A pausa ocorreu logo após a nova medição do orçamento.
 
 ## Para o dono apagar
 
