@@ -55,6 +55,7 @@ A rodada "Assistente com IA" ficou fora: o MVP não tem IA.
 8. Terminal em `C:\Projeto-Treino` com **C maiúsculo** (por causa do Vitest).
 9. Siga o `AGENTS.md`: plano de 5 linhas antes de editar, teste vermelho antes do verde, regra de negócio em `src/domain/` com teste de unidade.
 10. **Relatório por rodada:** `docs/handoffs/RELATORIO-CODEX-REDESENHO-RN.md` com o que mudou, a saída resumida do `npm run check`, o `git diff --stat`, capturas 390×844 nos temas claro e escuro ao lado das imagens de `telas/`, as diferenças de visual e os itens pendentes.
+11. **CSS substituído:** retire na mesma rodada as regras da tela redesenhada cujos seletores deixaram de aparecer no `src`. Confira também classes montadas em template strings e preserve regras compartilhadas ou de uso incerto.
 
 ## Decisões já tomadas pelo dono (não precisa perguntar)
 

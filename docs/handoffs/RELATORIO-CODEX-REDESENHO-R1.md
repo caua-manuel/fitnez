@@ -19,11 +19,11 @@ A R0 está concluída na tag `redesenho-r0-ok`. A R1 tem as regras da sessão e 
 
 ## Decisão pendente
 
-O build compilou o app. A limpeza aprovada reduziu o CSS total de 34,4 KB para 32,3 KB gzip. São 33.066 bytes, 298 bytes acima do limite de 32.768 bytes. A pausa mantém os ajustes de CSS junto da primeira versão das telas no diretório de trabalho.
+O build compilou o app. A limpeza reduziu o CSS total de 34,4 KB para 33.066 bytes gzip. A consolidação seguinte reduziu mais 285 bytes, chegando a 32.781 bytes. O limite de 32.768 bytes foi excedido em 13 bytes. O resumo arredondado do build mostra 32,0 KB para ambos. A pausa mantém os ajustes de CSS junto da primeira versão das telas no diretório de trabalho.
 
-Recomendo consolidar as declarações repetidas nas folhas novas da R1, mantendo os seletores em uso, as medidas do desenho e o limite atual.
+Os estilos de cartões, arte, linhas, colunas e controles da R1 agora compartilham classes pequenas. A regra para retirar o CSS substituído na mesma rodada consta no plano geral. A comparação visual dos dois builds fica pendente para verificar a equivalência; uma cópia local do build anterior à consolidação está em `.frontend-checks/r1-antes-css/`.
 
-**Aprova consolidar os estilos novos da R1 e medir de novo com o limite de 32 KB?**
+Recomendo continuar reaproveitando estilos compartilhados da R1 e medir até ficar abaixo do mesmo limite, antes de retomar o Playwright.
 
 ## CSS removido
 
@@ -34,21 +34,22 @@ A busca em `src/**/*.ts` e `src/**/*.tsx` incluiu os trechos das classes constru
 | `src/features/treino/treino.css` | 189 regras de seletor e 3 animações sem referência | 7.842 B | 5.422 B |
 | `src/ui/styles.css` | 0 regras inteiras e 3 seletores retirados de regras agrupadas | 10.918 B | 10.903 B |
 
-### CSS do build por arquivo
+### CSS final do build por arquivo
 
 | Arquivo em `dist/assets` | Gzip |
 | --- | ---: |
-| `index-DfdMeYub.css` | 20.332 B |
+| `index-C25B20e1.css` | 20.346 B |
 | `evolucao-DhYaMxkW.css` | 2.740 B |
-| `execucao-CQnqx4_t.css` | 2.381 B |
+| `execucao-D1DoWx-P.css` | 2.267 B |
 | `Perfil-BV9-Whz1.css` | 2.090 B |
 | `Assistente-BFZB-6vo.css` | 1.327 B |
-| `Concluido-Dc8w9Lbb.css` | 932 B |
+| `Concluido-Dpmt6l4Y.css` | 747 B |
 | `ResumoSemana-B4VMj59Y.css` | 826 B |
 | `ManualPlan-Ddi8Njvv.css` | 817 B |
 | `Compartilhar-DKniyaXj.css` | 692 B |
 | `ComoFazer-DjkrqkVY.css` | 551 B |
 | `motion-Bm7nzXVk.css` | 378 B |
+| **Total** | **32.781 B** |
 
 ## Decidi sozinho
 
@@ -58,7 +59,7 @@ A busca em `src/**/*.ts` e `src/**/*.tsx` incluiu os trechos das classes constru
 ## Verificações
 
 - `npm.cmd run check` passou em configuração (21 testes), TypeScript e Vitest (1.477 testes). O teste conhecido de observabilidade do Worker falhou por CRLF. Os outros sete testes do Worker passaram.
-- `npm.cmd run build` separado compilou e falhou no orçamento. Gzip inicial de 165,0/205 KB de JS e 20,2/26 KB de CSS. Total de 287,0/300 KB de JS e 32,3/32 KB de CSS.
+- `npm.cmd run build` separado compilou e falhou no orçamento. Gzip inicial de 165,1/205 KB de JS e 20,2/26 KB de CSS. Total de 287,3/300 KB de JS e 32.781/32.768 B de CSS.
 - Ficaram pendentes os e2e antigos solicitados (`entrega-a-treino`, `entrega-a-editor`, `hoje-livre-atalhos`, `rascunho-executar` e `ondas-hevy`), os testes novos e a conferência visual. A pausa ocorreu logo após a nova medição do orçamento.
 
 ## Para o dono apagar
