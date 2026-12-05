@@ -6,6 +6,7 @@ import { muscleGroupOf, type MuscleGroup } from './muscleGroups';
 import { estimateMinutes, restFor, type Role } from './planEngine';
 import { itemDoJson, tipoDoTreino, type TreinoJson } from './divisoes';
 import { LIMITS } from './limits';
+import { manualFeedback } from './manualFeedback';
 
 // Regras puras das telas de treino do redesenho v2 (T1). Sem interface e sem acesso a dados.
 
@@ -419,3 +420,61 @@ export function prescricaoNova(sourceId: string, base: Exercise, perfil: Pick<Ma
 /** Dia da semana (segunda = 0). */
 export function diaDaSemana(dia: DayIso): number { return (new Date(`${dia}T12:00:00Z`).getUTCDay() + 6) % 7; }
 export const somaDias = (d: DayIso, n: number): DayIso => addDays(d, n);
+
+// ---------- textos curtos das telas ----------
+export const DIAS_CURTOS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'] as const;
+export const DIAS_LONGOS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'] as const;
+export const LETRA_DIA = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'] as const;
+
+/**
+ * Sigla do treino nos quadrados da semana sugerida: "Upper A" → "UA", "Full body B" → "FB", "Peito e braços" → "PB",
+ * "Push" → "Pus". Com letra no fim, a primeira letra + a letra ("Tronco A" → "TA").
+ */
+export function siglaTreino(nome: string): string {
+ const palavras = nome.replace(/·.*$/, '').split(/\s+/).filter(p => p && !CONECTORES.has(p.toLowerCase()));
+ if (!palavras.length) return '?';
+ const ultima = palavras[palavras.length - 1];
+ if (palavras.length > 1 && /^[A-Z0-9]$/.test(ultima)) return (palavras[0][0] + ultima).toUpperCase();
+ if (palavras.length > 1) return (palavras[0][0] + palavras[1][0]).toUpperCase();
+ return palavras[0].slice(0, 3).replace(/^./, c => c.toUpperCase());
+}
+
+/** Na Prévia, o exercício citado na nota da divisão ganha um "*" ("Step-up baixo *"). */
+export function citadoNaNota(nomeExercicio: string, notaDivisao: string | undefined): boolean {
+ if (!notaDivisao) return false;
+ const primeira = nomeExercicio.split(/\s+/)[0];
+ return primeira.length >= 4 && notaDivisao.toLowerCase().startsWith(primeira.toLowerCase());
+}
+
+/** Primeiro dia da semana em que o treino entra ("Seg"); fora da semana, "Sem dia". */
+export function diaDoTreino(week: readonly (number | null)[] | undefined, treino: number): string {
+ const i = (week ?? []).indexOf(treino);
+ return i >= 0 ? DIAS_CURTOS[i] : 'Sem dia';
+}
+
+/** Ordem da Biblioteca: os que já estão no treino primeiro, depois o catálogo na ordem em que ele vem. */
+export function ordemBiblioteca(ids: readonly string[], noTreino: ReadonlySet<string>): string[] {
+ return [...ids.filter(id => noTreino.has(id)), ...ids.filter(id => !noTreino.has(id))];
+}
+
+/**
+ * Nota da Revisão. Divisão pronta com "Foco em X e Y" no resumo: confere, pelas séries da semana, se X e Y passam do grupo
+ * de tronco com menos séries ("Ombros e braços têm mais séries que peito. Combina com o foco desta divisão.").
+ * Divisão criada pela pessoa: o primeiro aviso do retorno do plano manual (manualFeedback), se houver.
+ */
+export function notaDaRevisao(draft: ManualDraft, catalog: ExerciseCatalog, resumo?: string): string | null {
+ if (draft.free) return manualFeedback(draft, catalog).warnings[0]?.text ?? null;
+ const foco = /Foco em ([^.]+)\./i.exec(resumo ?? '')?.[1];
+ if (!foco) return null;
+ const nomes = foco.split(/,\s*|\s+e\s+/).map(s => s.trim().toLocaleLowerCase('pt-BR'));
+ const grupos = GRUPOS_VISIVEIS.filter(g => nomes.includes(g.toLocaleLowerCase('pt-BR')));
+ if (!grupos.length) return null;
+ const series = new Map(seriesPorSemana(draft, catalog).map(r => [r.grupo, r.series]));
+ const tronco = (['Peito', 'Costas', 'Ombros', 'Braços'] as const).filter(g => !grupos.includes(g) && series.has(g));
+ if (!tronco.length) return null;
+ const menor = tronco.reduce((a, b) => (series.get(b)! < series.get(a)! ? b : a));
+ if (!grupos.every(g => (series.get(g) ?? 0) > series.get(menor)!)) return null;
+ const lista = grupos.map((g, i) => (i ? g.toLocaleLowerCase('pt-BR') : g));
+ const texto = lista.length > 1 ? `${lista.slice(0, -1).join(', ')} e ${lista[lista.length - 1]}` : lista[0];
+ return `${texto} ${grupos.length > 1 ? 'têm' : 'tem'} mais séries que ${menor.toLocaleLowerCase('pt-BR')}. Combina com o foco desta divisão.`;
+}

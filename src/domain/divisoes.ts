@@ -73,8 +73,15 @@ export const EXERCICIOS_NOVOS: Readonly<Record<string, { n: string; g: MuscleGro
 };
 
 const SEED_EX = seed.plan.ex as Record<string, Exercise>;
-const ILUSTRADOS = new Set(['afundo', 'agach', 'barra', 'bulg', 'cruc', 'deadbug', 'face', 'flexao', 'hip_l', 'inclinado', 'inverso', 'lat_a', 'lat_b',
- 'leg', 'mesa', 'pallof', 'pant_pe', 'pant_sent', 'ponte', 'prancha', 'press_b', 'puxada', 'remada_a', 'remada_b', 'rosca_a', 'rosca_b', 'stiff', 'supino', 'tri_a', 'tri_b']);
+// Ilustrações que existem em public/img/exercise (um teste confere a lista com a pasta).
+export const ILUSTRADOS: ReadonlySet<string> = new Set([
+ 'afundo', 'afundo_livre', 'agach', 'agach_livre', 'barra', 'bulg', 'copen_l', 'cruc', 'deadbug', 'face',
+ 'face_elastico', 'farmer', 'flexao', 'flexao_fechada', 'goblet', 'hip_l', 'inclinado', 'inverso', 'joelhos',
+ 'lat_a', 'lat_b', 'leg', 'med', 'mesa', 'nordic', 'pallof', 'pant_degrau', 'pant_pe', 'pant_sent', 'pescoco',
+ 'pike', 'ponte', 'ponte_h', 'ponte_uni', 'prancha', 'press_a', 'press_b', 'puxada', 'puxada_elastico',
+ 'remada_a', 'remada_b', 'remada_mochila', 'roll', 'rosca_a', 'rosca_b', 'salto_l', 'sentar_levantar', 'stiff',
+ 'stiff_uni', 'supino', 'supino_chao', 'tri_a', 'tri_b', 'ytw',
+]);
 
 /** Tem ilustração (direta ou a mais próxima)? Sem ilustração, a interface mostra a inicial do nome. */
 export function temIlustracao(id: string): boolean { return ILUSTRADOS.has(ilustracaoId(id)); }

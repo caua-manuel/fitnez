@@ -7,7 +7,7 @@ import type { Plan } from '../../src/application/repository';
 import {
  adicionarItens, adicionarTreinoPronto, ajustarPrescricao, criarExercicio, duplicarTreino, edicaoDoTreino, linhaDoItem, minutosDoTreino,
  moverItem, moverTreino, nomeCurto, notaDaSemana, novoTreinoEmBranco, passaFiltro, passoFaixa, pilulaPrescricao, prescricaoDetalhe,
- quandoFoiFeito, rascunhoProprio, removerItem, removerTreino, resumoDoDia, salvarEdicao, semanaSugerida, trocarDia, trocarItem, ultimoFeito,
+ quandoFoiFeito, rascunhoProprio, siglaTreino, citadoNaNota, diaDoTreino, ordemBiblioteca, notaDaRevisao, removerItem, removerTreino, resumoDoDia, salvarEdicao, semanaSugerida, trocarDia, trocarItem, ultimoFeito,
 } from '../../src/domain/treinoV2';
 
 const json = dados as DivisoesJson;
@@ -26,6 +26,30 @@ describe('nome curto das pílulas da semana', () => {
   expect(nomeCurto('Push')).toBe('Push');
   for (const d of json.divisoes) for (const t of d.treinos) expect(nomeCurto(t.nome).length, t.nome).toBeLessThanOrEqual(6);
   expect(nomeCurto('Panturrilha e glúteo')).toBe('Pantur');
+ });
+});
+
+describe('siglas, nota e ordem', () => {
+ it('sigla do treino na semana sugerida', () => {
+  expect(['Upper A', 'Lower A', 'Full body B', 'Peito e braços', 'Push', 'Pull', 'Legs', 'Braços e ombros', 'Tronco A'].map(siglaTreino)).toEqual(['UA', 'LA', 'FB', 'PB', 'Pus', 'Pul', 'Leg', 'BO', 'TA']);
+ });
+ it('o exercício citado na nota da divisão ganha "*"', () => {
+  const nota = json.divisoes[0].nota;
+  expect(citadoNaNota('Step-up baixo', nota)).toBe(true);
+  expect(citadoNaNota('Leg press', nota)).toBe(false);
+  expect(citadoNaNota('Step-up baixo', undefined)).toBe(false);
+ });
+ it('nota da Revisão: o foco da divisão confere com as séries; na divisão criada, o retorno do plano manual', () => {
+  const r = ulEsporte();
+  expect(notaDaRevisao(r, catalogo, json.divisoes[0].resumo)).toBe('Ombros e braços têm mais séries que peito. Combina com o foco desta divisão.');
+  expect(notaDaRevisao(rascunhoDaDivisao(json.divisoes[1], perfil), catalogo, json.divisoes[1].resumo)).toBeNull();
+  const livre = trocarDia(adicionarItens(rascunhoProprio(perfil), 0, ['supino', 'supino'], catalogo), 0, 0);
+  expect(notaDaRevisao(livre, catalogo)).toMatch(/aparece mais de uma vez|ainda não aparece|abaixo/);
+ });
+ it('dia do treino e ordem da Biblioteca', () => {
+  expect(diaDoTreino([0, 1, null, 2, null, 3, null], 3)).toBe('Sáb');
+  expect(diaDoTreino([0, null, null, null, null, null, null], 1)).toBe('Sem dia');
+  expect(ordemBiblioteca(['a', 'b', 'c', 'd'], new Set(['c']))).toEqual(['c', 'a', 'b', 'd']);
  });
 });
 

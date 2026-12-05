@@ -1,8 +1,9 @@
+import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import dados from '../../src/data/divisoes-padrao.json';
 import original from '../../docs/redesenho/assets/divisoes-padrao.json';
 import {
- CHIPS_CRIAR, NOTA_UMA_OU_DUAS, catalogoDivisoes, exercicioDoCatalogo, idDoNome, rascunhoDaDivisao, recomendarDivisao, semanaDaDivisao,
+ CHIPS_CRIAR, ILUSTRADOS, NOTA_UMA_OU_DUAS, catalogoDivisoes, exercicioDoCatalogo, idDoNome, rascunhoDaDivisao, recomendarDivisao, semanaDaDivisao,
  temIlustracao, totalExercicios, treinoDoChip, type DivisoesJson,
 } from '../../src/domain/divisoes';
 import { manualPlanForMerge, manualPrescription } from '../../src/domain/manualPlan';
@@ -84,7 +85,7 @@ describe('divisões do dono (JSON)', () => {
   expect(recomendarDivisao({ ...base, daysPerWeek: 2 })).toBe('full-body');
   expect(recomendarDivisao({ ...base, daysPerWeek: 3 })).toBe('full-body');
   expect(recomendarDivisao({ ...base, daysPerWeek: 4 })).toBe('upper-lower');
-  expect(recomendarDivisao({ ...base, daysPerWeek: 4, activities: [{ kind: 'bjj', days: [0, 2] }] })).toBe('upper-lower-esporte');
+  expect(recomendarDivisao({ ...base, daysPerWeek: 4, activities: [{ kind: 'luta', days: [0, 2] }] })).toBe('upper-lower-esporte');
   expect(recomendarDivisao({ ...base, daysPerWeek: 4, pains: ['joelho'] })).toBe('upper-lower-esporte');
   expect(recomendarDivisao({ ...base, daysPerWeek: 5 })).toBe('ppl');
   expect(recomendarDivisao({ ...base, daysPerWeek: 6 })).toBe('ppl');
@@ -95,4 +96,9 @@ describe('divisões do dono (JSON)', () => {
   const core = treinoDoChip('Core', json).ex;
   expect(core.map(e => [e.nome, e.series, e.reps])).toEqual([['Prancha', '2', null], ['Pallof press', '2', '10–15'], ['Abdominal na polia', '2', '10–15'], ['Dead bug', '2', null]]);
  });
+});
+
+it('a lista de ilustrações é a da pasta public/img/exercise (sem ilustração esquecida nem inventada)', () => {
+ const pasta = readdirSync(new URL('../../public/img/exercise/', import.meta.url)).filter(f => f.endsWith('-1.webp')).map(f => f.replace(/-1.webp$/, ''));
+ expect([...ILUSTRADOS].sort()).toEqual(pasta.sort());
 });

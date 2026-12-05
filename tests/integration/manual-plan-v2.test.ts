@@ -34,7 +34,7 @@ describe('gravação do plano v2 (divisões e divisão própria)', () => {
 
  it('não sobrescreve as respostas guardadas e o desfazer volta o plano anterior', () => {
   const state = foundation(now);
-  state.settings.onboarding = { v: 1, appliedOn: '2026-11-01', answers: { ...defaultAnswers(), daysPerWeek: 4, experience: 'intermediario', activities: [{ kind: 'bjj', days: [2] }] } } as never;
+  state.settings.onboarding = { v: 1, appliedOn: '2026-11-01', dietTargetsDisabled: false, hideDietNumbers: false, answers: { ...defaultAnswers(), daysPerWeek: 4, experience: 'intermediario', activities: [{ kind: 'luta', days: [2] }] } } as NonNullable<typeof state.settings.onboarding>;
   const before = structuredClone(state.catalog.plan);
   const next = applyManualPlanToState(state, rascunhoDaDivisao(json.divisoes[0], perfil), opcoes());
   expect(next.settings.onboarding?.answers).toEqual(state.settings.onboarding!.answers);
