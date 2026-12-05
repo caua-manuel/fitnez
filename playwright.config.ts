@@ -8,7 +8,9 @@ const url = `http://127.0.0.1:${port}${base}`;
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
 export default defineConfig({
- testDir: './tests/e2e', fullyParallel: false, workers: 1,
+ fullyParallel: false, workers: 1,
+ // e2e: os testes de ponta a ponta; visual: a conferência com o desenho do redesenho v2 (ADR 022).
+ projects: [{ name: 'e2e', testDir: './tests/e2e' }, { name: 'visual', testDir: './tests/visual' }],
  // No CI uma falha é repetida uma vez; se passar na repetição o teste sai como "flaky" (visível no log e no relatório).
  // O trace e o screenshot da primeira tentativa que falhou ficam em test-results (retain-on-failure).
  retries: process.env.CI ? 1 : 0,
