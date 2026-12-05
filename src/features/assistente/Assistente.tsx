@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useData } from '../../app/DataProvider';
 import { MANUAL_PLAN } from '../../app/features';
+import { hrefFor } from '../../app/router';
 import { Icon } from '../../ui/icons';
 import { showToast } from '../../ui/UndoToast';
 import { addDays, mondayOf } from '../../domain/calendar';
@@ -29,7 +30,8 @@ import { Choice, GOALS, EXPS, DURS, BodyFields, SafetyFields, toggleSafetyAnswer
 import { BLOCKED, BLOCKED_TITLE, CLEARANCE_TEXT, WARN } from './assistantText';
 import './assistente.css';
 
-const ManualPlan = MANUAL_PLAN ? lazy(() => import('./manual/ManualPlan')) : null;
+// 'Eu mesmo monto' abre as telas novas de divisão (T1 do redesenho v2, ADR 018); o fluxo antigo deixou de ser usado.
+const abrirDivisoes = () => { closeAssistant(); window.location.hash = hrefFor({ tab: 'treino', view: 'divisoes' }); };
 
 // Textos: docs/handoffs/conteudo-assistente-inicio.md, seção 10. Regras: src/domain/onboarding.ts (nada é calculado aqui).
 const AVISO_FIXO = 'As metas são estimativas e o plano é uma sugestão geral. O app não substitui nutricionista, médico ou educador físico.';
@@ -324,10 +326,6 @@ export function Assistente({ mode }: { mode: AssistantMode }) {
   else setInstallOpen(true);
  };
 
- if (screen === 'manual' && ManualPlan) return <Suspense fallback={<p className="as-body" role="status">Abrindo seu plano…</p>}>
-  <ManualPlan onExit={leaveManual} backRef={manualBack} />
- </Suspense>;
-
  if (screen === 'instalar') {
   const ios = install.mode === 'ios-safari';
   content = <>
@@ -351,7 +349,7 @@ export function Assistente({ mode }: { mode: AssistantMode }) {
   foot = <>
    <button type="button" className="button block" onClick={() => { setStart('proxima'); setScreen(0); }}>Montar meu plano</button>
    <button type="button" className="as-link as-later" onClick={() => { setStart('manter'); setScreen('exemplo'); }}>Usar o plano padrão</button>
-   {ManualPlan ? <button type="button" className="button secondary block" onClick={() => setScreen('manual')}>Eu mesmo monto</button> : null}
+   {MANUAL_PLAN ? <button type="button" className="button secondary block" onClick={abrirDivisoes}>Eu mesmo monto</button> : null}
    <button type="button" className="as-link as-later" onClick={closeAssistant}>Decidir depois</button>
    <InstalarApp compact label="Adicionar à tela de início" />
   </>;
@@ -442,7 +440,7 @@ export function Assistente({ mode }: { mode: AssistantMode }) {
   foot = <>
    {err && (tried || screen === 0 || screen === ACT_STEP) ? <p className={tried ? 'in-error' : 'muted as-why'} role={tried ? 'alert' : undefined}>{err}</p> : null}
    <button type="button" className="button block" aria-disabled={err ? true : undefined} onClick={goNext}>{editing && screen !== FOOD_A ? 'Voltar ao resumo' : 'Continuar'}</button>
-   {screen === 0 && refazer && ManualPlan ? <button type="button" className="button secondary block" onClick={() => setScreen('manual')}>Eu mesmo monto</button> : null}
+   {screen === 0 && refazer && MANUAL_PLAN ? <button type="button" className="button secondary block" onClick={abrirDivisoes}>Eu mesmo monto</button> : null}
   </>;
  } else return null;
 

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import type { Duration, Experience, Goal, Lifestyle, SafetyAnswer, Sex } from '../../domain/onboarding';
+import { SAFETY_OPTIONS as SAFETY, toggleSafetyAnswer } from './assistantText';
 
-const SAFETY: [SafetyAnswer, string][] = [['menor18', 'Tenho menos de 18 anos'], ['gestacao', 'Estou grávida'], ['amamentacao', 'Estou amamentando'], ['condicao', 'Tenho uma condição de saúde (coração, pressão alta, diabetes, rins, lesão ou cirurgia recente, ou outra em acompanhamento)'], ['transtorno', 'Tenho ou já tive transtorno alimentar'], ['nenhum', 'Nenhuma dessas']];
+export { toggleSafetyAnswer };
 export const GOALS: [Goal, string][] = [['perder', 'Perder gordura'], ['massa', 'Ganhar massa muscular'], ['recomp', 'Perder gordura e ganhar massa'], ['saude', 'Saúde e condicionamento']];
 export const EXPS: [Experience, string][] = [['nunca', 'Nunca treinei'], ['iniciante', 'Pouco (menos de 1 ano, ou parado há mais de 6 meses)'], ['intermediario', 'Treino há 1 ano ou mais']];
 export const DURS: [Duration, string][] = [['curto', '30 a 45 min'], ['medio', '45 a 60 min'], ['longo', '60 a 90 min']];
@@ -11,12 +12,6 @@ const LIFE: [Lifestyle, string][] = [['pouco', 'Sentado a maior parte do tempo']
 export interface Body { sex?: Sex; lifestyle?: Lifestyle; age: string; heightCm: string; weightKg: string }
 export function Choice({ type = 'radio', name, checked, onChange, children }: { type?: 'radio' | 'checkbox'; name: string; checked: boolean; onChange: () => void; children: ReactNode }) {
  return <label className="source-choice as-opt"><input type={type} name={name} checked={checked} onChange={onChange} /><span>{children}</span></label>;
-}
-
-export function toggleSafetyAnswer(selected: SafetyAnswer[], option: SafetyAnswer): SafetyAnswer[] {
- const has = selected.includes(option);
- if (option === 'nenhum') return has ? [] : ['nenhum'];
- return has ? selected.filter(value => value !== option) : [...selected.filter(value => value !== 'nenhum'), option];
 }
 
 export function SafetyFields({ selected, onToggle }: { selected: SafetyAnswer[]; onToggle: (option: SafetyAnswer) => void }) {

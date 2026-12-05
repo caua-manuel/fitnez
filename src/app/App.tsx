@@ -8,7 +8,7 @@ import { Icon } from '../ui/icons';
 import { TabBar } from '../ui/TabBar';
 import { PageTransition } from '../ui/motion';
 import { Inicio } from '../features/inicio/Inicio';
-import { Treino } from '../features/treino/Treino';
+import { Treino, ehTreinoV2 } from '../features/treino/Treino';
 import { Dieta } from '../features/dieta/Dieta';
 import { MEAL_NAME } from '../features/dieta/dietData';
 import { usePwa } from '../pwa/usePwa';
@@ -53,7 +53,19 @@ export function App() {
  const { notice, clearNotice } = data; const [avisosOpen, setAvisosOpen] = useState(false);
  useEffect(() => { clearNotice(); setAvisosOpen(false); }, [routeKey, clearNotice]);
  useEffect(() => { if (!notice) return; const t = window.setTimeout(clearNotice, NOTICE_MS); return () => window.clearTimeout(t); }, [notice, clearNotice]);
- useEffect(() => { heading.current?.focus({ preventScroll: true }); window.scrollTo(0, 0); }, [routeKey]);
+ useEffect(() => {
+  window.scrollTo(0, 0);
+  if (heading.current) { heading.current.focus({ preventScroll: true }); return; }
+  // Telas v2: o h1 é o da própria tela, que abre sob demanda; o foco vai para ele assim que aparecer.
+  let tentativas = 0, quadro = 0;
+  const focar = () => {
+   const h = document.querySelector<HTMLElement>('main h1');
+   if (h) { if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); return; }
+   if (++tentativas < 60) quadro = requestAnimationFrame(focar);
+  };
+  quadro = requestAnimationFrame(focar);
+  return () => cancelAnimationFrame(quadro);
+ }, [routeKey]);
  const theme = data.state?.settings.theme ?? 'auto';
  useEffect(() => {
   const media = window.matchMedia('(prefers-color-scheme: dark)');
@@ -87,6 +99,9 @@ export function App() {
  const title = mealRoute ? MEAL_NAME[mealRoute] : sharing ? SHARE_TITLE : sessTitle ?? baseTitle;
  const showTitle = (Boolean(subtitle) && !mealRoute) || sharing;
  const executing = route.tab === 'treino' && route.view === 'executar';
+ // Telas do redesenho v2 (T1): têm o próprio topo; só a aba Treino (lista) mostra a barra de abas.
+ const v2 = ehTreinoV2(route);
+ const v2Tela = v2 && !(route.tab === 'treino' && route.view === 'lista');
  const finished = route.tab === 'treino' && route.view === 'concluido';
  const backupPending = shouldShowBackupReminder(data.state, data.protection?.backupDue);
  const hasAvisos = backupPending || pwa.updateAvailable;
@@ -96,7 +111,7 @@ export function App() {
  return <>
   <a className="skip" href="#conteudo" onClick={e => { e.preventDefault(); document.getElementById('conteudo')?.focus(); }}>Pular para o conteúdo</a>
   {demo ? <DemoBanner repository={data.repository} /> : null}
-  {executing || finished || mealRoute ? null : <header className="app-header">
+  {executing || finished || mealRoute || v2 ? null : <header className="app-header">
    <a className="brand" href={hrefFor({ tab: 'inicio' })} aria-label="Fitnez, ir para o início"><Logo size={34} withTagline /></a>
    <div className="header-actions">
     <button type="button" className="icon-button" aria-label={hasAvisos ? 'Avisos, há novidades' : 'Avisos'} aria-haspopup="dialog" onClick={() => setAvisosOpen(true)}><Icon name="sino" />{hasAvisos ? <span className="bell-dot" aria-hidden="true" /> : null}</button>
@@ -104,8 +119,8 @@ export function App() {
    </div>
   </header>}
   {pwa.updateAvailable ? <aside className="update-banner"><p>Uma nova versão está pronta.</p><div className="actions"><button disabled={data.busy || data.saving} onClick={pwa.applyUpdate}>Atualizar agora</button><button className="secondary" onClick={pwa.deferUpdate}>Depois</button></div>{data.busy ? <p>Aguarde a conclusão da operação.</p> : null}</aside> : null}
-  <main id="conteudo" tabIndex={-1}>
-   <div className={showTitle ? 'page-heading' : undefined}><h1 ref={heading} tabIndex={-1} className={showTitle ? undefined : 'visually-hidden'}>{title}</h1>{subtitle && showTitle ? <p className="page-detail">{subtitle}</p> : null}</div>
+  <main id="conteudo" tabIndex={-1} className={v2 ? 'v2-main' : undefined}>
+   {v2 ? null : <div className={showTitle ? 'page-heading' : undefined}><h1 ref={heading} tabIndex={-1} className={showTitle ? undefined : 'visually-hidden'}>{title}</h1>{subtitle && showTitle ? <p className="page-detail">{subtitle}</p> : null}</div>}
    {data.error ? <div className="error" role="alert"><strong>Não foi possível concluir</strong><p>{data.error}</p><button className="secondary" disabled={data.busy} onClick={() => void data.run(data.refresh, 'Dados relidos neste aparelho.')}>Reler dados e tentar novamente</button></div> : null}
    <div className={notice ? "success notice-bar" : undefined}><div role="status">{notice ? <p>{notice}</p> : null}</div>{notice ? <button type="button" aria-label="Dispensar aviso" onClick={clearNotice}>Dispensar</button> : null}</div>
    {data.loading ? <p className="loading" role="status">Abrindo seus dados…</p> : data.state ? <>
@@ -133,6 +148,6 @@ export function App() {
    <div className="sheet-actions"><button type="button" className="button secondary" onClick={() => setAvisosOpen(false)}>Fechar</button></div>
   </Sheet> : null}
   <ToastHost />
-  {executing || finished ? null : <><BarraTreino state={data.state} /><TabBar current={route.tab} /></>}
+  {executing || finished || v2Tela ? null : <><BarraTreino state={data.state} /><TabBar current={route.tab} /></>}
  </>;
 }

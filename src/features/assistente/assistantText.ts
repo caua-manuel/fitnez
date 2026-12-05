@@ -1,4 +1,15 @@
-import type { OnboardingWarning } from '../../domain/onboarding';
+import type { OnboardingWarning, SafetyAnswer } from '../../domain/onboarding';
+
+/** Perguntas de segurança (mesmos textos no assistente e na folha "Salvar plano" da aba Treino). */
+export const SAFETY_TITLE = 'Alguma destas situações vale para você?';
+export const SAFETY_HELP = 'Marque todas as que valerem. Essa resposta só ajusta o plano e não é guardada.';
+export const SAFETY_OPTIONS: [SafetyAnswer, string][] = [['menor18', 'Tenho menos de 18 anos'], ['gestacao', 'Estou grávida'], ['amamentacao', 'Estou amamentando'], ['condicao', 'Tenho uma condição de saúde (coração, pressão alta, diabetes, rins, lesão ou cirurgia recente, ou outra em acompanhamento)'], ['transtorno', 'Tenho ou já tive transtorno alimentar'], ['nenhum', 'Nenhuma dessas']];
+
+export function toggleSafetyAnswer(selected: SafetyAnswer[], option: SafetyAnswer): SafetyAnswer[] {
+ const has = selected.includes(option);
+ if (option === 'nenhum') return has ? [] : ['nenhum'];
+ return has ? selected.filter(value => value !== option) : [...selected.filter(value => value !== 'nenhum'), option];
+}
 
 export const WARN: Record<OnboardingWarning, string> = {
  menor18: 'Para quem tem menos de 18 anos, o app monta só um treino leve e não calcula metas de dieta. Converse com um médico ou nutricionista, e treine com orientação de um educador físico.',

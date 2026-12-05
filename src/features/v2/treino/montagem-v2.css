@@ -1,0 +1,114 @@
+/* Fluxo de montar o plano do redesenho v2 (T1): Divisão, Prévia, Criar, Montar, Biblioteca, Semana e Revisão (r5). */
+
+/* ---------- Divisão (r5/01) ---------- */
+.dv-lista{display:flex;flex-direction:column;gap:10px}
+.dv-card{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border:2px solid transparent;background:var(--fz-card);border-radius:24px;box-shadow:var(--shadow-card);cursor:pointer}
+.dv-card.is-on{border-color:var(--fz-brand)}
+.dv-card:focus-visible{outline:3px solid var(--fz-brand);outline-offset:2px}
+.dv-selo{align-self:flex-start;height:24px;padding:0 10px;border-radius:999px;background:var(--fz-lime);color:var(--fz-on-lime);display:flex;align-items:center;font-size:12px;font-weight:800}
+.dv-l1{display:flex;align-items:flex-start;gap:10px}
+.dv-texto{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.dv-nome{font-size:17px;font-weight:800}
+.dv-dias{font-size:12px;font-weight:700;color:var(--fz-ink-muted)}
+.dv-resumo{font-size:13px;line-height:18px;font-weight:600;color:var(--fz-ink-muted)}
+.dv-radio{width:24px;height:24px;border-radius:50%;border:2px solid var(--fz-lavender);flex-shrink:0;margin-top:2px}
+.dv-card.is-on .dv-radio{border:7px solid var(--fz-brand)}
+.dv-chips{display:flex;gap:6px;flex-wrap:wrap}
+.dv-ver{display:inline-block;align-self:flex-start;padding:6px 0;margin:-6px 0;font-size:13px;font-weight:800;color:var(--fz-brand)}
+.dv-criar{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:24px;border:2px dashed var(--fz-lavender);color:var(--fz-ink);text-decoration:none}
+.dv-criar-mais{width:40px;height:40px;flex-shrink:0;border-radius:14px;background:var(--fz-brand-soft);color:var(--fz-on-brand-soft);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800}
+
+/* ---------- Prévia (r5/02) ---------- */
+.pv-semana{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.pv-rotulo{font-size:13px;font-weight:800;color:var(--fz-ink-muted)}
+.pv-dias{display:flex;justify-content:space-between}
+.pv-dia{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--fz-ink-muted)}
+.pv-quadro{width:44px;height:44px;border-radius:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+.pv-quadro.pv-livre{border:2px dashed var(--fz-lavender)}
+.pv-treino{padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.pv-cabeca{display:flex;align-items:center;gap:8px}
+.pv-chip{height:28px;padding:0 10px;border-radius:999px;display:flex;align-items:center;font-size:13px;font-weight:800;white-space:nowrap}
+.pv-foco{font-size:13px;font-weight:700;color:var(--fz-ink-muted)}
+.pv-linha{display:flex;justify-content:space-between;gap:8px;padding:6px 0;font-size:14px}
+.pv-linha+.pv-linha{border-top:1px solid var(--fz-border)}
+.pv-nome{font-weight:700}
+.pv-presc{font-weight:800;color:var(--fz-ink-muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ---------- Criar (r5/03) ---------- */
+.cr-linha{display:flex;align-items:center;gap:10px;padding:10px 12px;border:2px solid transparent;background:var(--fz-card);border-radius:20px;box-shadow:var(--shadow-card)}
+.cr-linha.is-on{border-color:var(--fz-brand)}
+.v2-tela .cr-letra{width:36px;height:36px;flex-shrink:0;border-radius:12px;font-size:15px;font-weight:800}
+.v2-tela .cr-texto{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;color:var(--fz-ink)}
+.cr-nome{font-size:16px;font-weight:800}
+.cr-dica{font-size:12px;font-weight:700;color:var(--fz-ink-muted)}
+.cr-sugestao{margin-top:4px;font-size:13px;font-weight:800;color:var(--fz-ink-muted)}
+.cr-chips{display:flex;gap:8px;flex-wrap:wrap}
+.v2-tela .cr-chip{height:36px;padding:0 14px;border-radius:999px;border:2px solid var(--fz-lavender);color:var(--fz-brand);font-size:13px;font-weight:800}
+
+/* ---------- Montar (r5/04) ---------- */
+.mo-cabeca{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mo-titulo{display:flex;flex-direction:column;min-width:0}
+.mo-resumo{font-size:13px;font-weight:600;color:var(--fz-ink-muted)}
+.v2-tela .mo-renomear{height:36px;padding:0 12px;flex-shrink:0;border-radius:999px;background:var(--fz-card);font-size:13px;font-weight:800;color:var(--fz-ink);box-shadow:var(--shadow-card)}
+.mo-lista{padding:4px 14px}
+.mo-linha{display:flex;align-items:center;gap:10px;padding:6px 0}
+.mo-linha+.mo-linha{border-top:1px solid var(--fz-border)}
+.v2-tela .mo-item{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-start;gap:10px;text-align:left;color:var(--fz-ink)}
+.mo-texto{flex:1;display:flex;flex-direction:column;min-width:0}
+.mo-nome{font-size:14px;font-weight:800}
+.mo-sub{font-size:12px;font-weight:700;color:var(--fz-ink-muted)}
+.v2-tela .mo-pilula{height:34px;padding:0 12px;flex-shrink:0;border-radius:999px;background:var(--fz-field);font-size:13px;font-weight:800;color:var(--fz-ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* ---------- Biblioteca (r5/05) ---------- */
+.bi-fundo{position:fixed;inset:0;z-index:30;background:#2A2440;overflow:hidden;color:var(--fz-ink)}
+.bi-fechar-area{position:absolute;inset:0 0 auto 0;height:60px}
+.bi-folha{position:absolute;left:0;right:0;bottom:0;top:52px;background:var(--fz-page);border-radius:32px 32px 0 0;padding:12px 16px 110px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+.bi-folha>*{flex-shrink:0}
+.bi-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bi-titulo{font-size:22px;line-height:28px;font-weight:800}
+.bi-fechar{height:36px;padding:0 14px;flex-shrink:0;border-radius:999px;background:var(--fz-brand-soft);color:var(--fz-on-brand-soft);display:flex;align-items:center;font-size:13px;font-weight:800;text-decoration:none}
+.bi-grade .bi-item{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;padding:8px;border-radius:20px;background:var(--fz-card);border:2px solid transparent;box-shadow:var(--shadow-card);text-align:left;color:var(--fz-ink);cursor:pointer}
+.bi-grade .bi-item.is-marcado{border-color:var(--fz-brand);background:var(--fz-card);color:var(--fz-ink)}
+.bi-grade .bi-item:disabled{cursor:default;background:var(--fz-card);color:var(--fz-ink)}
+.bi-item.is-no-treino .bi-foto{opacity:.55}
+.bi-selo{position:absolute;right:8px;top:8px;height:26px;padding:0 8px;border-radius:999px;background:var(--fz-card);color:var(--fz-ink-muted);display:flex;align-items:center;font-size:11px;font-weight:800}
+.bi-mais,.bi-marca{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.bi-mais{background:var(--fz-card);color:var(--fz-brand);font-size:18px;font-weight:800}
+.bi-marca{background:var(--fz-brand);color:var(--fz-on-brand)}
+.bi-limite,.bi-vazio{font-size:13px;font-weight:700;color:var(--fz-ink-muted)}
+.v2-rodape .bi-adicionar{flex:1}
+.bi-fundo .v2-rodape{z-index:31;display:flex;gap:10px}
+
+/* ---------- Semana (r5/06) ---------- */
+.v2-tela .se-dia{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 14px;border-radius:18px;background:var(--fz-card);color:var(--fz-ink);box-shadow:var(--shadow-card);width:100%}
+.se-nome{font-size:15px;font-weight:800}
+.se-pilula{height:36px;padding:0 12px;border-radius:999px;display:flex;align-items:center;font-size:14px;font-weight:800;white-space:nowrap}
+.se-pilula.se-livre{padding:0 14px;border:2px dashed var(--fz-lavender);color:var(--fz-ink-muted)}
+.se-treinos{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px}
+.se-rotulo{font-size:12px;font-weight:800;color:var(--fz-ink-muted)}
+.se-chip{height:32px;padding:0 10px;border-radius:999px;display:flex;align-items:center;font-size:13px;font-weight:800;white-space:nowrap}
+.v2-folha .se-opcoes button{gap:12px}
+.v2-folha .se-opcoes button[aria-checked=true]{box-shadow:inset 0 0 0 2px var(--fz-brand)}
+.se-ponto{width:16px;height:16px;border-radius:50%;flex-shrink:0}
+.se-ponto.se-livre{border:2px dashed var(--fz-lavender)}
+
+/* ---------- Revisão (r5/07) ---------- */
+.rv-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rv-treino{background:var(--fz-card);border-radius:20px;box-shadow:var(--shadow-card);padding:10px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.rv-chip{height:26px;padding:0 10px;border-radius:999px;display:flex;align-items:center;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rv-info{font-size:12px;font-weight:700;color:var(--fz-ink-muted)}
+.rv-series{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.rv-series-topo{display:flex;justify-content:space-between;align-items:center}
+.rv-series-titulo{font-size:16px;font-weight:800}
+.rv-series-nota{font-size:12px;font-weight:700;color:var(--fz-ink-muted)}
+.rv-linha{display:flex;align-items:center;gap:10px}
+.rv-grupo{width:86px;flex-shrink:0;font-size:13px;font-weight:700}
+.rv-barra{position:relative;flex:1;height:10px;border-radius:999px;background:var(--fz-field)}
+.rv-barra span{position:absolute;left:0;top:0;height:10px;border-radius:999px;background:var(--fz-brand)}
+.rv-n{width:28px;text-align:right;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+
+/* folha de segurança */
+.sg-opcoes{display:flex;flex-direction:column;gap:8px;border:0;padding:0}
+.sg-avisos{display:flex;flex-direction:column;gap:8px}
+.sg-bloqueio strong{display:block;margin-bottom:4px}
+.sg-link{display:inline-flex;min-height:44px;align-items:center;font-weight:800;color:inherit;text-decoration:underline}

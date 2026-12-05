@@ -402,11 +402,12 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
 
  const plannedNow = { sets: plannedSets(state, day, exId, week), reps: setsForWeek(ex, week).reps };
  // Dicas da primeira execução (ux-primeira-abertura.md, E1 a E3): somem sozinhas quando deixam de fazer sentido.
- const rirNow = rirSequence(plan)[week] ?? '';
  const firstTime = weighted(ex) && ctx.previous.length === 0;
  const neverLogged = doneSets === 0 && !Object.entries(state.history.days).some(([d, r]) => d !== day && Object.values(r.log ?? {}).some(rs => Array.isArray(rs) && rs.some(s => s?.done === true)));
  const swaps = (state.history.days[day]?.swaps ?? {}) as Record<string, string>;
  const original = Object.keys(swaps).find(k => swaps[k] === exId) ?? exId;
+ // RIR do exercício (divisões do dono, ADR 021) vale no lugar do RIR da semana; numa troca só de hoje vale o do original.
+ const rirNow = ex.rir ?? plan.ex[original]?.rir ?? rirSequence(plan)[week] ?? '';
  const answers = state.settings.onboarding?.answers;
  const note = ((state.settings.exerciseNotes ?? {}) as Record<string, string>)[exId];
  const hasWarm = list.some(s => s.kind === 'warm');
@@ -568,6 +569,7 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
     <p>{[group ? GROUP_LABEL[group] : '', plannedNow.sets + (plannedNow.sets === 1 ? ' série' : ' séries'), formatarRepeticoes(plannedNow.reps)].filter(Boolean).join(' · ')}</p>
     {original !== exId ? <p>no lugar de {plan.ex[original]?.n}</p> : null}
     {note ? <p>{note}</p> : null}
+    {(ex.nota ?? plan.ex[original]?.nota) ? <p className="r1-nota">{ex.nota ?? plan.ex[original]?.nota}</p> : null}
    </header>
    {overlap.length > 0 ? <p className="ex-overlap" role="note"><strong>Estes exercícios já têm séries registradas hoje:</strong> {overlap.join(', ')}. As séries continuam salvas e nada é apagado; o que você registrar aqui as atualiza.</p> : null}
    <Series rows={list} active={status === 'pulado' ? null : active} exercise={ex.n} kg={kgCol ? kgLabel(ex) : null} reps={repsLabel(ex)}
@@ -642,7 +644,7 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
   </Sheet> : null}
   {open === 'swap' ? <TrocarExercicio
    title={`Trocar ${plan.ex[original]?.n ?? ''} só hoje`} catalog={plan.ex}
-   options={swapOptions(original, answers?.place, answers?.experience, exIds).filter(o => plan.ex[o])}
+   options={[...new Set([...(plan.ex[original]?.alt ?? []), ...swapOptions(original, answers?.place, answers?.experience, exIds)])].filter(o => plan.ex[o] && o !== original && !exIds.includes(o))}
    extras={extraSwapOptions(original, plan.ex, answers?.place, answers?.experience, exIds)}
    swapped={original !== exId} onSwap={to => void doSwap(to)} onClose={() => setOpen(null)}
   /> : null}

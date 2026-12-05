@@ -682,3 +682,8 @@ button.r1-total:is(:hover,:focus-visible) {
   gap: 10px;
   margin-top: 4px;
 }
+
+.r1-exercise-name .r1-nota {
+  color: var(--fz-on-warning-soft);
+  font-weight: 700;
+}
