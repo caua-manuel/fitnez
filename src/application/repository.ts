@@ -5,7 +5,9 @@ export type { Prompts, Usage };
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
 // Campos adicionais preservam formatos legados e extensões sem normalização destrutiva.
 export type Payload = Record<string, any>;
-export interface Exercise extends Payload { n: string; s: number[]; r: string[]; m: string; t?: string; rest?: number }
+export interface Exercise extends Payload { n: string; s: number[]; r: string[]; m: string; t?: string; rest?: number;
+ /** ADR 021 (redesenho v2), opcionais: RIR do exercício (no lugar do RIR da semana), mínimo de séries ("1–2"), nota de cuidado e ids das alternativas no plano. */
+ rir?: string; smin?: number; nota?: string; alt?: string[] }
 export interface Session extends Payload { name: string; sub?: string; min?: string; ex: string[] }
 export interface Plan extends Payload { ex: Record<string, Exercise>; sess: Record<string, Session>; order: string[]; alt?: string; cond?: string[]; /** RIR por semana (12 textos); lido via rirSequence, que cai no padrão se inválido. */ rir?: string[] }
 export type WorkoutFeel = 'leve' | 'medida' | 'pesado';

@@ -1,6 +1,6 @@
 import { hrefFor } from '../../../app/router';
 import { muscleGroupOf } from '../../../domain/muscleGroups';
-import { exerciseFrames, exerciseImageId } from '../../../domain/exerciseImages';
+import { exerciseFrames, ilustracaoId } from '../../../domain/exerciseImages';
 import type { Exercise } from '../../../application/repository';
 import { Thumb } from '../../../ui/Thumb';
 import { Icon } from '../../../ui/icons';
@@ -29,7 +29,7 @@ const illustrated = new Set([
 
 export function FotoExercicio({ id, ex, size, second = false }: { id: string; ex: Exercise; size: number; second?: boolean }) {
  const files = exerciseFrames(id);
- const file = illustrated.has(exerciseImageId(id)) ? files[second ? 1 : 0] ?? files[0] : undefined;
+ const file = illustrated.has(ilustracaoId(id)) ? files[second ? 1 : 0] ?? files[0] : undefined;
  return <span className="r1-foto" style={{ width: size, height: size }}>
   {file ? <img src={`${import.meta.env.BASE_URL}img/exercise/${file}`} alt="" className="r1-art-image" width={size} height={size} decoding="async" />
    : <Thumb kind="exercise" id={id} group={muscleGroupOf(id, ex) ?? undefined} size={size} />}
