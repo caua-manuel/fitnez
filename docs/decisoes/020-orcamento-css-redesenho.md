@@ -9,3 +9,13 @@ Durante o redesenho convivem os estilos das telas novas e os das telas que ainda
 ## Revisão
 
 Ao terminar a R4, medir novamente o CSS total do build em gzip. Se o total estiver abaixo de 32 KB, voltar o limite para 32 KB no script e no teste. Cada rodada remove o CSS substituído que deixou de ser usado, seguindo a regra de busca no plano geral.
+
+## Revisão da T1 do redesenho v2 (05/12/2026)
+
+Os limites totais passam para JavaScript 340 KB e CSS 40 KB (gzip). Os limites da carga inicial (205 KB e 26 KB) e por chunk (20 KB e 4 KB) não mudam.
+
+Motivo: as telas novas da aba Treino (src/features/v2/treino e src/ui/v2) entram como chunks sob demanda enquanto as telas antigas continuam no repositório, porque nesta fase nenhum arquivo é apagado. O fluxo de montar o plano (Divisão até Revisão) e a Biblioteca ficaram num chunk próprio para respeitar o limite de 4 KB de CSS por chunk; dividir custa um pouco de compressão no total.
+
+Medição do build da T1: carga inicial JS 182,8 KB e CSS 22,0 KB; total JS 315,9 KB e CSS 36,8 KB.
+
+Revisão: quando a remoção das telas antigas for autorizada, medir de novo e voltar os totais para 300 KB e 36 KB se couber.
