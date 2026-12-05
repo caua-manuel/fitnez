@@ -81,7 +81,8 @@
 
 /* ---------- Semana (r5/06) ---------- */
 .v2-tela .se-dia{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 14px;border-radius:18px;background:var(--fz-card);color:var(--fz-ink);box-shadow:var(--shadow-card);width:100%}
-.se-nome{font-size:15px;font-weight:800}
+.se-nome{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px}
+.se-ativ{height:24px;padding:0 9px;border-radius:999px;background:var(--fz-lime-soft);color:var(--fz-on-lime-soft);font-size:12px;font-weight:800;display:inline-flex;align-items:center}
 .se-pilula{height:36px;padding:0 12px;border-radius:999px;display:flex;align-items:center;font-size:14px;font-weight:800;white-space:nowrap}
 .se-pilula.se-livre{padding:0 14px;border:2px dashed var(--fz-lavender);color:var(--fz-ink-muted)}
 .se-treinos{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px}

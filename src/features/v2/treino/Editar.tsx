@@ -86,7 +86,7 @@ export function Editar({ id }: { id: string | null }) {
      <div className="ve-l1">
       <button type="button" className="v2-alca" aria-label={`Arrastar ${item.ex.n} para mudar a ordem`} {...arrastar(i)}><Alca /></button>
       <Miniatura id={item.sourceId} ex={item.ex} size={36} raio={10} />
-      <button type="button" className="ve-nome" aria-haspopup="dialog" aria-label={`${item.ex.n}: mais opções`} onClick={() => setMenu(item.key)}>{item.ex.n}{item.ex.rir ? <span className="ve-rir"> · RIR {item.ex.rir}</span> : null}</button>
+      <button type="button" className="ve-nome" aria-haspopup="dialog" aria-label={`${item.ex.n}: mais opções`} onClick={() => setMenu(item.key)}>{item.ex.n}{item.ex.rir ? <span className="ve-rir">{' · RIR '}{item.ex.rir}</span> : null}</button>
       <button type="button" className="ve-x" aria-label={`Remover ${item.ex.n}`} onClick={() => remover(item.key)}><IconeV2 nome="fechar" size={18} /></button>
      </div>
      <div className="ve-l2">

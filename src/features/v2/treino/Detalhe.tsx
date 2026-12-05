@@ -73,8 +73,7 @@ export function Detalhe({ id }: { id: string }) {
   </div>
   <Rodape classe="td-rodape">
    {!s.ex.length ? <span className="v2-btn" role="link" aria-disabled="true">Começar treino</span>
-    : feito ? <a className="v2-btn" href={hrefFor({ tab: 'treino', view: 'concluido', id, day: today })}>Ver resultado</a>
-    : <a className="v2-btn" href={hrefFor({ tab: 'treino', view: 'executar', id, day: today })}>{andamento ? 'Continuar treino' : 'Começar treino'}</a>}
+    : <a className="v2-btn" href={hrefFor({ tab: 'treino', view: 'executar', id, day: today })}>{feito ? 'Refazer hoje' : andamento ? 'Continuar treino' : 'Começar treino'}</a>}
   </Rodape>
  </div>;
 }

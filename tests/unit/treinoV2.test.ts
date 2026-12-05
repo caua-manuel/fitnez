@@ -7,7 +7,7 @@ import type { Plan } from '../../src/application/repository';
 import {
  adicionarItens, adicionarTreinoPronto, ajustarPrescricao, criarExercicio, duplicarTreino, edicaoDoTreino, linhaDoItem, minutosDoTreino,
  moverItem, moverTreino, nomeCurto, notaDaSemana, novoTreinoEmBranco, passaFiltro, passoFaixa, pilulaPrescricao, prescricaoDetalhe,
- quandoFoiFeito, rascunhoProprio, siglaTreino, citadoNaNota, diaDoTreino, ordemBiblioteca, notaDaRevisao, removerItem, removerTreino, resumoDoDia, salvarEdicao, semanaSugerida, trocarDia, trocarItem, ultimoFeito,
+ quandoFoiFeito, rascunhoProprio, atividadesDaSemana, siglaTreino, citadoNaNota, diaDoTreino, ordemBiblioteca, notaDaRevisao, removerItem, removerTreino, resumoDoDia, salvarEdicao, semanaSugerida, trocarDia, trocarItem, ultimoFeito,
 } from '../../src/domain/treinoV2';
 
 const json = dados as DivisoesJson;
@@ -185,5 +185,18 @@ describe('plano salvo: aba Treino, Detalhe e Editar', () => {
   expect(salvo.ex[resto[0].id!]).toEqual(plan.ex[resto[0].id!]);
   const criado = salvarEdicao(plan, null, { nome: 'Novo treino', itens: [] });
   expect(criado.plan.order).toContain(criado.id);
+ });
+});
+
+describe('atividadesDaSemana (T1.1: a Semana mostra a atividade fixa ao lado do dia)', () => {
+ it('usa as respostas: jiu-jitsu na segunda e na quinta, esporte com o nome dado e corrida', () => {
+  const dias = atividadesDaSemana([{ kind: 'luta', days: [0, 3] }, { kind: 'esporte', days: [5], label: 'Vôlei de praia' }, { kind: 'corrida', days: [6] }]);
+  expect(dias).toEqual(['Jiu-jitsu', null, null, 'Jiu-jitsu', null, 'Vôlei de praia', 'Corrida']);
+ });
+ it('esporte sem nome vira "Esporte"; dia repetido fica com a primeira atividade, como na rotina', () => {
+  expect(atividadesDaSemana([{ kind: 'luta', days: [1] }, { kind: 'esporte', days: [1, 2], label: '  ' }])).toEqual([null, 'Jiu-jitsu', 'Esporte', null, null, null, null]);
+ });
+ it('sem respostas, nenhum dia tem atividade', () => {
+  expect(atividadesDaSemana([])).toEqual(Array(7).fill(null));
  });
 });

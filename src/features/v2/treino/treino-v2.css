@@ -26,7 +26,7 @@
 .tm-card.hoje{border:2px solid var(--fz-brand)}
 .tm-card-link{display:flex;flex-direction:column;gap:8px;padding:12px 16px;color:var(--fz-ink);text-decoration:none}
 .tm-card-l1{display:flex;justify-content:space-between;align-items:center;padding-right:26px;gap:8px}
-.tm-card-nome{font-size:18px;font-weight:800}
+.tm-card-nome{font-size:18px;font-weight:800;min-width:0;overflow-wrap:anywhere}
 .tm-hoje{height:24px;padding:0 10px;border-radius:999px;background:var(--fz-brand);color:var(--fz-on-brand);display:flex;align-items:center;font-size:12px;font-weight:800}
 .tm-quando{font-size:12px;font-weight:700;color:var(--fz-ink-muted);white-space:nowrap}
 .tm-card-l2{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -54,7 +54,7 @@
 .bib-filtros button,.bi-filtros button{height:34px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:800;white-space:nowrap;background:var(--fz-card);color:var(--fz-ink);flex-shrink:0}
 .bib-filtros button[aria-pressed=true],.bi-filtros button[aria-pressed=true]{background:var(--fz-brand);color:var(--fz-on-brand)}
 .bib-grade,.bi-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.bib-item{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:20px;background:var(--fz-card);box-shadow:var(--shadow-card)}
+.bib-item{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:20px;background:var(--fz-card);box-shadow:var(--shadow-card);text-align:left;color:var(--fz-ink);width:100%}
 .v2-mini.bib-foto,.v2-mini.bi-foto{width:auto!important;align-self:stretch}
 .bib-texto,.bi-texto{padding:0 4px;display:flex;flex-direction:column}
 .bib-nome,.bi-nome{font-size:14px;font-weight:800}

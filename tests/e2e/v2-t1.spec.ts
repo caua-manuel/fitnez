@@ -14,11 +14,11 @@ const prescricao = (e: ExJson) => e.reps ? `${e.series} × ${e.reps.replace(/(\d
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-async function semear(page: Page) {
+async function semear(page: Page, backup = backupDesenho()) {
  await page.clock.install({ time: DATA });
  await page.goto('#perfil');
  await page.locator('#backup-cabeca').click();
- await page.locator('#backup-file').setInputFiles({ name: 't1-desenho.json', mimeType: 'application/json', buffer: Buffer.from(backupDesenho()) });
+ await page.locator('#backup-file').setInputFiles({ name: 't1-desenho.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText(/Backup importado/)).toBeVisible();
  await page.goto('#treino');
@@ -34,6 +34,7 @@ async function salvarComSeguranca(page: Page, opcao = 'Nenhuma dessas') {
  const folha = page.getByRole('dialog');
  await expect(folha).toBeVisible();
  await folha.getByLabel(opcao, { exact: true }).check();
+ await folha.getByRole('button', { name: 'Salvar plano', exact: true }).click();
 }
 
 /** Aba Treino → Divisões prontas → a divisão → Usar → Montar (todos) → Semana → Revisão (sem salvar). */
@@ -205,7 +206,7 @@ test('6. folha de segurança: "Nenhuma dessas" salva; "Estou grávida" segue o b
  const folha = page.getByRole('dialog');
  await folha.getByLabel('Estou grávida', { exact: true }).check();
  await expect(folha.getByRole('alert')).toContainText('Ainda não dá para montar seu plano');
- await expect(folha.getByRole('button', { name: 'Salvar plano', exact: true })).toHaveCount(0);
+ await expect(folha.getByRole('button', { name: 'Salvar plano', exact: true })).toBeDisabled();
  await folha.getByRole('button', { name: 'Cancelar', exact: true }).click();
  expect((await readDb(page)).catalog.plan.sess.PA.name).toBe('Pernas A');
  await salvarComSeguranca(page);
@@ -263,4 +264,75 @@ test('9. a execução de um treino da divisão mostra o RIR do exercício e a no
  await expect(page.locator('.r1-nota')).toHaveText('só se o joelho estiver confortável');
  await page.getByText('Dicas do exercício', { exact: true }).click();
  await expect(page.getByText(/2–3 .*ainda sobrando/)).toBeVisible();
+});
+
+// ---------- T1.1: correções do dono ----------
+test('10. T1.1 a: a Semana mostra o jiu-jitsu das respostas ao lado do dia', async ({ page }) => {
+ await semear(page);
+ await page.goto('#treino/divisoes');
+ await page.getByRole('button', { name: `Usar ${ULE.nome}`, exact: true }).click();
+ await page.goto('#treino/semana');
+ await expect(page.getByRole('heading', { name: 'Quando você treina?' })).toBeVisible();
+ // As respostas do desenho têm jiu-jitsu na quarta e no sábado (índices 2 e 5).
+ const dia = (nome: string) => page.locator('.se-dia').filter({ has: page.locator('.se-nome', { hasText: new RegExp(`^${nome}`) }) });
+ await expect(dia('Quarta').locator('.se-ativ')).toHaveText('Jiu-jitsu');
+ await expect(dia('Sábado').locator('.se-ativ')).toHaveText('Jiu-jitsu');
+ await expect(page.locator('.se-ativ')).toHaveCount(2);
+ await expect(dia('Segunda').locator('.se-ativ')).toHaveCount(0);
+});
+
+test('11. T1.1 b: marcar uma opção da folha de segurança não salva sozinho; "Salvar plano" fica no rodapé da folha', async ({ page }) => {
+ await semear(page);
+ await ateRevisao(page, ULE);
+ await page.getByRole('button', { name: 'Salvar plano', exact: true }).click();
+ const folha = page.getByRole('dialog');
+ const salvar = folha.getByRole('button', { name: 'Salvar plano', exact: true });
+ await expect(salvar).toBeDisabled();
+ await folha.getByLabel('Nenhuma dessas', { exact: true }).check();
+ await page.waitForTimeout(400);
+ await expect(page).toHaveURL(/#treino\/revisar$/);
+ await expect(folha).toBeVisible();
+ expect((await readDb(page)).catalog.plan.sess.PA?.name).toBe('Pernas A');
+ await expect(salvar).toBeEnabled();
+ await salvar.click();
+ await expect(page).toHaveURL(/#treino$/);
+ await expect(nomesDosCartoes(page)).toHaveText(ULE.treinos.map(t => t.nome));
+});
+
+test('12. T1.1 c: no Editar, o nome e o RIR ficam separados por espaço ("Supino reto · RIR 2")', async ({ page }) => {
+ await semear(page);
+ await aplicar(page, ULE);
+ await cartao(page, ULE.treinos[0]!.nome).click();
+ await page.getByRole('link', { name: 'Editar', exact: true }).click();
+ const nome = page.locator('.ve-nome').filter({ hasText: /^Supino reto/ }).first();
+ await expect(nome).toHaveText(/^Supino reto\s· RIR \d/);
+ // O nome e o RIR são itens de uma linha flex: espaço comum no começo do RIR some na tela; o espaço duro fica.
+ expect(await nome.evaluate(e => e.textContent)).toMatch(/^Supino reto · RIR \d/);
+ const [fimNome, inicioPonto] = await nome.evaluate(e => {
+  const r = document.createRange(), t = e.firstChild!; r.setStart(t, 0); r.setEnd(t, t.textContent!.length);
+  const ponto = document.createRange(), s = e.querySelector('.ve-rir')!.firstChild!; ponto.setStart(s, 1); ponto.setEnd(s, 2);
+  return [r.getBoundingClientRect().right, ponto.getBoundingClientRect().left];
+ });
+ expect(inicioPonto - fimNome).toBeGreaterThan(2);
+});
+
+test('13. resposta 5: treino de hoje já feito → o botão principal do Detalhe vira "Refazer hoje" e abre a execução', async ({ page }) => {
+ const b = JSON.parse(backupDesenho());
+ const dias = b.state.history.days;
+ dias[HOJE] = { acts: { gym: true }, workouts: { PA: dias['2026-11-26'].workouts.PA }, log: {} };
+ await semear(page, JSON.stringify(b));
+ await cartao(page, 'Pernas A').click();
+ await expect(page.getByRole('link', { name: 'Começar treino', exact: true })).toHaveCount(0);
+ await page.getByRole('link', { name: 'Refazer hoje', exact: true }).click();
+ await expect(page).toHaveURL(new RegExp(`#treino/PA/executar\\?dia=${HOJE}$`));
+});
+
+test('14. resposta 7: tocar num exercício da Biblioteca da aba Treino abre "Como fazer"', async ({ page }) => {
+ await semear(page);
+ await page.getByRole('button', { name: 'Biblioteca', exact: true }).click();
+ await page.getByRole('searchbox').fill('Supino reto');
+ await page.getByRole('button', { name: /^Supino reto/ }).first().click();
+ const folha = page.getByRole('dialog', { name: 'Como fazer' });
+ await expect(folha).toBeVisible();
+ await expect(folha).toContainText('Supino reto');
 });

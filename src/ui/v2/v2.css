@@ -17,7 +17,7 @@
 
 .v2-titulo{display:flex;flex-direction:column;gap:2px;margin-bottom:4px}
 .v2-titulo.sem-margem{margin-bottom:0}
-.v2-h1{margin:0;font-weight:800}
+.v2-h1{margin:0;font-weight:800;overflow-wrap:anywhere}
 .v2-h1-28{font-size:28px;line-height:34px}
 .v2-h1-26{font-size:26px;line-height:32px}
 .v2-h1-34{font-size:34px;line-height:40px;letter-spacing:-.4px}

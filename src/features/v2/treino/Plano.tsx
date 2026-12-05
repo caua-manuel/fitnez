@@ -6,7 +6,7 @@ import { manualSafety } from '../../../domain/manualSafety';
 import { defaultAnswers, type OnboardingAnswers, type SafetyAnswer } from '../../../domain/onboarding';
 import { localDayOf } from '../../../domain/planStart';
 import {
- DIAS_LONGOS, diaDoTreino, diasDeTreino, notaDaSemana, notaDaRevisao, semanaSugerida, seriesPorSemana, totalItens, trocarDia,
+ DIAS_LONGOS, atividadesDaSemana, diaDoTreino, diasDeTreino, notaDaSemana, notaDaRevisao, semanaSugerida, seriesPorSemana, totalItens, trocarDia,
 } from '../../../domain/treinoV2';
 import { BLOCKED, BLOCKED_TITLE, CLEARANCE_TEXT, SAFETY_HELP, SAFETY_OPTIONS, SAFETY_TITLE, WARN, toggleSafetyAnswer } from '../../assistente/assistantText';
 import { undoAssistantPlan } from '../../assistente/undo';
@@ -35,6 +35,7 @@ export function Semana() {
  if (!state) return null;
  if (!rascunho?.days.length) return <SemRascunho />;
  const week = rascunho.week ?? Array<number | null>(7).fill(null);
+ const atividades = atividadesDaSemana(respostasGuardadas(state)?.activities ?? []);
  const ultimo = rascunho.days.length - 1;
  const pilula = (t: number | null | undefined) => t !== null && t !== undefined && rascunho.days[t]
   ? <span className={`se-pilula v2-cor-${corDoTreino(t)}`}>{rascunho.days[t]!.name}</span> : <span className="se-pilula se-livre">Livre</span>;
@@ -43,7 +44,7 @@ export function Semana() {
    <Topo voltar={hrefFor({ tab: 'treino', view: 'montar', id: String(ultimo) })} centro={<Passos atual={3} />} />
    <Titulo titulo="Quando você treina?" sub="Toque num dia para trocar o treino. A ordem se repete." />
    {DIAS_LONGOS.map((nome, i) => <button key={nome} type="button" className="se-dia" aria-haspopup="dialog" onClick={() => setDia(i)}>
-    <span className="se-nome">{nome}</span>{pilula(week[i])}
+    <span className="se-nome">{nome}{atividades[i] ? <span className="se-ativ">{atividades[i]}</span> : null}</span>{pilula(week[i])}
    </button>)}
    <div className="se-treinos"><span className="se-rotulo">Seus treinos:</span>{rascunho.days.map((d, i) => <span key={i} className={`se-chip v2-cor-${corDoTreino(i)}`}>{d.name}</span>)}</div>
    <p className="v2-aviso-lima">{notaDaSemana(rascunho, catalogo, temAtividade(state))}</p>
@@ -135,13 +136,12 @@ function FolhaSeguranca({ respostas, dias, onSalvar, onClose }: { respostas: Onb
  const alternar = (k: SafetyAnswer) => {
   const proximo = toggleSafetyAnswer(marcadas, k);
   setMarcadas(proximo); setLiberado(false); setErro('');
-  // "Nenhuma dessas": salva direto.
-  if (k === 'nenhum' && proximo.includes('nenhum')) void enviar(['nenhum'], false);
  };
- const pode = situacoes.length > 0 && !seg.blocked && (!seg.requiresClearance || liberado) && !salvando;
+ // Marcar uma opção nunca salva sozinho: "Salvar plano" fica no rodapé, desabilitado até escolher algo (T1.1).
+ const pode = marcadas.length > 0 && !seg.blocked && (!seg.requiresClearance || liberado) && !salvando;
  const bloqueio = seg.blocked && Object.hasOwn(BLOCKED, seg.blocked) ? BLOCKED[seg.blocked as keyof typeof BLOCKED] : null;
  return <Folha titulo={SAFETY_TITLE} onClose={onClose} rotuloFechar="Cancelar"
-  rodape={situacoes.length && !seg.blocked ? <button type="button" className="v2-btn" disabled={!pode} onClick={() => void enviar(marcadas, liberado)}>{salvando ? 'Salvando…' : 'Salvar plano'}</button> : null}>
+  rodape={<button type="button" className="v2-btn" disabled={!pode} onClick={() => void enviar(marcadas, liberado)}>{salvando ? 'Salvando…' : 'Salvar plano'}</button>}>
   <p className="v2-folha-texto">{SAFETY_HELP}</p>
   <fieldset className="sg-opcoes"><legend className="visually-hidden">{SAFETY_TITLE}</legend>
    {SAFETY_OPTIONS.map(([k, label]) => <label key={k} className="v2-marca"><input type="checkbox" checked={marcadas.includes(k)} disabled={salvando} onChange={() => alternar(k)} />{label}</label>)}

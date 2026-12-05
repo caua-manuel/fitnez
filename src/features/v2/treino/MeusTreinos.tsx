@@ -9,6 +9,7 @@ import {
 } from '../../../domain/treinoV2';
 import { usePlanEditor } from '../../treino/planActions';
 import { normalize, todayIso } from '../../treino/util';
+import { ComoFazerSheet } from '../../treino/lazy';
 import { Confirmar, IconeV2, MenuAcoes, Miniatura, Segmentado } from '../../../ui/v2/v2';
 import { catalogoDe, definirRascunho, limparEdicao, perfilDe } from './estado';
 
@@ -100,6 +101,7 @@ function BibliotecaExercicios({ busca }: { busca: React.RefObject<HTMLInputEleme
  const { state } = useData();
  const [texto, setTexto] = useState('');
  const [filtro, setFiltro] = useState<FiltroBiblioteca>('Todos');
+ const [guia, setGuia] = useState<string | null>(null);
  const catalogo = useMemo(() => state ? catalogoDe(state) : {}, [state]);
  const vistos = new Set<string>();
  const ids = Object.keys(catalogo).filter(id => {
@@ -116,10 +118,11 @@ function BibliotecaExercicios({ busca }: { busca: React.RefObject<HTMLInputEleme
    {FILTROS_BIBLIOTECA.map(f => <button key={f} type="button" aria-pressed={f === filtro} onClick={() => setFiltro(f)}>{f}</button>)}
   </div>
   {ids.length ? <div className="bib-grade">
-   {ids.map(id => { const ex = catalogo[id]!, g = muscleGroupOf(id, ex); return <div key={id} className="bib-item">
+   {ids.map(id => { const ex = catalogo[id]!, g = muscleGroupOf(id, ex); return <button key={id} type="button" className="bib-item" aria-haspopup="dialog" onClick={() => setGuia(id)}>
     <Miniatura id={id} ex={ex} size={96} raio={14} classe="bib-foto" />
     <span className="bib-texto"><span className="bib-nome">{ex.n}</span><span className="bib-grupo">{g ? GROUP_LABEL[g] : 'Exercício'}</span></span>
-   </div>; })}
+   </button>; })}
   </div> : <p className="tm-vazio">Nenhum exercício encontrado.</p>}
+  {guia && catalogo[guia] ? <ComoFazerSheet exId={guia} name={catalogo[guia]!.n} group={muscleGroupOf(guia, catalogo[guia]!) ?? undefined} onClose={() => setGuia(null)} /> : null}
  </>;
 }

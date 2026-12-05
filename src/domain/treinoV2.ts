@@ -7,6 +7,8 @@ import { estimateMinutes, restFor, type Role } from './planEngine';
 import { itemDoJson, tipoDoTreino, type TreinoJson } from './divisoes';
 import { LIMITS } from './limits';
 import { manualFeedback } from './manualFeedback';
+import { FIXED_KINDS, type FixedActivity } from './onboardingAnswers';
+import { SPORT_LABEL_DEFAULT } from './dayActivity';
 
 // Regras puras das telas de treino do redesenho v2 (T1). Sem interface e sem acesso a dados.
 
@@ -286,6 +288,20 @@ export function semanaSugerida(draft: ManualDraft): (number | null)[] {
  if (!draft.days.length) return Array(7).fill(null);
  const sched = manualSchedule({ ...draft, week: undefined, days: draft.days.slice(0, 6) }, draft.days.slice(0, 6).map((_, i) => String(i)));
  return sched.map(d => d.k === 'gym' && typeof d.s === 'string' ? Number(d.s) : null);
+}
+
+/**
+ * Nome da atividade fixa de cada dia (índice 0 = segunda), pela mesma regra da rotina do primeiro acesso:
+ * luta → "Jiu-jitsu", corrida → "Corrida", esporte → o nome dado ou "Esporte"; dia repetido fica com a primeira.
+ */
+export function atividadesDaSemana(atividades: readonly FixedActivity[]): (string | null)[] {
+ const dias: (string | null)[] = Array(7).fill(null);
+ for (const kind of FIXED_KINDS) {
+  const a = atividades.find(x => x.kind === kind);
+  if (!a) continue;
+  for (const d of a.days) if (d >= 0 && d < 7 && !dias[d]) dias[d] = kind === 'luta' ? 'Jiu-jitsu' : kind === 'corrida' ? 'Corrida' : a.label?.trim() || SPORT_LABEL_DEFAULT;
+ }
+ return dias;
 }
 
 export function trocarDia(draft: ManualDraft, dia: number, treino: number | null): ManualDraft {

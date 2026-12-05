@@ -93,7 +93,9 @@ export function Folha({ titulo, onClose, children, rodape, rotuloFechar = 'Fecha
  fechar.current = onClose;
  useEffect(() => {
   const antes = document.activeElement as HTMLElement | null;
-  ref.current?.querySelector<HTMLElement>('.v2-folha-corpo button, .v2-folha-corpo input, .v2-folha-fechar')?.focus();
+  // Primeiro controle do corpo; sem nenhum, o botão de fechar (querySelector com vírgula pegaria o "Fechar", que vem antes).
+  const el = ref.current;
+  (el?.querySelector<HTMLElement>('.v2-folha-corpo button:not(:disabled), .v2-folha-corpo input:not(:disabled)') ?? el?.querySelector<HTMLElement>('.v2-folha-fechar'))?.focus();
   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') fechar.current(); };
   document.addEventListener('keydown', esc);
   return () => { document.removeEventListener('keydown', esc); if (antes?.isConnected) antes.focus(); };
