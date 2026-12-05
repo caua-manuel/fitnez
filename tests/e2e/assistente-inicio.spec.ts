@@ -83,8 +83,13 @@ test('montar o plano grava, mostra o esporte e permite desfazer', async ({ page 
  expect(s.settings.startConfirmed).toBe(true);
  expect(s.settings.sched.some((d: any) => d.k === 'esporte' && d.label === 'Futebol')).toBe(true);
  expect(JSON.stringify(s.settings)).not.toContain('"sex"');
- await page.goto('./#treino');
- await expect(page.getByText('Futebol').first()).toBeVisible();
+ // T1.1: a aba Treino v2 (r2/04) não lista atividades; a Semana do montar mostra o esporte das respostas ao lado do dia.
+ await page.goto('./#treino/divisoes');
+ await page.getByRole('radio').first().click();
+ await page.getByRole('button', { name: /^Usar / }).click();
+ await expect(page).toHaveURL(/#treino\/montar\/0$/);
+ await page.goto('./#treino/semana');
+ await expect(page.locator('.se-ativ', { hasText: 'Futebol' }).first()).toBeVisible();
  // Perfil: voltar ao plano anterior.
  await page.goto('./#perfil');
  await page.getByRole('button', { name: /Voltar ao plano anterior/ }).click();

@@ -65,6 +65,8 @@ test('1.4: primeiro treino concluído mostra "Deixe o Fitnez na tela inicial" um
  await expect(card).toHaveCount(0);
 
  // Segundo treino concluído (outro treino, mesmo dia): sem cartão e sem nova marcação.
+ // As telas v2 da aba Treino chegam por import() com Suspense, que usa timer: com o relógio parado elas não aparecem.
+ await page.clock.resume();
  await page.goto('#treino/UB');
  await page.getByRole('link', { name: /Começar treino|Continuar treino/ }).click();
  await expect(page).toHaveURL(/#treino\/UB\/executar/);
@@ -177,7 +179,10 @@ test.describe('2.2 em 360 x 740', () => {
   return out;
  }, scope);
  /** O botão está inteiro na tela e um toque no centro dele chega nele (não fica sob o rodapé nem fora da tela)? */
- const reachable = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).evaluate(el => {
+ // Mede depois que as animações de entrada (folha da lista subindo) terminam; no meio delas o botão ainda está saindo da borda.
+ const reachable = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).evaluate(async el => {
+  const finitas = document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity);
+  await Promise.all(finitas.map(a => a.finished.catch(() => undefined)));
   const r = el.getBoundingClientRect();
   if (r.top < 0 || r.bottom > innerHeight) return `fora da tela: y ${Math.round(r.top)} a ${Math.round(r.bottom)} de ${innerHeight}`;
   const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);

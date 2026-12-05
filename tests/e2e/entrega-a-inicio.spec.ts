@@ -88,7 +88,7 @@ test('Início: dia de academia mostra semana, treino da rotina e Começar treino
  // A ação principal aparece sem rolar, acima da barra inferior.
  expect((await start.boundingBox())!.y + 52).toBeLessThan(800 - 64);
  await expect(page.locator('.system-status')).toHaveCount(0);
- expect(await start.evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(10, 88, 240)');
+ expect(await start.evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(97, 85, 245)'); // T1.1: a cor da marca (--fz-brand #6155F5) desde a identidade v2 (commit 400757c)
  expect(await noHScroll(page)).toBe(true);
  await page.screenshot({ path: info.outputPath('inicio-academia-360.png'), fullPage: true });
 });

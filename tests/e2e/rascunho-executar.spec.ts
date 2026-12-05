@@ -27,7 +27,7 @@ async function seed(page: Page, days: Record<string, any> = {}) {
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText('Backup importado.', { exact: false })).toBeVisible();
  await page.goto('#treino/UA');
- await expect(page.getByRole('heading', { name: 'Upper A', level: 2 })).toBeVisible();
+ await expect(page.getByRole('heading', { name: 'Upper A', level: 1 })).toBeVisible();
 }
 const noHScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 const dayRecord = (page: Page) => page.evaluate(async (day) => {

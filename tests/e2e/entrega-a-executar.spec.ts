@@ -28,7 +28,7 @@ async function seed(page: Page, days: Record<string, any> = {}) {
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText('Backup importado.', { exact: false })).toBeVisible();
  await page.goto('#treino/UA');
- await expect(page.getByRole('heading', { name: 'Upper A', level: 2 })).toBeVisible();
+ await expect(page.getByRole('heading', { name: 'Upper A', level: 1 })).toBeVisible();
 }
 const noHScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 const dayRecord = (page: Page) => page.evaluate(async (day) => {
@@ -288,10 +288,11 @@ test('Executar: concluir Upper A e depois registrar Upper B no mesmo dia mantém
  const rec = await dayRecord(page);
  expect(rec.workouts.UA).toMatchObject({ status: 'done', sets: 1 });
  expect(rec.workouts.UB).toMatchObject({ status: 'done', sets: 1 });
+ await page.clock.resume(); // o Detalhe v2 chega por import() com Suspense, que usa timer
  await page.reload();
  for (const id of ['UA', 'UB']) {
   await page.goto(`#treino/${id}`);
-  await expect(page.getByRole('link', { name: 'Ver resultado' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Refazer hoje' })).toBeVisible(); // T1.1, resposta 5: o Detalhe de um treino feito hoje oferece "Refazer hoje"
  }
  const after = await dayRecord(page);
  expect(after.workouts.UA.status).toBe('done');

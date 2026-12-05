@@ -28,7 +28,7 @@ async function seed(page: Page, days: Record<string, any> = {}) {
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText('Backup importado.', { exact: false })).toBeVisible();
  await page.goto('#treino/UA');
- await expect(page.getByRole('heading', { name: 'Upper A', level: 2 })).toBeVisible();
+ await expect(page.getByRole('heading', { name: 'Upper A', level: 1 })).toBeVisible();
 }
 const noHScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 const dayRecord = (page: Page) => page.evaluate(async (day) => {
@@ -38,6 +38,14 @@ const dayRecord = (page: Page) => page.evaluate(async (day) => {
  db.close();
  return state?.history?.days?.[day] ?? null;
 }, today());
+/** Id do exercício do plano com este nome (o exercício criado na Biblioteca v2 recebe um id gerado). */
+const idDoExercicio = (page: Page, nome: string) => page.evaluate(async (n) => {
+ const name = (await indexedDB.databases()).find(d => d.name?.startsWith('treino12'))!.name!;
+ const db: IDBDatabase = await new Promise((res, rej) => { const r = indexedDB.open(name); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+ const state: any = await new Promise((res, rej) => { const r = db.transaction('state').objectStore('state').get('active'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+ db.close();
+ return Object.keys(state.catalog.plan.ex).find(id => state.catalog.plan.ex[id].n === n) ?? null;
+}, nome);
 
 test.use({ viewport: { width: 360, height: 800 } });
 test.beforeEach(async ({ page, context }) => {
@@ -156,13 +164,17 @@ test.describe('mais trocas em 390 × 844', () => {
   test(`cria exercício, troca e desfaz no tema ${theme}`, async ({ page }) => {
    await page.emulateMedia({ colorScheme: theme });
    await seed(page);
+   // T1.1: o exercício é criado pela Biblioteca v2 (r5/05), a partir do Editar v2.
    await page.goto('#treino/LW/editar');
-   await page.getByRole('button', { name: 'Adicionar exercício' }).click();
-   await page.getByRole('link', { name: 'Criar exercício novo' }).click();
-   await page.getByLabel('Nome do exercício').fill('Meu supino');
-   await page.getByLabel('Grupo muscular').selectOption('peito');
-   await page.getByRole('button', { name: 'Adicionar ao treino' }).click();
-   await expect(page.getByRole('heading', { name: 'Meu supino', exact: true })).toBeVisible();
+   await page.getByRole('link', { name: '+ Adicionar exercício', exact: true }).click();
+   await page.getByRole('button', { name: 'Criar exercício', exact: true }).click();
+   const criar = page.getByRole('dialog', { name: 'Criar exercício' });
+   await criar.getByLabel('Nome do exercício').fill('Meu supino');
+   await criar.getByRole('radio', { name: 'Peito', exact: true }).click();
+   await criar.getByRole('button', { name: 'Criar e marcar', exact: true }).click();
+   await page.getByRole('button', { name: 'Adicionar 1', exact: true }).click();
+   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+   await expect(page.locator('.td-nome', { hasText: /^Meu supino$/ })).toBeVisible();
    await page.goto('#treino/UA/executar');
    const openSwap = async (name: string) => {
     await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible();
@@ -187,7 +199,9 @@ test.describe('mais trocas em 390 × 844', () => {
    await more.click();
    await option.press('Enter');
    await expect(page.getByRole('heading', { name: 'Meu supino', level: 2 })).toBeVisible();
-   await expect.poll(async () => (await dayRecord(page))?.swaps?.supino).toBe('meu_supino');
+   const meuSupino = await idDoExercicio(page, 'Meu supino');
+   expect(meuSupino).toBeTruthy();
+   await expect.poll(async () => (await dayRecord(page))?.swaps?.supino).toBe(meuSupino);
    await openSwap('Meu supino');
    await sheet.getByRole('button', { name: 'Voltar ao original' }).click();
    await expect(page.getByRole('heading', { name: 'Supino com halteres', level: 2 })).toBeVisible();
