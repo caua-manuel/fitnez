@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { Exercise } from '../../application/repository';
 import { exerciseFrames } from '../../domain/exerciseImages';
 import { temIlustracao } from '../../domain/divisoes';
@@ -51,12 +51,16 @@ export function Rodape({ children, sombra = false, classe }: { children: ReactNo
  return <div className={`v2-rodape${sombra ? ' com-sombra' : ''}${classe ? ` ${classe}` : ''}`}>{children}</div>;
 }
 
-/** Ilustração do exercício em fundo pêssego; sem ilustração, a inicial do nome. */
+/**
+ * Ilustração do exercício em fundo pêssego; sem ilustração, a inicial do nome.
+ * Os WebP dos exercícios ficam fora do precache: sem conexão (ou se a imagem falhar) mostra a inicial.
+ */
 export function Miniatura({ id, ex, size, raio, classe }: { id: string; ex?: Pick<Exercise, 'n'> | null; size: number; raio: number; classe?: string }) {
- const file = temIlustracao(id) ? exerciseFrames(id)[0] : undefined;
+ const [falhou, setFalhou] = useState(false);
+ const file = temIlustracao(id) && !falhou && navigator.onLine ? exerciseFrames(id)[0] : undefined;
  const inicial = (ex?.n ?? '?').trim().charAt(0).toUpperCase();
  return <span className={`v2-mini${classe ? ` ${classe}` : ''}`} style={{ width: size, height: size, borderRadius: raio }}>
-  {file ? <img src={`${import.meta.env.BASE_URL}img/exercise/${file}`} alt="" style={{ height: size }} decoding="async" /> : <span className="v2-mini-inicial" style={{ fontSize: Math.round(size * 0.42) }}>{inicial}</span>}
+  {file ? <img src={`${import.meta.env.BASE_URL}img/exercise/${file}`} alt="" style={{ height: size }} decoding="async" onError={() => setFalhou(true)} /> : <span className="v2-mini-inicial" style={{ fontSize: Math.round(size * 0.42) }}>{inicial}</span>}
  </span>;
 }
 
