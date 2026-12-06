@@ -19,10 +19,11 @@ import { FOOD_DISLIKES_MAX } from '../../domain/onboarding';
 import type { MealKey } from '../../domain/diet';
 import { validateStartDay } from '../perfil/DataInicioSheet';
 import { ASSISTANT_QUESTIONS, closeAssistant } from './store';
-import { DemoEntry, isDemo } from '../../app/demo';
+import { isDemo } from '../../app/demo';
+import { BoasVindas } from '../v2/inicio/BoasVindas';
 import { hasUserData } from '../../domain/userData';
 import { SemanaTipo } from './PlanResumo';
-import { InstalarApp, InstallSheet } from '../perfil/InstalarApp';
+import { InstallSheet } from '../perfil/InstalarApp';
 import { useInstall } from '../../pwa/install';
 import type { InstallMode } from '../../pwa/install';
 import type { AssistantMode } from './store';
@@ -340,19 +341,8 @@ export function Assistente({ mode }: { mode: AssistantMode }) {
    <button type="button" className="as-link as-later" onClick={continueInBrowser}>Continuar no navegador</button>
   </>;
  } else if (screen === 'boas-vindas') {
-  content = <>
-   <h1 id="as-h" ref={heading} tabIndex={-1}>Vamos montar seu plano</h1>
-   <p>Responda {N} perguntas rápidas e o app monta seus treinos e suas metas de dieta. Dá para mudar tudo depois.</p>
-   <p className="muted">O plano padrão é de quem já treina e faz musculação, jiu-jitsu e vôlei.</p>
-   {!isDemo() && !hasUserData(state) ? <DemoEntry question className="as-demo" /> : null}
-  </>;
-  foot = <>
-   <button type="button" className="button block" onClick={() => { setStart('proxima'); setScreen(0); }}>Montar meu plano</button>
-   <button type="button" className="as-link as-later" onClick={() => { setStart('manter'); setScreen('exemplo'); }}>Usar o plano padrão</button>
-   {MANUAL_PLAN ? <button type="button" className="button secondary block" onClick={abrirDivisoes}>Eu mesmo monto</button> : null}
-   <button type="button" className="as-link as-later" onClick={closeAssistant}>Decidir depois</button>
-   <InstalarApp compact label="Adicionar à tela de início" />
-  </>;
+  // T2 (html/r2/03): a tela nova. "Usar o plano padrão", "Decidir depois" e "Adicionar à tela de início" saíram daqui (Funções sem lugar).
+  return <BoasVindas onMontar={() => { setStart('proxima'); setScreen(0); }} onEuMesmo={abrirDivisoes} exemplo={!isDemo() && !hasUserData(state)} aviso={AVISO_FIXO} />;
  } else if (screen === 'exemplo') {
   top = <div className="as-top"><button type="button" className="as-link" onClick={goBack}><Icon name="voltar" size={20} />Voltar</button></div>;
   content = <>
@@ -448,7 +438,7 @@ export function Assistente({ mode }: { mode: AssistantMode }) {
   {top}{progress}
   <div className="as-body" key={String(screen)}>
    {content}
-   {screen === 'boas-vindas' || screen === 'resumo' ? <p className="as-note">{AVISO_FIXO}</p> : null}
+   {screen === 'resumo' ? <p className="as-note">{AVISO_FIXO}</p> : null}
   </div>
   <div className="as-foot">{foot}</div>
   {installOpen ? <InstallSheet mode={install.mode} onClose={() => setInstallOpen(false)} /> : null}

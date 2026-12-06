@@ -8,7 +8,7 @@ import { Sheet } from '../../ui/Sheet';
 import { CountUp, Reveal } from '../../ui/motion';
 import { decimals1 } from '../treino/stagger';
 import type { IconName } from '../../ui/icons';
-import { localDay } from '../inicio/Inicio';
+import { localDayOf as localDay } from '../../domain/planStart';
 import {
  consistency, firstPlanWeek, formatNumber, formatSigned, measureDelta, measureSeries, pctOf, periodRange,
  measuresOutsidePlan, strengthChange, strengthSeries, weeklyValues,

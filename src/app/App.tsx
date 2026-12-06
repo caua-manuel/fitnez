@@ -7,7 +7,6 @@ import { Logo } from '../ui/Logo';
 import { Icon } from '../ui/icons';
 import { TabBar } from '../ui/TabBar';
 import { PageTransition } from '../ui/motion';
-import { Inicio } from '../features/inicio/Inicio';
 import { Treino, ehTreinoV2 } from '../features/treino/Treino';
 import { Dieta } from '../features/dieta/Dieta';
 import { MEAL_NAME } from '../features/dieta/dietData';
@@ -21,6 +20,8 @@ import { DemoBanner, isDemo } from './demo';
 import { FREE_SESSION_ID } from '../domain/weekStreak';
 import { storageKey } from './mode';
 
+// Início do redesenho v2 (T2): a tela antiga (features/inicio) saiu.
+const InicioV2 = lazy(() => import('../features/v2/inicio/InicioV2'));
 // O assistente de início só é usado na primeira abertura ou em Perfil: vai num chunk à parte (também no precache do SW).
 const Assistente = lazy(() => import('../features/assistente/Assistente').then(m => ({ default: m.Assistente })));
 // Compartilhar plano (ADR 011, 1.3): chunk à parte, só ao abrir a tela.
@@ -100,8 +101,10 @@ export function App() {
  const showTitle = (Boolean(subtitle) && !mealRoute) || sharing;
  const executing = route.tab === 'treino' && route.view === 'executar';
  // Telas do redesenho v2 (T1): têm o próprio topo; só a aba Treino (lista) mostra a barra de abas.
- const v2 = ehTreinoV2(route);
- const v2Tela = v2 && !(route.tab === 'treino' && route.view === 'lista');
+ const inicio = route.tab === 'inicio';
+ const v2 = ehTreinoV2(route) || inicio;
+ // Telas v2 sem barra de abas: as da aba Treino que não são a lista. O Início v2 tem barra (html/r2/01).
+ const v2Tela = ehTreinoV2(route) && !(route.tab === 'treino' && route.view === 'lista');
  const finished = route.tab === 'treino' && route.view === 'concluido';
  const backupPending = shouldShowBackupReminder(data.state, data.protection?.backupDue);
  const hasAvisos = backupPending || pwa.updateAvailable;
@@ -118,7 +121,7 @@ export function App() {
     <a className="icon-button avatar" href={hrefFor({ tab: 'perfil' })} aria-label="Abrir perfil">{name ? name.charAt(0).toUpperCase() : <Icon name="perfil" />}</a>
    </div>
   </header>}
-  {pwa.updateAvailable ? <aside className="update-banner"><p>Uma nova versão está pronta.</p><div className="actions"><button disabled={data.busy || data.saving} onClick={pwa.applyUpdate}>Atualizar agora</button><button className="secondary" onClick={pwa.deferUpdate}>Depois</button></div>{data.busy ? <p>Aguarde a conclusão da operação.</p> : null}</aside> : null}
+  {pwa.updateAvailable && !inicio ? <aside className="update-banner"><p>Uma nova versão está pronta.</p><div className="actions"><button disabled={data.busy || data.saving} onClick={pwa.applyUpdate}>Atualizar agora</button><button className="secondary" onClick={pwa.deferUpdate}>Depois</button></div>{data.busy ? <p>Aguarde a conclusão da operação.</p> : null}</aside> : null}
   <main id="conteudo" tabIndex={-1} className={v2 ? 'v2-main' : undefined}>
    {v2 ? null : <div className={showTitle ? 'page-heading' : undefined}><h1 ref={heading} tabIndex={-1} className={showTitle ? undefined : 'visually-hidden'}>{title}</h1>{subtitle && showTitle ? <p className="page-detail">{subtitle}</p> : null}</div>}
    {data.error ? <div className="error" role="alert"><strong>Não foi possível concluir</strong><p>{data.error}</p><button className="secondary" disabled={data.busy} onClick={() => void data.run(data.refresh, 'Dados relidos neste aparelho.')}>Reler dados e tentar novamente</button></div> : null}
@@ -132,7 +135,7 @@ export function App() {
       : route.tab === 'dieta' ? <Dieta route={route} />
       : route.tab === 'evolucao' ? <Suspense fallback={<p className="loading" role="status">Abrindo…</p>}><Evolucao /></Suspense>
       : route.tab === 'treino' ? <Treino route={route} />
-      : <Inicio />}
+      : <Suspense fallback={<p className="loading" role="status">Abrindo…</p>}><InicioV2 atualizacao={pwa.updateAvailable ? { aplicar: pwa.applyUpdate, ocupado: data.busy || data.saving } : null} /></Suspense>}
     </PageTransition>
    </> : <p>Seus dados não foram abertos. Use a ação acima para tentar novamente.</p>}
    {pwa.error ? <p className="warning">{pwa.error}</p> : null}
