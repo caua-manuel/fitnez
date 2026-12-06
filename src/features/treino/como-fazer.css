@@ -11,3 +11,8 @@
 .cf-toggle-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--card);border:1px solid var(--input)}
 .cf-fallback{display:grid;place-items:center}
 @media(prefers-reduced-motion:reduce){.cf-art img{transition:none}}
+
+/* T2: seções que vieram da Execução (Dicas e Como registrar). */
+.cf-secao{margin-top:16px}
+.cf-secao h4{margin:0 0 4px;font-size:1rem;font-weight:700}
+.cf-secao p{margin:0 0 8px}

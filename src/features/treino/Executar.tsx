@@ -50,6 +50,8 @@ const weighted = (ex: Exercise) => ex.m === 'kg' || ex.m === 'kgs';
 const hasKgField = (ex: Exercise) => ex.m === 'kg' || ex.m === 'kgs' || ex.m === 'bw';
 const kgLabel = (ex: Exercise) => ex.m === 'bw' ? 'Carga extra (kg)' : 'Carga (kg)';
 const repsLabel = (ex: Exercise) => ex.m === 's' ? 'Tempo (s)' : 'Repetições';
+// Saiu da tela (T2, R2 seção 0.3): mora na folha "Como fazer", seção "Como registrar".
+const COMO_REGISTRAR = 'Os números em cinza são a sugestão. Toque na caixa da série para registrar assim, ou digite o que fez.';
 
 /** Sugestão, "Antes" e aquecimento sugerido de um exercício no dia (tudo do domínio). */
 function exContext(state: StateV3, exIds: string[], exId: string, day: string, week: number) {
@@ -403,7 +405,6 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
  const plannedNow = { sets: plannedSets(state, day, exId, week), reps: setsForWeek(ex, week).reps };
  // Dicas da primeira execução (ux-primeira-abertura.md, E1 a E3): somem sozinhas quando deixam de fazer sentido.
  const firstTime = weighted(ex) && ctx.previous.length === 0;
- const neverLogged = doneSets === 0 && !Object.entries(state.history.days).some(([d, r]) => d !== day && Object.values(r.log ?? {}).some(rs => Array.isArray(rs) && rs.some(s => s?.done === true)));
  const swaps = (state.history.days[day]?.swaps ?? {}) as Record<string, string>;
  const original = Object.keys(swaps).find(k => swaps[k] === exId) ?? exId;
  // RIR do exercício (divisões do dono, ADR 021) vale no lugar do RIR da semana; numa troca só de hoje vale o do original.
@@ -573,7 +574,7 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
    </header>
    {overlap.length > 0 ? <p className="ex-overlap" role="note"><strong>Estes exercícios já têm séries registradas hoje:</strong> {overlap.join(', ')}. As séries continuam salvas e nada é apagado; o que você registrar aqui as atualiza.</p> : null}
    <Series rows={list} active={status === 'pulado' ? null : active} exercise={ex.n} kg={kgCol ? kgLabel(ex) : null} reps={repsLabel(ex)}
-    hint={neverLogged ? 'Os números em cinza são a sugestão. Toque na caixa da série para registrar assim, ou digite o que fez.' : null}
+    hint={null}
     problem={problem} placeholder={phOf} menu={menuForSet} field={setField} toggle={toggle} extra={i => {
      const r = recOf(i, list[i]!);
      const ph = phOf(i);
@@ -595,12 +596,6 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
      <Icon name="marca" size={20} />{list[active]?.kind === 'warm' ? 'Concluir aquecimento' : 'Concluir série ' + (workIdx(active) + 1) + (finalSet ? ' e terminar' : '')}
     </button> : nextId && nextId !== exId ? <button type="button" className="r1-action r1-outline" onClick={() => goTo(nextId)}>Próximo: {plan.ex[nextId]?.n}</button> : null}
    </div>
-   <details className="r1-tips r1-muted">
-    <summary>Dicas do exercício</summary>
-    {firstTime ? <p>Primeira vez neste exercício: escolha uma carga que dê para fazer {plannedNow.reps} repetições com boa técnica, parando com {rirNow} ainda sobrando.</p> : rirNow ? <p>Pare com {rirNow} {rirNow === '1' ? 'repetição' : 'repetições'} ainda sobrando</p> : null}
-    {ex.t ? <p>{ex.t}</p> : null}
-    {idx === 0 ? <p>{GENERAL_WARMUP_TEXT}</p> : null}
-   </details>
   </div>}
   <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announce}</p>
   {saveError ? <p className="ex-problem" role="alert">Não foi possível salvar agora. O que você digitou continua na tela; conclua uma série ou o treino para tentar de novo.</p> : null}
@@ -625,7 +620,11 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
    back={() => setAskFinish(false)} finish={() => void finish()} /> : null}
   {askCancel ? <CancelarTreino back={() => setAskCancel(false)} cancel={() => void cancel()} /> : null}
   {open === 'ex' ? <ExercicioSheet exId={exId} className="ex-tap" onClose={() => setOpen(null)} /> : null}
-  {open === 'guide' ? <ComoFazerSheet exId={exId} name={ex.n} group={group ?? undefined} className="ex-tap" onClose={() => setOpen(null)} /> : null}
+  {open === 'guide' ? <ComoFazerSheet exId={exId} name={ex.n} group={group ?? undefined} className="ex-tap" onClose={() => setOpen(null)}
+   registrar={COMO_REGISTRAR} dicas={[
+    firstTime ? `Primeira vez neste exercício: escolha uma carga que dê para fazer ${plannedNow.reps} repetições com boa técnica, parando com ${rirNow} ainda sobrando.` : rirNow ? `Pare com ${rirNow} ${rirNow === '1' ? 'repetição' : 'repetições'} ainda sobrando` : '',
+    ex.t ?? '', idx === 0 ? GENERAL_WARMUP_TEXT : '',
+   ].filter(Boolean)} /> : null}
   {open === 'hist' ? <HistoricoRapido exId={exId} day={day} onClose={() => setOpen(null)} onMore={() => { setOpen(null); setTimeout(() => setOpen('ex'), 0); }} /> : null}
   {open === 'plates' ? <AnilhasSheet className="ex-tap" initial={platesInitial} onUse={platesFor !== null ? kg => setField(platesFor, 'kg', kg) : undefined} onClose={() => { setOpen(null); setPlatesFor(null); }} /> : null}
   {open === 'add' ? <Sheet title="Adicionar exercício" className="ex-tap" initialFocus="#ex-add-q" onClose={() => setOpen(null)}>

@@ -297,6 +297,13 @@ main:has(.r1-screen) {
   display: grid;
   gap: 10px;
   margin-top: auto;
+  /* T2 (R2 seção 0.4): preso no rodapé, sempre visível; o conteúdo rola por trás e termina antes dele. */
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin: auto -16px calc(-22px - env(safe-area-inset-bottom));
+  padding: 12px 16px calc(22px + env(safe-area-inset-bottom));
+  background: var(--fz-page);
 }
 
 .r1-action {
