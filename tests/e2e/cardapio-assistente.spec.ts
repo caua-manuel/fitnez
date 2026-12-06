@@ -1,7 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
+import { abrirPerguntas, pa, pergunta, planoPronto, responder, titulo } from './acoes-primeiro-acesso';
 
 // ADR 013, etapa 3 (frontend): telas A e B do assistente, prévia do cardápio no resumo, Dieta com o cardápio gerado,
 // "Trocar este alimento" com desfazer e um desfazer só para plano e cardápio. Dados sintéticos; nada pessoal.
+// T3: as telas A e B viraram a pergunta 8 (E a dieta?) e o resumo virou o Plano pronto (html/r6, ADR 023).
 // SHOTS=1 grava as capturas em docs/antes-depois/depois/cardapio-*.png.
 const stored = (page: Page) => page.evaluate(async () => {
  const name = (await indexedDB.databases()).find(d => d.name?.startsWith('treino12'))!.name!;
@@ -10,8 +12,7 @@ const stored = (page: Page) => page.evaluate(async () => {
  db.close();
  return state;
 });
-const wiz = (page: Page) => page.locator('.as[role=dialog]');
-const next = (page: Page) => wiz(page).getByRole('button', { name: 'Continuar' }).click();
+const comecar = (page: Page) => pa(page).getByRole('button', { name: 'Começar', exact: true }).click();
 const shots = process.env.SHOTS === '1';
 const shot = async (page: Page, name: string) => { if (shots) await page.screenshot({ path: `docs/antes-depois/depois/cardapio-${name}.png`, fullPage: true }); };
 
@@ -23,53 +24,41 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(async ({ page }) => { expect((page as any).__errors, 'Sem erros de console').toEqual([]); });
 
-interface Run { safety: string; goal: string; sex: string; age: string; h: string; w: string; style?: string; allergy?: string; meals?: string; dedication?: string; theme?: string }
+interface Run { safety: string; goal: string; sex: string; age: string; h: string; w: string; style?: string; allergy?: string; meals?: number; soProteina?: boolean; theme?: string }
 async function answer(page: Page, r: Run) {
- await page.goto('./');
- // T2: as Boas-vindas v2 (html/r2/03) abrem antes do assistente.
- await page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' }).getByRole('button', { name: /^Montar meu plano/ }).click();
- await expect(wiz(page).getByText('Passo 1 de 10')).toBeVisible();
- await wiz(page).getByText(r.safety, { exact: true }).click(); await next(page);
- await wiz(page).getByText(r.goal, { exact: true }).click(); await next(page);
- await wiz(page).getByText('Treino há 1 ano ou mais').click(); await next(page);
- await next(page);
- await expect(wiz(page).getByRole('heading', { level: 1, name: 'Tempo e local do treino' })).toBeVisible();
- await expect(wiz(page).getByRole('group', { name: 'Quanto tempo você tem por treino?' })).toBeVisible();
- await expect(wiz(page).getByRole('group', { name: 'Onde você vai treinar?' })).toBeVisible();
- await next(page);
- await wiz(page).getByRole('button', { name: 'Pular' }).click();
- await wiz(page).getByText(r.sex, { exact: true }).click();
- await page.getByLabel('Idade').fill(r.age); await page.getByLabel('Altura (cm)').fill(r.h); await page.getByLabel('Peso (kg)').fill(r.w);
- await next(page);
- await expect(wiz(page).getByRole('heading', { level: 1, name: 'Como você come?' })).toBeFocused();
- await expect(wiz(page).getByText('Passo 8 de 10')).toBeVisible();
- if (r.style) await wiz(page).getByText(r.style, { exact: true }).click();
- if (r.allergy) await wiz(page).getByText(r.allergy, { exact: true }).click();
- if (r.theme) await shot(page, `tela-a-${r.theme}`);
- await next(page);
- await expect(wiz(page).getByRole('heading', { level: 1, name: 'Quanto você quer seguir?' })).toBeFocused();
- if (r.meals) await wiz(page).getByRole('radio', { name: `${r.meals} refeições` }).check();
- if (r.dedication) await wiz(page).getByText(r.dedication, { exact: true }).click();
- if (r.theme) await shot(page, `tela-b-${r.theme}`);
- await next(page);
- await expect(wiz(page).getByText('Passo 10 de 10')).toBeVisible();
- await next(page);
- await expect(wiz(page).getByRole('heading', { level: 1, name: 'Seu plano' })).toBeVisible();
- await expect(wiz(page).getByText('Montando o cardápio…')).toHaveCount(0);
+ // T2: as Boas-vindas v2 (html/r2/03) abrem antes das perguntas.
+ await abrirPerguntas(page);
+ await responder(page, {
+  objetivo: r.goal, nivel: 'Intermediário', seguranca: [r.safety], sexo: r.sex, idade: r.age, altura: r.h, peso: r.w,
+  dieta: { ...(r.soProteina ? { cardapio: false } : {}), estilo: r.style, refeicoes: r.meals, naoCome: r.allergy ? [r.allergy] : [] },
+ }, async n => {
+  if (n === 3) {
+   // Tempo por treino na pergunta 3; o local tem a pergunta 4 só para ele.
+   await expect(pa(page).getByRole('group', { name: 'Tempo por treino' })).toBeVisible();
+  }
+  if (n === 4) await expect(titulo(page, 'Onde você vai treinar?')).toBeVisible();
+  if (n === 8) {
+   if (!r.soProteina) await expect(pa(page).getByRole('group', { name: 'Refeições por dia' })).toBeVisible();
+   if (r.theme) await shot(page, `pergunta-8-${r.theme}`);
+  }
+ }, async n => {
+  if (n === 8) { await expect(titulo(page, 'E a dieta?')).toBeFocused(); await pergunta(page, 8); }
+ });
+ await planoPronto(page);
 }
 
 for (const theme of ['claro', 'escuro'] as const) {
  test(`onívoro, 4 refeições, ganhar massa: cardápio, troca, desfazer e desfazer o assistente (${theme})`, async ({ page }) => {
   await page.emulateMedia({ colorScheme: theme === 'escuro' ? 'dark' : 'light' });
-  await answer(page, { safety: 'Nenhuma dessas', goal: 'Ganhar massa muscular', sex: 'Masculino', age: '30', h: '180', w: '80', allergy: 'Alergia a amendoim ou castanhas', meals: '4', theme });
-  const card = wiz(page).getByRole('region', { name: 'Cardápio' });
-  await expect(card.getByText('4 refeições por dia', { exact: false })).toBeVisible();
-  await expect(card.getByText('Confira os rótulos.', { exact: false })).toBeVisible();
-  await card.scrollIntoViewIfNeeded();
+  await answer(page, { safety: 'Nenhuma dessas', goal: 'Ganhar massa', sex: 'Masculino', age: '30', h: '1,80', w: '80', allergy: 'Amendoim', meals: 4, theme });
+  await expect(pa(page).getByText('4 refeições, A, B e C', { exact: true })).toBeVisible();
+  const avisos = pa(page).getByRole('region', { name: 'Avisos' });
+  await expect(avisos.getByText('Confira os rótulos.', { exact: false })).toBeVisible();
+  await avisos.scrollIntoViewIfNeeded();
   await shot(page, `resumo-${theme}`);
   const before = await stored(page);
-  await wiz(page).getByRole('button', { name: 'Começar o plano' }).click();
-  await expect(wiz(page)).toHaveCount(0);
+  await comecar(page);
+  await expect(pa(page)).toHaveCount(0);
   await expect.poll(async () => (await stored(page)).catalog.diet.almoco?.[0]?.foods?.length ?? 0).toBeGreaterThan(0);
   const s = await stored(page);
   expect(s.catalog.diet.pos).toEqual([]);
@@ -102,9 +91,9 @@ for (const theme of ['claro', 'escuro'] as const) {
 }
 
 test('vegetariana, 3 refeições: só café, almoço e jantar', async ({ page }) => {
- await answer(page, { safety: 'Nenhuma dessas', goal: 'Perder gordura', sex: 'Feminino', age: '25', h: '165', w: '62', style: 'Vegetariano (como ovo e laticínios)', meals: '3' });
- await expect(wiz(page).getByText('3 refeições por dia', { exact: false })).toBeVisible();
- await wiz(page).getByRole('button', { name: 'Começar o plano' }).click();
+ await answer(page, { safety: 'Nenhuma dessas', goal: 'Perder gordura', sex: 'Feminino', age: '25', h: '1,65', w: '62', style: 'Vegetariano', meals: 3 });
+ await expect(pa(page).getByText('3 refeições, A, B e C', { exact: true })).toBeVisible();
+ await comecar(page);
  await expect.poll(async () => (await stored(page)).catalog.diet.jantar?.[0]?.foods?.length ?? 0).toBeGreaterThan(0);
  await page.goto('./#dieta');
  await expect(page.getByRole('list', { name: 'Refeições' }).getByRole('listitem')).toHaveCount(3);
@@ -113,11 +102,11 @@ test('vegetariana, 3 refeições: só café, almoço e jantar', async ({ page })
 });
 
 test('menor de 18: sem cardápio, Dieta com o plano padrão', async ({ page }) => {
- await answer(page, { safety: 'Tenho menos de 18 anos', goal: 'Ganhar massa muscular', sex: 'Masculino', age: '16', h: '170', w: '60' });
- await expect(wiz(page).getByText('Para o seu caso, o ideal é montar a alimentação com nutricionista ou médico.', { exact: false })).toBeVisible();
+ await answer(page, { safety: 'Tenho menos de 18 anos', goal: 'Ganhar massa', sex: 'Masculino', age: '16', h: '1,70', w: '60' });
+ await expect(pa(page).getByText('Para o seu caso, o ideal é montar a alimentação com nutricionista ou médico.', { exact: false })).toBeVisible();
  const before = JSON.stringify((await stored(page)).catalog.diet);
- await wiz(page).getByRole('button', { name: 'Começar o plano' }).click();
- await expect(wiz(page)).toHaveCount(0);
+ await comecar(page);
+ await expect(pa(page)).toHaveCount(0);
  // Espera a gravação do plano antes de comparar (senão compara o estado anterior e passa à toa).
  await expect.poll(async () => (await stored(page)).settings.onboarding?.v).toBe(1);
  expect(JSON.stringify((await stored(page)).catalog.diet)).toBe(before);
@@ -127,12 +116,12 @@ test('menor de 18: sem cardápio, Dieta com o plano padrão', async ({ page }) =
 });
 
 test('só bater a proteína: só metas, sem cardápio', async ({ page }) => {
- await answer(page, { safety: 'Nenhuma dessas', goal: 'Perder gordura e ganhar massa', sex: 'Masculino', age: '28', h: '175', w: '75', dedication: 'Só bater a proteína' });
- await expect(wiz(page).getByText('Coma do seu jeito.', { exact: false })).toBeVisible();
- await expect(wiz(page).getByText('Proteína:', { exact: false })).toBeVisible();
+ await answer(page, { safety: 'Nenhuma dessas', goal: 'Recomposição', sex: 'Masculino', age: '28', h: '1,75', w: '75', soProteina: true });
+ await expect(pa(page).getByText('Coma do seu jeito.', { exact: false })).toBeVisible();
+ await expect(pa(page).getByText('Proteína', { exact: true })).toBeVisible();
  const before = JSON.stringify((await stored(page)).catalog.diet);
- await wiz(page).getByRole('button', { name: 'Começar o plano' }).click();
- await expect(wiz(page)).toHaveCount(0);
+ await comecar(page);
+ await expect(pa(page)).toHaveCount(0);
  await expect.poll(async () => (await stored(page)).settings.onboarding?.answers.food?.dedication).toBe('proteina');
  expect(JSON.stringify((await stored(page)).catalog.diet)).toBe(before);
 });

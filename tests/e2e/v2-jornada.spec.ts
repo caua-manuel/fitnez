@@ -4,6 +4,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { responderT3 } from '../fixtures/desenho/t3';
 import { descanso, pedirConclusao } from './acoes-execucao-r1';
 
 const rodada = process.env.JORNADA;
@@ -20,37 +21,28 @@ async function captura(page: Page, nome: string) {
  await page.screenshot({ path: `${pasta}${String(n).padStart(2, '0')}-${nome}.png`, animations: 'disabled', caret: 'hide' });
 }
 
-const wiz = (page: Page) => page.locator('.as[role=dialog]');
-const continuar = (page: Page) => wiz(page).getByRole('button', { name: 'Continuar' }).click();
+const NOMES_T3: Record<string, string> = {
+ Q1: 'pergunta-1-objetivo', Q2: 'pergunta-2-experiencia', Q3: 'pergunta-3-dias', Q4: 'pergunta-4-local', Q5: 'pergunta-5-corpo',
+ Q6: 'pergunta-6-saude', Q7: 'pergunta-7-dores', Q8: 'pergunta-8-dieta', PlanoPronto: 'plano-pronto',
+};
 
-/** Primeiro acesso até a T2: Boas-vindas nova (r2/03) e as perguntas do assistente antigo (a T3 troca pelas 8 perguntas novas). */
-async function primeiroAcessoAntigo(page: Page) {
+/** Primeiro acesso da T3: Boas-vindas (r2/03), as 8 perguntas (r6/01 a 08) e o Plano pronto (r6/09). Respostas do
+ * desenho: 4 dias com jiu-jitsu (e vôlei), academia, "Nenhuma dessas" na saúde. */
+async function primeiroAcesso(page: Page) {
  const boasVindas = page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' });
  await expect(boasVindas.getByRole('button', { name: /^Montar meu plano/ })).toBeVisible();
  await captura(page, 'boas-vindas');
  await boasVindas.getByRole('button', { name: /^Montar meu plano/ }).click();
- await wiz(page).getByText('Nenhuma dessas', { exact: false }).click();
- await captura(page, 'primeiro-acesso-seguranca');
- await continuar(page);
- await wiz(page).getByText('Perder gordura', { exact: true }).click(); await continuar(page);
- await wiz(page).getByText('Nunca treinei').click(); await continuar(page);
- await captura(page, 'primeiro-acesso-dias');
- await continuar(page);
- await continuar(page);
- await wiz(page).getByRole('button', { name: 'Pular' }).click();
- await wiz(page).getByRole('button', { name: 'Pular' }).click();
- await expect(wiz(page).getByRole('heading', { level: 1, name: 'Começar quando?' })).toBeVisible();
- await page.keyboard.press('Enter');
- await expect(wiz(page).getByRole('heading', { level: 1, name: 'Seu plano' })).toBeVisible();
- await captura(page, 'plano-pronto');
- await wiz(page).getByRole('button', { name: 'Começar o plano' }).click();
- await expect(wiz(page)).toHaveCount(0);
+ await responderT3(page, async tela => { await page.evaluate(() => window.scrollTo(0, 0)); await captura(page, NOMES_T3[tela]); });
+ await page.getByRole('button', { name: 'Começar', exact: true }).click();
+ await expect(page).toHaveURL(/#inicio$/);
+ await expect(page.getByRole('heading', { level: 1, name: 'Seu plano está pronto!' })).toHaveCount(0);
 }
 
 test('jornada completa a partir do app vazio', async ({ page }) => {
  test.setTimeout(180_000);
  await page.goto('./');
- await primeiroAcessoAntigo(page);
+ await primeiroAcesso(page);
 
  await page.goto('#inicio');
  const nav = page.getByRole('navigation', { name: 'Navegação principal' });

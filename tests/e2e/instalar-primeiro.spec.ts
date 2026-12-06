@@ -91,9 +91,9 @@ test.describe('iPhone no Safari', () => {
   await expect(bv(page).getByRole('button', { name: /^Eu mesmo monto/ })).toHaveClass(/\bbv-opcao\b/);
   await expect(page.getByRole('button', { name: 'Adicionar à tela de início' })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('boas-vindas-navegador.png'), fullPage: true });
-  // Ida e volta no assistente não traz o passo de instalar de novo.
+  // Ida e volta nas perguntas (T3: as 8 perguntas, html/r6) não traz o passo de instalar de novo.
   await montar(page).click();
-  await wiz(page).getByRole('button', { name: 'Voltar' }).click();
+  await page.locator('.pa[role=dialog]').getByRole('button', { name: 'Voltar', exact: true }).click();
   await expect(boasVindas(page)).toBeVisible();
  });
 

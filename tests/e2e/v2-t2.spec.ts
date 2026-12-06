@@ -227,9 +227,10 @@ test('Boas-vindas: Frango, 3 cartões de opção, nada cortado e "Eu mesmo monto
 test('Boas-vindas: "Montar meu plano" abre as perguntas e "Voltar" volta para a tela', async ({ page }) => {
  await page.goto('./');
  await page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' }).getByRole('button', { name: /^Montar meu plano/ }).click();
- const wiz = page.locator('.as[role=dialog]');
- await expect(wiz.getByText('Passo 1 de 10')).toBeVisible();
- await wiz.getByRole('button', { name: 'Voltar' }).click();
+ // T3: as perguntas são as 8 do primeiro acesso v2 (html/r6, ADR 023).
+ const wiz = page.locator('.pa[role=dialog]');
+ await expect(wiz.getByRole('progressbar', { name: 'Progresso' })).toHaveAttribute('aria-valuetext', 'Pergunta 1 de 8');
+ await wiz.getByRole('button', { name: 'Voltar', exact: true }).click();
  await expect(page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' })).toBeVisible();
 });
 

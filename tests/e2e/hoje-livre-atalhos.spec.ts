@@ -1,4 +1,5 @@
 import { pedirConclusao, saltarDescanso } from './acoes-execucao-r1';
+import { abrirPerguntas, pa, pergunta } from './acoes-primeiro-acesso';
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
@@ -34,7 +35,6 @@ async function seed(page: Page, full: object) {
  // T2: o h1 do Início v2 é a saudação do desenho (html/r2/01).
  await expect(page.locator('main h1.ini-h1')).toBeVisible();
 }
-const wiz = (page: Page) => page.locator('.as[role=dialog]');
 // Atrasa de forma determinística a gravação do estado no IndexedDB (a transação segue viva com leituras encadeadas).
 const slowWrites = (page: Page, ms: number) => page.addInitScript(delay => {
  const orig = IDBObjectStore.prototype.put;
@@ -172,24 +172,36 @@ test('PWA: o manifesto tem os atalhos Treino de hoje, Registrar peso e Dieta, ap
 });
 
 test('Assistente: o voltar do celular recua um passo, sem guardar as respostas de saúde', async ({ page }) => {
- await page.goto('./');
- // T2: as Boas-vindas v2 (html/r2/03) abrem antes do assistente.
+ // T3: as 8 perguntas (html/r6, ADR 023); a saúde é a pergunta 6. Antes ela era o passo 1.
+ await abrirPerguntas(page);
  const boasVindas = page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' });
- await boasVindas.getByRole('button', { name: /^Montar meu plano/ }).click();
- await expect(wiz(page).getByText('Passo 1 de 10')).toBeVisible();
- await wiz(page).getByText('Nenhuma dessas').click();
- await wiz(page).getByRole('button', { name: 'Continuar' }).click();
- await expect(wiz(page).getByText('Passo 2 de 10')).toBeVisible();
+ await responderAte6(page);
+ await pa(page).getByRole('checkbox', { name: /^Nenhuma dessas/ }).click();
+ await pa(page).getByRole('button', { name: 'Continuar', exact: true }).click();
+ await pergunta(page, 7);
  await page.goBack();
- await expect(wiz(page).getByText('Passo 1 de 10')).toBeVisible();
+ await pergunta(page, 6);
  // A resposta continua na memória da tela; nada foi para o histórico nem para o armazenamento.
- await expect(wiz(page).getByRole('checkbox', { name: /Nenhuma dessas/ })).toBeChecked();
+ await expect(pa(page).getByRole('checkbox', { name: /^Nenhuma dessas/ })).toHaveAttribute('aria-checked', 'true');
  const leaked = await page.evaluate(() => JSON.stringify([history.state, { ...sessionStorage }, { ...localStorage }]));
- expect(leaked).not.toMatch(/nenhum|safety|seguran/i);
+ expect(leaked).not.toMatch(/"nenhum"|safety|seguran/i);
+ for (let n = 5; n >= 1; n--) { await page.goBack(); await pergunta(page, n); }
  await page.goBack();
  await expect(boasVindas.getByRole('button', { name: /^Montar meu plano/ })).toBeVisible();
  await expect(page).toHaveURL(/\/Projeto-Treino\/|#inicio|\/$/);
 });
+
+/** Perguntas 1 a 5 com respostas simples, até a pergunta 6 (saúde). */
+async function responderAte6(page: Page) {
+ const c = () => pa(page).getByRole('button', { name: 'Continuar', exact: true }).click();
+ await pa(page).getByRole('radio', { name: /^Perder gordura/ }).click(); await c();
+ await pa(page).getByRole('radio', { name: /^Nunca treinei/ }).click(); await c();
+ await pa(page).getByRole('button', { name: '3 dias', exact: true }).click();
+ await pa(page).getByRole('button', { name: '45–60 min', exact: true }).click(); await c();
+ await pa(page).getByRole('radio', { name: /^Academia/ }).click(); await c();
+ await page.getByLabel('Idade').fill('30'); await page.getByLabel('Peso').fill('80'); await page.getByLabel('Altura').fill('1,75'); await c();
+ await pergunta(page, 6);
+}
 
 test('Assistente offline: com o service worker pronto, o chunk do assistente vem do precache', async ({ page, context }) => {
  await page.goto('#perfil');
@@ -204,7 +216,8 @@ test('Assistente offline: com o service worker pronto, o chunk do assistente vem
  expect(await page.evaluate(() => performance.getEntriesByType('resource').some(e => /Assistente-/.test(e.name)))).toBe(false);
  await context.setOffline(true);
  await page.getByRole('button', { name: /Responda algumas perguntas/ }).click(); // sem plano montado: "Montar meu plano"
- await expect(wiz(page).getByText('Passo 1 de 10')).toBeVisible();
- await expect(wiz(page).getByRole('heading', { level: 1 })).toBeVisible();
+ // T3: as 8 perguntas do primeiro acesso v2 vêm no mesmo chunk do assistente.
+ await pergunta(page, 1);
+ await expect(pa(page).getByRole('heading', { level: 1 })).toBeVisible();
  await context.setOffline(false);
 });
