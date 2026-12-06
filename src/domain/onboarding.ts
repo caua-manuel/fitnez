@@ -125,7 +125,7 @@ export function splitFor(days: number, exp: Experience): SessionKey[] {
 }
 
 /** Rotina (7 dias) só com as atividades fixas; os demais dias ficam `null`. */
-function fixedWeek(a: OnboardingAnswers): (Payload | null)[] {
+export function fixedWeek(a: Pick<OnboardingAnswers, 'activities'>): (Payload | null)[] {
  const week: (Payload | null)[] = Array(7).fill(null);
  for (const kind of FIXED_KINDS) {
   const act = a.activities.find(x => x.kind === kind);

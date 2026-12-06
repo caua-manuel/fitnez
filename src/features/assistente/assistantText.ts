@@ -35,3 +35,6 @@ export const BLOCKED: Record<'gestacao' | 'menor14', string> = {
  menor14: 'Abaixo dos 14 anos, o treino precisa de orientação de perto, de um adulto e de um professor de educação física. Por isso o app não monta um plano nem calcula metas de dieta. Converse com seus pais ou responsáveis antes de começar a treinar.',
 };
 export const CLEARANCE_TEXT = 'Meu médico me liberou para fazer musculação.';
+// Textos: docs/handoffs/conteudo-assistente-inicio.md, seção 10 (iguais aos do assistente antigo; o primeiro acesso v2 usa os mesmos).
+export const AVISO_FIXO = 'As metas são estimativas e o plano é uma sugestão geral. O app não substitui nutricionista, médico ou educador físico.';
+export const DOR = 'Dor acima de 4 em 10, que dura mais de 2 semanas ou vem com formigamento ou perda de força: pare o exercício e procure um fisioterapeuta ou médico.';

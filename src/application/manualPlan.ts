@@ -4,7 +4,7 @@ import { RIR_BEGINNER, type DayIso } from '../domain/calendar';
 import { withDietTargetsVersion } from '../domain/dietTargets';
 import { manualPlanForMerge, manualSchedule, validateManualDraft, type ManualDraft } from '../domain/manualPlan';
 import { manualExerciseAllowed, manualSafety } from '../domain/manualSafety';
-import { isMinor, isOlder, mergeGeneratedPlan, RIR_CONSERVADOR, storedAnswersOf, validateOnboardingAnswers } from '../domain/onboarding';
+import { fixedWeek, isMinor, isOlder, mergeGeneratedPlan, RIR_CONSERVADOR, storedAnswersOf, validateOnboardingAnswers } from '../domain/onboarding';
 import { catalogoDivisoes } from '../domain/divisoes';
 import { listWorkouts } from '../domain/workoutRecord';
 
@@ -14,6 +14,8 @@ interface ManualOptions {
  now: number;
  clearanceConfirmed?: boolean;
  dietRequested: boolean;
+ /** Primeiro acesso v2 (T3, ADR 023): data de início, atividades fixas na semana e respostas guardadas inteiras. */
+ primeiroAcesso?: { start: DayIso };
 }
 
 function usedIds(state: StateV3) {
@@ -82,6 +84,20 @@ export function applyManualPlanToState(state: StateV3, draft: ManualDraft, optio
  for (const id of ids.historicalSessions) if (Object.hasOwn(previous.sess, id)) plan.sess[id] = previous.sess[id];
  next.catalog = { ...next.catalog, plan, revision: next.catalog.revision + 1 };
  next.settings.sched = manualSchedule(draft, generated.order);
+ if (options.primeiroAcesso) {
+  const fixed = fixedWeek(answers);
+  next.settings.sched = next.settings.sched.map((d, i) => (d.k === 'rest' && fixed[i] ? { ...fixed[i] } : d));
+  next.settings.start = options.primeiroAcesso.start;
+  // Idade, altura e peso vão para o perfil, como no applyOnboarding (sexo e rotina não entram).
+  const b = answers.body;
+  if (b && (b.age !== undefined || b.heightCm !== undefined || b.weightKg !== undefined)) {
+   const p = { name: '', goal: '', ...(next.settings.profile ?? {}) };
+   if (b.age !== undefined) p.age = b.age;
+   if (b.heightCm !== undefined) p.heightCm = b.heightCm;
+   if (b.weightKg !== undefined) p.weightKg = b.weightKg;
+   next.settings.profile = p;
+  }
+ }
  next.settings.startConfirmed = true;
  if (options.dietRequested && safety.diet?.kind === 'targets') {
   next.settings.dietTargets = withDietTargetsVersion(next.settings.dietTargets, options.today, safety.diet.targets);
@@ -90,7 +106,8 @@ export function applyManualPlanToState(state: StateV3, draft: ManualDraft, optio
  const undoKey = freeKey(next, 'onboarding-undo', options.now);
  next.recovery[undoKey] = undoRecordOf(state, 'onboarding-undo', options.now);
  // Redesenho v2: as respostas guardadas do primeiro acesso continuam as mesmas (a folha de segurança não é guardada).
- const stored = v2 && state.settings.onboarding?.answers ? structuredClone(state.settings.onboarding.answers)
+ const stored = options.primeiroAcesso ? storedAnswersOf(answers)
+  : v2 && state.settings.onboarding?.answers ? structuredClone(state.settings.onboarding.answers)
   : storedAnswersOf({ ...answers, experience: safety.experience, activities: [], food: state.settings.onboarding?.answers.food });
  next.settings.onboarding = {
   v: 1, appliedOn: options.today, answers: stored, undoKey,
