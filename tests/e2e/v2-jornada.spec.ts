@@ -23,11 +23,12 @@ async function captura(page: Page, nome: string) {
 const wiz = (page: Page) => page.locator('.as[role=dialog]');
 const continuar = (page: Page) => wiz(page).getByRole('button', { name: 'Continuar' }).click();
 
-/** Primeiro acesso até a T2: o assistente antigo (a T3 troca pelas 8 perguntas novas). */
+/** Primeiro acesso até a T2: Boas-vindas nova (r2/03) e as perguntas do assistente antigo (a T3 troca pelas 8 perguntas novas). */
 async function primeiroAcessoAntigo(page: Page) {
- await expect(wiz(page).getByRole('button', { name: 'Montar meu plano' })).toBeVisible();
+ const boasVindas = page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' });
+ await expect(boasVindas.getByRole('button', { name: /^Montar meu plano/ })).toBeVisible();
  await captura(page, 'boas-vindas');
- await wiz(page).getByRole('button', { name: 'Montar meu plano' }).click();
+ await boasVindas.getByRole('button', { name: /^Montar meu plano/ }).click();
  await wiz(page).getByText('Nenhuma dessas', { exact: false }).click();
  await captura(page, 'primeiro-acesso-seguranca');
  await continuar(page);

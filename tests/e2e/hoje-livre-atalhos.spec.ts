@@ -31,7 +31,8 @@ async function seed(page: Page, full: object) {
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText('Backup importado.', { exact: false })).toBeVisible();
  await page.goto('#inicio'); await page.reload();
- await expect(page.getByRole('heading', { name: 'Início', level: 1 })).toBeVisible();
+ // T2: o h1 do Início v2 é a saudação do desenho (html/r2/01).
+ await expect(page.locator('main h1.ini-h1')).toBeVisible();
 }
 const wiz = (page: Page) => page.locator('.as[role=dialog]');
 // Atrasa de forma determinística a gravação do estado no IndexedDB (a transação segue viva com leituras encadeadas).
@@ -55,39 +56,45 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(async ({ page }) => { expect((page as any).__errors, 'Sem erros de console').toEqual([]); });
 
-test('Hoje: o cartão mostra o 1º exercício com a carga sugerida do domínio e Começar treino', async ({ page }) => {
+// T2: o cartão Hoje do desenho (html/r2/01) mostra exercícios, tempo e grupos; a carga sugerida aparece na execução (números em cinza).
+test('Hoje: o cartão mostra o treino do dia e Começar treino; a carga sugerida do domínio aparece na execução', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
  // Semana anterior: supino 30 kg × 8 em todas as séries; a carga sugerida vem de placeholderFor + suggestNext.
  const sets = Array.from({ length: 4 }, () => ({ kg: '30', reps: '8', done: true }));
  await seed(page, backupFull({ '2026-11-04': { workouts: { UA: { sessionId: 'UA', startedAt: 1, finishedAt: 2, status: 'done', sets: 4, volume: 960 } }, log: { supino: sets } } }));
- const card = page.getByRole('region', { name: 'Hoje' });
- await expect(card.getByText('1º exercício')).toBeVisible();
- await expect(card.getByText('Supino com halteres')).toBeVisible();
- await expect(card.locator('.in-hero')).toHaveText('Carga sugerida: 30kg'); // semana leve: mantém a carga, sem seta
- await expect(card.getByRole('link', { name: 'Começar treino' })).toHaveAttribute('href', /#treino\/UA\/executar/);
+ const card = page.getByRole('region', { name: 'Upper A' });
+ await expect(card).toContainText('10 exercícios');
+ const comecar = card.getByRole('link', { name: 'Começar treino' });
+ await expect(comecar).toHaveAttribute('href', /#treino\/UA\/executar/);
+ await comecar.click();
+ // Semana leve: mantém a carga (30 kg), como sugestão em cinza na 1ª série do supino.
+ await expect(page.getByLabel('Carga (kg), série 1')).toHaveAttribute('placeholder', '30');
 });
 
-test('Hoje: dia de esporte mostra amanhã e a semana; o menu do dia guarda as funções', async ({ page }) => {
+// T2: "Amanhã", as observações da aula e o menu do dia saíram do Início (Funções sem lugar); o Treino livre fica na aba Treino.
+test('Hoje: dia de aula mostra a aula e a semana; Fiz a aula registra e pede a sensação', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-11-12T12:00:00')); // quinta: aula na rotina de exemplo
  await seed(page, backupFull({}));
- await expect(page.getByRole('heading', { name: 'Aula de jiu-jitsu', level: 2 })).toBeVisible();
- await expect(page.getByText(/^Amanhã:/)).toBeVisible();
- await expect(page.getByRole('list', { name: 'Sua semana' })).toBeVisible();
+ await expect(page.getByRole('heading', { name: 'Jiu-jitsu', level: 2 })).toBeVisible();
+ await expect(page.getByRole('list', { name: 'Semana' })).toBeVisible();
  await page.getByRole('button', { name: 'Fiz a aula' }).click();
- await expect(page.getByLabel(/Observações/)).toBeVisible();
- await page.getByRole('button', { name: 'Mais opções do dia' }).click();
- await expect(page.getByRole('menuitem', { name: 'Registrar outro dia' })).toBeVisible();
- await expect(page.getByRole('menuitem', { name: 'Trocar treino' })).toBeVisible();
- await expect(page.getByRole('menuitem', { name: 'Treino livre' })).toHaveAttribute('href', '#treino/livre');
+ await expect(page.getByText('Aula registrada.', { exact: true })).toBeVisible();
+ await expect(page.getByRole('group', { name: 'Como terminou' })).toBeVisible();
+ await expect(page.getByRole('button', { name: 'Mais opções do dia' })).toHaveCount(0);
+ await expect(page.getByLabel(/Observações/)).toHaveCount(0);
 });
 
-test('Hoje: com hideDietNumbers, a linha da dieta e as opções da refeição não mostram kcal', async ({ page }) => {
+test('Hoje: com hideDietNumbers, o cartão da dieta e as opções da refeição não mostram kcal', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
  await seed(page, backupFull({}, { onboarding: { v: 1, appliedOn: '2026-10-18', dietTargetsDisabled: false, hideDietNumbers: true, answers: { goal: 'saude', experience: 'nunca', daysPerWeek: 3, duration: 'medio', place: 'academia', activities: [] } } }));
- const line = page.locator('a.in-dieta');
+ // T2: a linha da dieta virou o cartão de calorias (html/r2/01); com hideDietNumbers ele conta refeições.
+ const line = page.locator('a.ini-calorias');
  await expect(line).toContainText('0 de 5 refeições');
  await expect(line).not.toContainText('kcal');
+ await expect(page.getByRole('img', { name: /^Refeições: / })).toBeVisible();
  await line.click();
+ await expect(page).toHaveURL(/#dieta$/);
+ await page.goto('#dieta/cafe');
  await expect(page.locator('.dt-options')).toBeVisible();
  await expect(page.locator('.dt-options')).not.toContainText('kcal');
 });
@@ -127,7 +134,7 @@ test('Treino livre: escolher da biblioteca, registrar, concluir; não marca o di
  // O treino do plano de hoje continua pendente no Início, e o livre aparece entre os outros treinos.
  await page.goto('#inicio');
  await expect(page.getByRole('link', { name: 'Começar treino' })).toBeVisible();
- await expect(page.locator('.in-others')).toContainText('Treino livre');
+ await expect(page.getByRole('region', { name: 'Treino livre' }).getByText('Feito', { exact: true })).toBeVisible();
 });
 
 // Regressão do CI (run 44598078875): com a gravação lenta, a série só sobrevive ao reload depois de gravada, e o app a mantém depois disso.
@@ -155,16 +162,20 @@ test('PWA: o manifesto tem os atalhos Treino de hoje, Registrar peso e Dieta, ap
  const names = manifest.shortcuts.map((s: any) => s.name);
  expect(names).toEqual(['Treino de hoje', 'Registrar peso', 'Dieta']);
  const h1: Record<string, string> = { 'Treino de hoje': 'Início', 'Registrar peso': 'Evolução', Dieta: 'Dieta' };
+ // T2: o h1 do Início v2 é a saudação do desenho.
+ const titulo = (nome: string) => nome === 'Início' ? page.locator('main h1.ini-h1') : page.getByRole('heading', { name: nome, level: 1 });
  for (const s of manifest.shortcuts) {
   expect(s.url.startsWith(base)).toBe(true);
   await page.goto(new URL(s.url, baseURL).toString());
-  await expect(page.getByRole('heading', { name: h1[s.name], level: 1 })).toBeAttached();
+  await expect(titulo(h1[s.name]!)).toBeAttached();
  }
 });
 
 test('Assistente: o voltar do celular recua um passo, sem guardar as respostas de saúde', async ({ page }) => {
  await page.goto('./');
- await wiz(page).getByRole('button', { name: 'Montar meu plano' }).click();
+ // T2: as Boas-vindas v2 (html/r2/03) abrem antes do assistente.
+ const boasVindas = page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' });
+ await boasVindas.getByRole('button', { name: /^Montar meu plano/ }).click();
  await expect(wiz(page).getByText('Passo 1 de 10')).toBeVisible();
  await wiz(page).getByText('Nenhuma dessas').click();
  await wiz(page).getByRole('button', { name: 'Continuar' }).click();
@@ -176,7 +187,7 @@ test('Assistente: o voltar do celular recua um passo, sem guardar as respostas d
  const leaked = await page.evaluate(() => JSON.stringify([history.state, { ...sessionStorage }, { ...localStorage }]));
  expect(leaked).not.toMatch(/nenhum|safety|seguran/i);
  await page.goBack();
- await expect(wiz(page).getByRole('button', { name: 'Montar meu plano' })).toBeVisible();
+ await expect(boasVindas.getByRole('button', { name: /^Montar meu plano/ })).toBeVisible();
  await expect(page).toHaveURL(/\/Projeto-Treino\/|#inicio|\/$/);
 });
 

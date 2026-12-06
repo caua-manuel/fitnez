@@ -31,9 +31,9 @@ test('aviso de importação pode ser dispensado', async ({ page }) => {
 });
 
 test('sino abre a folha Avisos (diálogo modal, fundo inerte, Escape devolve o foco)', async ({ page }) => {
-  await page.goto('#inicio');
-  // Usuário novo: a escolha da data de início abre primeiro; o sino só é alcançável depois dela.
-  await page.getByRole('button', { name: 'Decidir depois' }).click();
+  // T2: o Início v2 (html/r2/01) não tem o cabeçalho com o sino (a atualização virou a faixa do Início);
+  // o sino continua no cabeçalho das telas antigas, como o Perfil. Abrir direto no Perfil não abre as Boas-vindas.
+  await page.goto('#perfil');
   const bell = page.getByRole('button', { name: /^Avisos/ });
   await expect(bell).toBeVisible();
   await expect(page.locator('.bell-dot')).toHaveCount(0);

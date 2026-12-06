@@ -32,7 +32,8 @@ async function seed(page: Page, full: object) {
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText('Backup importado.', { exact: false })).toBeVisible();
  await page.goto('#inicio'); await page.reload();
- await expect(page.getByRole('heading', { name: 'Início', level: 1 })).toBeVisible();
+ // T2: o h1 do Início v2 é a saudação do desenho (html/r2/01).
+ await expect(page.locator('main h1.ini-h1')).toBeVisible();
 }
 const dia = async (page: Page) => (await state(page)).history?.days?.['2026-11-11'];
 const semanaPassada = { '2026-11-04': { workouts: { UA: { sessionId: 'UA', startedAt: 1, finishedAt: 2, status: 'done', sets: 4, volume: 960 } }, log: { supino: Array.from({ length: 4 }, () => ({ kg: '30', reps: '8', done: true })) } } };
@@ -62,7 +63,9 @@ test('Atalho Treino de hoje: em dia sem academia cai no Início com a explicaç�
  await seed(page, backupFull({}));
  await page.goto('#treino/_/hoje');
  await expect(page).toHaveURL(/#inicio$/);
- await expect(page.getByRole('heading', { name: 'Aula de jiu-jitsu', level: 2 })).toBeVisible();
+ // T2: o cartão do dia de aula do Início v2 se chama "Jiu-jitsu" e traz "Fiz a aula".
+ await expect(page.getByRole('heading', { name: 'Jiu-jitsu', level: 2 })).toBeVisible();
+ await expect(page.getByRole('button', { name: 'Fiz a aula' })).toBeVisible();
 });
 
 test('Treino livre: adicionar exercício na execução sem perder séries; reordenar e remover só o que não começou', async ({ page }) => {

@@ -22,7 +22,8 @@ test.afterEach(async ({ page }) => { expect((page as any).__errors, 'Sem erros d
 
 async function answer(page: Page, opts: { safety: string; sport?: boolean; body?: boolean }) {
  await page.goto('./');
- await wiz(page).getByRole('button', { name: 'Montar meu plano' }).click();
+ // T2: as Boas-vindas v2 (html/r2/03) abrem antes do assistente; "Montar meu plano" leva ao passo 1.
+ await page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' }).getByRole('button', { name: /^Montar meu plano/ }).click();
  await expect(wiz(page).getByRole('heading', { level: 1 })).toBeFocused();
  await expect(wiz(page).getByText('Passo 1 de 10')).toBeVisible();
  // Nada pré-marcado no passo de segurança.

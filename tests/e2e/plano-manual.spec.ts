@@ -219,9 +219,14 @@ test('idade informada abaixo de 14 bloqueia ao pular as metas', async ({ page })
  await expect(wizard(page).getByRole('button')).toHaveCount(1);
 });
 
-test('produção padrão oculta a opção de plano manual', async ({ page }) => {
+// T2: as Boas-vindas v2 (html/r2/03) têm "Eu mesmo monto", que leva às Divisões prontas da aba Treino (ADR 018, revisão da T2).
+// Na produção padrão o assistente manual antigo ("Alguma destas situações") continua fora do caminho.
+test('produção padrão: Eu mesmo monto leva às Divisões, sem o assistente manual antigo', async ({ page }) => {
  test.skip(enabled, 'Requer build padrão');
  await page.goto('./');
- await expect(wizard(page).getByRole('button', { name: 'Montar meu plano' })).toBeVisible();
- await expect(wizard(page).getByRole('button', { name: 'Eu mesmo monto', exact: true })).toHaveCount(0);
+ const bv = page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' });
+ await expect(bv.getByRole('button', { name: /^Montar meu plano/ })).toBeVisible();
+ await bv.getByRole('button', { name: /^Eu mesmo monto/ }).click();
+ await expect(page).toHaveURL(/#treino\/divisoes$/);
+ await expect(heading(page, /Alguma destas situações/)).toHaveCount(0);
 });

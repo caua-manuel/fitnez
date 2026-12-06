@@ -26,7 +26,8 @@ test.afterEach(async ({ page }) => { expect((page as any).__errors, 'Sem erros d
 interface Run { safety: string; goal: string; sex: string; age: string; h: string; w: string; style?: string; allergy?: string; meals?: string; dedication?: string; theme?: string }
 async function answer(page: Page, r: Run) {
  await page.goto('./');
- await wiz(page).getByRole('button', { name: 'Montar meu plano' }).click();
+ // T2: as Boas-vindas v2 (html/r2/03) abrem antes do assistente.
+ await page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' }).getByRole('button', { name: /^Montar meu plano/ }).click();
  await expect(wiz(page).getByText('Passo 1 de 10')).toBeVisible();
  await wiz(page).getByText(r.safety, { exact: true }).click(); await next(page);
  await wiz(page).getByText(r.goal, { exact: true }).click(); await next(page);

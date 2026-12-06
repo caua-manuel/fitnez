@@ -62,7 +62,9 @@ async function record(page: Page) {
 test.use({ viewport: { width: 390, height: 844 } });
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 740 }]) {
- test(`execução em ${viewport.width}×${viewport.height}: o histórico longo empurra as ações`, async ({ page }) => {
+ // T2 (R2 seção 0.4): a barra de ações ficou fixa no rodapé ao rolar. O histórico longo continua inteiro e
+ // nunca fica coberto: rolado para a vista, ele termina acima da barra de ações.
+ test(`execução em ${viewport.width}×${viewport.height}: o histórico longo não fica sob as ações`, async ({ page }) => {
   const exercise = 'Agachamento com barra e pausa no fundo com os pés afastados';
   await page.setViewportSize(viewport);
   await seed(page, { '2026-12-02': { log: { agach: Array.from({ length: 4 }, () => row(true, '12345678.25', '12345678')) } } }, false, exercise);
@@ -72,9 +74,11 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 740 }
   const skip = page.getByRole('button', { name: 'Pular exercício' });
   await expect(history).toBeVisible();
   await expect(skip).toBeVisible();
+  await history.evaluate(el => el.scrollIntoView({ block: 'center' }));
   const text = (await history.boundingBox())!;
   const action = (await skip.boundingBox())!;
   expect(text.y + text.height).toBeLessThanOrEqual(action.y);
+  expect(await history.evaluate(el => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + 4, r.bottom - 2)); })).toBe(true);
   await expect(history).toHaveText('Última vez: 12345678,25 kg × 12345678 · Hoje: subir para 12345683,25 kg');
   const lineHeight = await history.evaluate(el => Number.parseFloat(getComputedStyle(el).lineHeight));
   expect(text.height).toBeGreaterThan(lineHeight);

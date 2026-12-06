@@ -9,7 +9,21 @@ const stored = (page: Page) => page.evaluate(async () => {
  return state;
 });
 const noHScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-const welcome = (page: Page) => page.locator('.as[role=dialog]');
+// T2: as Boas-vindas v2 (html/r2/03). "Usar o plano padrão" e "Decidir depois" saíram (Funções sem lugar, RELATORIO-T2):
+// a data de início se escolhe no Início ("Começar o plano hoje") ou no Perfil ("Meu plano"), com as mesmas regras.
+const welcome = (page: Page) => page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' });
+async function comecarPeloInicio(page: Page) {
+ // "Usar o plano padrão" saiu das Boas-vindas: sem data confirmada, o Início já mostra o plano padrão da semana,
+ // e a confirmação fica no Perfil ("Meu plano" > "Salvar" com a segunda-feira sugerida já preenchida), na mesma sessão.
+ await expect(welcome(page)).toBeVisible();
+ await page.reload(); // na mesma sessão as Boas-vindas não voltam
+ await expect(page.locator('main h1.ini-h1')).toBeVisible();
+ await page.goto('#perfil');
+ await page.getByRole('button', { name: /Meu plano/ }).click();
+ const folha = page.getByRole('dialog', { name: 'Data de início do plano' });
+ await folha.getByRole('button', { name: 'Salvar', exact: true }).click();
+ await expect(folha).toHaveCount(0);
+}
 
 test.use({ viewport: { width: 360, height: 800 } });
 test.beforeEach(async ({ page }) => {
@@ -23,9 +37,10 @@ test('Primeira abertura: usuário novo vê o assistente de início', async ({ pa
  await page.goto('./');
  const dialog = welcome(page);
  await expect(dialog).toBeVisible();
- await expect(dialog.getByRole('heading', { level: 1, name: 'Vamos montar seu plano' })).toBeFocused();
- await expect(dialog.getByRole('button', { name: 'Montar meu plano' })).toBeVisible();
- await expect(dialog.getByRole('button', { name: 'Usar o plano padrão' })).toBeVisible();
+ await expect(dialog.getByRole('heading', { level: 1, name: 'Oi! Eu sou o Frango.' })).toBeFocused();
+ await expect(dialog.getByRole('button', { name: /^Montar meu plano/ })).toBeVisible();
+ await expect(dialog.getByRole('button', { name: /^Eu mesmo monto/ })).toBeVisible();
+ await expect(dialog.getByRole('button', { name: 'Usar o plano padrão' })).toHaveCount(0);
  await expect(dialog.getByText('não substitui nutricionista, médico ou educador físico', { exact: false })).toBeVisible();
  expect((await stored(page)).settings.startConfirmed).toBe(false);
  expect(await noHScroll(page)).toBe(true);
@@ -35,26 +50,26 @@ test('Primeira abertura: plano de exemplo mantém a segunda-feira sugerida e nã
  await page.goto('./');
  await expect(welcome(page)).toBeVisible();
  const before = (await stored(page)).settings.start;
- await welcome(page).getByRole('button', { name: 'Usar o plano padrão' }).click();
- await expect(welcome(page).getByRole('radio').first()).toBeChecked();
- await welcome(page).getByRole('button', { name: 'Usar o plano padrão' }).click();
- await expect(welcome(page)).toHaveCount(0);
+ await comecarPeloInicio(page);
  await expect.poll(async () => (await stored(page)).settings.startConfirmed).toBe(true);
  expect((await stored(page)).settings.start).toBe(before);
  await page.evaluate(() => sessionStorage.clear());
- await page.reload();
- await expect(page.getByRole('heading', { name: 'Início', level: 1 })).toBeAttached();
+ await page.goto('#inicio'); await page.reload(); // nova sessão no Início: com a data confirmada, as Boas-vindas não voltam
+ await expect(page.locator('main h1.ini-h1')).toBeAttached();
  await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeVisible();
  await expect(welcome(page)).toHaveCount(0);
 });
 
-test('Primeira abertura: plano de exemplo com outra data usa a segunda da semana', async ({ page }) => {
+test('Primeira abertura: plano padrão com outra data (Perfil) usa a segunda da semana', async ({ page }) => {
  await page.goto('./');
- await welcome(page).getByRole('button', { name: 'Usar o plano padrão' }).click();
- await welcome(page).getByText('Outra data', { exact: true }).click();
- await page.getByLabel('Data de início').fill('2030-03-13');
- await welcome(page).getByRole('button', { name: 'Usar o plano padrão' }).click();
- await expect(welcome(page)).toHaveCount(0);
+ await expect(welcome(page)).toBeVisible();
+ await page.reload();
+ await page.goto('#perfil');
+ await page.getByRole('button', { name: /Meu plano/ }).click();
+ const dlg = page.getByRole('dialog', { name: 'Data de início do plano' });
+ await dlg.getByLabel('Data de início').fill('2030-03-13');
+ await dlg.getByRole('button', { name: 'Salvar', exact: true }).click();
+ await expect(dlg).toHaveCount(0);
  await expect.poll(async () => (await stored(page)).settings.startConfirmed).toBe(true);
  expect((await stored(page)).settings.start).toBe('2030-03-11');
  await page.evaluate(() => sessionStorage.clear());
@@ -63,10 +78,10 @@ test('Primeira abertura: plano de exemplo com outra data usa a segunda da semana
  await expect(welcome(page)).toHaveCount(0);
 });
 
-test('Primeira abertura: decidir depois mantém sem confirmar e não insiste na mesma sessão', async ({ page }) => {
+test('Primeira abertura: sem escolher nada fica sem confirmar e não insiste na mesma sessão', async ({ page }) => {
  await page.goto('./');
- await welcome(page).getByRole('button', { name: 'Decidir depois' }).click();
- await expect(welcome(page)).toHaveCount(0);
+ await expect(welcome(page)).toBeVisible();
+ await expect(welcome(page).getByRole('button', { name: 'Decidir depois' })).toHaveCount(0);
  expect((await stored(page)).settings.startConfirmed).toBe(false);
  await page.reload();
  await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeVisible();
@@ -139,8 +154,10 @@ test.describe('Apagar todos os meus dados', () => {
   expect(after.settings.startConfirmed).toBe(false);
   expect(after.revision).toBeGreaterThan(before.revision);
   expect(await page.evaluate(() => sessionStorage.getItem('treino12:cursor:x:y'))).toBeNull();
-  await welcome(page).getByRole('button', { name: 'Decidir depois' }).click();
-  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Perfil', exact: true }).click();
+  // "Eu mesmo monto" sai das Boas-vindas para a aba Treino; de lá vai ao Perfil.
+  await welcome(page).getByRole('button', { name: /^Eu mesmo monto/ }).click();
+  await expect(welcome(page)).toHaveCount(0);
+  await page.goto('#perfil');
   await expect(page.getByText('Seu nome', { exact: true }).first()).toBeVisible();
  });
 });

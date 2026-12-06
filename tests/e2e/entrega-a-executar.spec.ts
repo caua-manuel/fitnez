@@ -100,6 +100,7 @@ test('Executar: sair no meio e voltar mostra Continuar treino com tudo preservad
  await kg(page, 1).fill('30'); await reps(page, 1).fill('8');
  await done(page, 1).click();
  await expect(page.getByRole('timer')).toBeVisible();
+ await page.clock.resume(); // T2: o Início v2 chega por import() com Suspense, que usa timer
  await minimizar(page).click();
  await expect(page).toHaveURL(/#inicio$/);
  await expect.poll(async () => (await dayRecord(page))?.workout?.status).toBe('partial');

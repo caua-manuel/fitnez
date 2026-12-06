@@ -262,8 +262,9 @@ test('9. a execução de um treino da divisão mostra o RIR do exercício e a no
  await page.getByRole('button', { name: /^Step-up baixo/ }).click();
  await expect(page.getByRole('heading', { name: 'Step-up baixo', exact: true })).toBeVisible();
  await expect(page.locator('.r1-nota')).toHaveText('só se o joelho estiver confortável');
- await page.getByText('Dicas do exercício', { exact: true }).click();
- await expect(page.getByText(/2–3 .*ainda sobrando/)).toBeVisible();
+ // T2 (R2 seção 0.3): as dicas saíram da tela e moram na folha "Como fazer", seção "Dicas do exercício".
+ await page.getByRole('button', { name: 'Como fazer' }).click();
+ await expect(page.getByRole('region', { name: 'Dicas do exercício' }).getByText(/2–3 .*ainda sobrando/)).toBeVisible();
 });
 
 // ---------- T1.1: correções do dono ----------

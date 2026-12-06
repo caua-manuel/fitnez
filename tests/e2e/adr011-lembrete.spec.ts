@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => { errors = watchErrors(page); });
 test.afterEach(() => { expect(errors, 'Sem exceções nem erros de console').toEqual([]); });
 
 const reminder = (page: import('@playwright/test').Page) => page.getByRole('complementary', { name: /^(Guarde uma cópia dos seus dados|Backup pendente|Guardou o arquivo\?)$/ });
-// No Início o lembrete é a linha compacta .backup-line (título "Backup pendente"); o Perfil mantém o cartão completo.
+// T2: o Início v2 (html/r2/01) não tem a linha de backup; o lembrete ficou só no cartão completo do Perfil (Funções sem lugar, RELATORIO-T2).
 async function reopen(page: import('@playwright/test').Page, hash: string) {
  await page.goto(`#${hash}`); await page.reload(); await page.waitForLoadState('networkidle');
  await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeAttached();
@@ -26,26 +26,29 @@ test('lembrete: conta dias de uso, não de calendário; "Agora não" adia só ho
  // 36 dias de calendário sem abrir: abrir sem gravar não conta, e o calendário sozinho não dispara.
  await page.clock.setFixedTime(new Date('2026-12-31T12:00:00'));
  await reopen(page, 'inicio');
- await expect(page.getByRole('heading', { name: 'Início', level: 1 })).toBeFocused();
+ await expect(page.locator('main h1')).toBeFocused();
+ await expect(page.locator('.backup-line')).toHaveCount(0);
+ await reopen(page, 'perfil');
  await expect(reminder(page)).toHaveCount(0);
  expect((await readDb(page)).meta.usage.daysSinceBackup).toBe(6);
 
- // 7º dia de uso: aparece no Início.
- await reopen(page, 'perfil');
+ // 7º dia de uso: aparece no Perfil (o Início v2 não mostra a linha de backup).
  await simulateUsageDays(page, '2026-12-31', 1);
  await reopen(page, 'inicio');
+ await expect(page.locator('.backup-line')).toHaveCount(0);
+ await reopen(page, 'perfil');
  await expect(reminder(page)).toBeVisible();
- await expect(reminder(page)).toHaveAccessibleName('Backup pendente');
+ await expect(reminder(page)).toHaveAccessibleName('Guarde uma cópia dos seus dados');
 
  // "Agora não": some hoje (mesmo recarregando) e volta amanhã.
  await reminder(page).getByRole('button', { name: 'Agora não' }).click();
  await expect(page.locator('.ui-toast-text')).toHaveText('Lembramos de novo amanhã.');
  await expect(reminder(page)).toHaveCount(0);
  expect((await readDb(page)).meta.prompts.backupSnoozedOn).toBe('2026-12-31');
- await reopen(page, 'inicio');
+ await reopen(page, 'perfil');
  await expect(reminder(page)).toHaveCount(0);
  await page.clock.setFixedTime(new Date('2027-01-01T09:00:00'));
- await reopen(page, 'inicio');
+ await reopen(page, 'perfil');
  await expect(reminder(page)).toBeVisible();
 
  // "Fazer backup agora" gera o arquivo e pergunta; "Ainda não" não confirma.
@@ -55,7 +58,7 @@ test('lembrete: conta dias de uso, não de calendário; "Agora não" adia só ho
  await expect(reminder(page)).toHaveAccessibleName('Guardou o arquivo?');
  await expect(reminder(page).getByText('Guardou o arquivo?', { exact: true })).toBeFocused();
  await reminder(page).getByRole('button', { name: 'Ainda não' }).click();
- await expect(reminder(page)).toHaveAccessibleName('Backup pendente');
+ await expect(reminder(page)).toHaveAccessibleName('Guarde uma cópia dos seus dados');
  expect((await readDb(page)).meta.lastBackupConfirmedAt).toBeNull();
 
  // "Sim, guardei": confirma, zera a contagem e o lembrete some de vez.
@@ -69,7 +72,7 @@ test('lembrete: conta dias de uso, não de calendário; "Agora não" adia só ho
  expect(after.meta.usage.daysSinceBackup).toBe(0);
  expect(typeof after.meta.lastBackupConfirmedAt).toBe('number');
  expect(after.history).toEqual(file.state.history);
- await reopen(page, 'inicio');
+ await reopen(page, 'perfil');
  await expect(reminder(page)).toHaveCount(0);
 });
 

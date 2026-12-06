@@ -33,7 +33,8 @@ async function seed(page: Page, days: Record<string, any> = {}) {
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText('Backup importado.', { exact: false })).toBeVisible();
  await page.goto('#inicio'); await page.reload();
- await expect(page.getByRole('heading', { name: 'Início', level: 1 })).toBeVisible();
+ // T2: o h1 do Início v2 é a saudação do desenho (html/r2/01).
+ await expect(page.locator('main h1.ini-h1')).toBeVisible();
 }
 const noHScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 const openDados = async (page: Page) => { await page.goto('#perfil'); await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeVisible(); await page.locator('#dados-cabeca').click(); };
@@ -61,45 +62,33 @@ test.describe('Como terminou e observações', () => {
   await page.screenshot({ path: info.outputPath('escala-390.png'), fullPage: true });
  });
 
- test('observações são opcionais, salvam, editam, voltam ao desfazer e somem ao apagar o texto', async ({ page }) => {
+ // T2: o campo de observações saiu do Início v2 (html/r2/01 não tem; Funções sem lugar). A observação já gravada
+ // continua no registro: desmarcar e desfazer devolvem aula, nota e observação; desmarcar de vez remove sem deixar lixo.
+ test('observação gravada volta ao desfazer e some ao desmarcar a aula', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-12T12:00:00'));
-  await page.goto('./'); await seed(page);
-  await page.getByRole('button', { name: 'Fiz a aula' }).click();
-  const campo = page.getByLabel(OBS);
-  await expect(campo).toBeVisible();
-  await expect(campo).toHaveAttribute('maxlength', '300');
-  // Sem observação: nota e aula salvam normalmente.
-  await page.getByRole('button', { name: 'Nota 2 de 5' }).click();
-  await expect.poll(async () => (await state(page)).history.days['2026-11-12']?.feel).toBe(2);
-  expect((await state(page)).history.days['2026-11-12'].notes).toBeUndefined();
-  // Digitar e sair do campo grava.
-  await campo.fill('Sparring pesado, ombro um pouco travado');
-  await campo.blur();
-  await expect.poll(async () => (await state(page)).history.days['2026-11-12']?.notes?.['aula-bjj']).toBe('Sparring pesado, ombro um pouco travado');
-  await page.reload();
-  await expect(page.getByLabel(OBS)).toHaveValue('Sparring pesado, ombro um pouco travado');
-  // Editar preserva a nota e troca o texto.
-  await page.getByLabel(OBS).fill('Ombro melhor');
-  await page.getByLabel(OBS).blur();
-  await expect.poll(async () => (await state(page)).history.days['2026-11-12']?.notes?.['aula-bjj']).toBe('Ombro melhor');
-  expect((await state(page)).history.days['2026-11-12'].feel).toBe(2);
-  // Desmarcar e desfazer devolvem aula, nota e observação.
+  await page.goto('./');
+  await seed(page, { '2026-11-12': { acts: { bjj: true }, feel: 2, notes: { 'aula-bjj': 'Ombro melhor' } } });
+  await expect(page.getByLabel(OBS)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Nota 2 de 5' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Desmarcar aula' }).click();
   await expect(page.getByRole('button', { name: 'Fiz a aula' })).toBeVisible();
-  await page.locator('.ui-toast').getByRole('button', { name: 'Desfazer' }).click();
-  await expect(page.getByLabel(OBS)).toHaveValue('Ombro melhor');
-  await expect(page.getByRole('button', { name: 'Nota 2 de 5' })).toHaveAttribute('aria-pressed', 'true');
-  // Apagar o texto remove a chave sem deixar lixo.
-  await page.getByLabel(OBS).fill('');
-  await page.getByLabel(OBS).blur();
   await expect.poll(async () => (await state(page)).history.days['2026-11-12']?.notes).toBeUndefined();
+  await page.locator('.ui-toast').getByRole('button', { name: 'Desfazer' }).click();
+  await expect(page.getByRole('button', { name: 'Nota 2 de 5' })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => (await state(page)).history.days['2026-11-12']?.notes?.['aula-bjj']).toBe('Ombro melhor');
+  expect((await state(page)).history.days['2026-11-12'].feel).toBe(2);
+  // Trocar a nota preserva a observação.
+  await page.getByRole('button', { name: 'Nota 3 de 5' }).click();
+  await expect.poll(async () => (await state(page)).history.days['2026-11-12']?.feel).toBe(3);
+  expect((await state(page)).history.days['2026-11-12'].notes['aula-bjj']).toBe('Ombro melhor');
  });
 
  test('registro antigo, sem observações, continua abrindo', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-12T12:00:00'));
   await page.goto('./');
   await seed(page, { '2026-11-12': { acts: { bjj: true }, feel: 4 } });
-  await expect(page.getByLabel(OBS)).toHaveValue('');
+  await expect(page.getByText('Aula registrada.', { exact: true })).toBeVisible();
+  await expect(page.getByLabel(OBS)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Nota 4 de 5' })).toHaveAttribute('aria-pressed', 'true');
  });
 
@@ -107,7 +96,9 @@ test.describe('Como terminou e observações', () => {
   await page.clock.setFixedTime(new Date('2026-11-12T12:00:00'));
   await page.goto('./');
   await seed(page, { '2026-11-12': { acts: { bjj: true }, feel: 3, notes: { 'aula-bjj': 'Treino de passagem' } } });
-  await expect(page.getByLabel(OBS)).toHaveValue('Treino de passagem');
+  // O Início v2 não mostra o campo; a observação importada fica guardada no registro do dia.
+  await expect(page.getByRole('button', { name: 'Nota 3 de 5' })).toHaveAttribute('aria-pressed', 'true');
+  expect((await state(page)).history.days['2026-11-12'].notes['aula-bjj']).toBe('Treino de passagem');
  });
 });
 
@@ -155,8 +146,12 @@ test.describe('Instalar na tela inicial', () => {
  // ADR 011 (1.4): o atalho fixo saiu do Início; a instalação é oferecida no fim do primeiro treino e fica no Perfil.
  test('Início sem atalho fixo de instalar; Perfil continua oferecendo', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('dialog', { name: 'Vamos montar seu plano' }).getByRole('button', { name: 'Decidir depois' }).click();
-  await expect(page.getByRole('heading', { name: 'Monte seu plano' })).toBeVisible();
+  // T2: as Boas-vindas v2 (html/r2/03) não oferecem instalar; o Início (aberto de novo na mesma sessão) também não.
+  const boasVindas = page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' });
+  await expect(boasVindas).toBeVisible();
+  await expect(page.getByRole('button', { name: /Instalar|Adicionar à tela/ })).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('main h1.ini-h1')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Instalar na tela inicial' })).toHaveCount(0);
   await page.goto('#perfil');
   await page.getByRole('button', { name: /^Dados neste aparelho/ }).click();
@@ -196,7 +191,7 @@ test.describe('Instalar na tela inicial', () => {
   await expect(page.getByRole('button', { name: 'Instalar na tela inicial' })).toHaveCount(0);
   await expect(page.getByText('App instalado', { exact: true })).toBeVisible();
   await page.goto('#inicio');
-  await expect(page.getByRole('heading', { name: 'Início', level: 1 })).toBeAttached();
+  await expect(page.locator('main h1.ini-h1')).toBeAttached();
   await expect(page.getByRole('button', { name: 'Instalar na tela inicial' })).toHaveCount(0);
  });
 });
