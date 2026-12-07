@@ -93,4 +93,4 @@
 .v2-tela :focus-visible,.v2-folha :focus-visible{outline:3px solid var(--fz-brand);outline-offset:2px}
 @media(prefers-reduced-motion:no-preference){.v2-folha{animation:v2-sobe 220ms cubic-bezier(.2,.8,.2,1)}}
 @keyframes v2-sobe{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
-@media(min-width:48rem){.v2-tela{max-width:30rem;margin:0 auto}.v2-rodape{left:50%;right:auto;width:min(100%,30rem);transform:translateX(-50%);box-sizing:border-box}}
+@media(min-width:48rem){.v2-tela{max-width:30rem;margin:0 auto}.v2-rodape{left:50%;right:auto;width:calc(var(--sheet-width) - 2px);transform:translateX(-50%);box-sizing:border-box}}
