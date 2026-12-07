@@ -1,4 +1,5 @@
 import type { Exercise, Payload } from '../application/repository';
+import { activityFor, anyDayTypeOf, type AnyDayType } from './dayActivity';
 import { DIAS_SEMANA, exercicioDoCatalogo, rascunhoDaDivisao, recomendarDivisao, tipoDoTreino, type DivisaoJson } from './divisoes';
 import { exerciseSourceId } from './exerciseImages';
 import type { ManualDraft } from './manualPlan';
@@ -106,4 +107,22 @@ export function notaDasAtividades(nomes: readonly string[]): string | null {
  const lista = n.length === 1 ? n[0] : `${n.slice(0, -1).join(', ')} e ${n[n.length - 1]}`;
  const texto = lista.charAt(0).toUpperCase() + lista.slice(1);
  return `${texto} ${n.length === 1 ? 'entra' : 'entram'} na semana e ${n.length === 1 ? 'conta' : 'contam'} para a ofensiva.`;
+}
+
+/**
+ * Número "Calorias por dia" do Plano pronto (T3.1): a meta dos dias de treino da semana que vai ser gravada, pela
+ * mesma regra de tipo de dia que o Início e a Dieta usam (`anyDayTypeOf`). Antes ele mostrava o maior valor da semana
+ * inteira (o dia de jiu-jitsu, por exemplo) com o rótulo "dia de treino". Perna e academia podem diferir: aí é faixa.
+ */
+export function caloriasDoPlano(dias: Readonly<Partial<Record<AnyDayType, { kcal: number }>>>, sched: readonly Payload[], nomeDoTreino: (id: string) => string | undefined): { treinoMin: number; treinoMax: number; rotulo: 'dia de treino' | 'todos os dias' } {
+ const kcal = (t: AnyDayType) => (t === 'esporte' ? dias.esporte ?? dias.volei : dias[t])?.kcal ?? 0;
+ const treino: number[] = [], todos: number[] = [];
+ for (let d = 0; d < 7; d++) {
+  const act = activityFor({ sched: sched as Payload[], weekday: d });
+  const t = anyDayTypeOf(act, act.kind === 'gym' ? nomeDoTreino(act.sessionId) : undefined);
+  todos.push(kcal(t));
+  if (act.kind === 'gym') treino.push(kcal(t));
+ }
+ const base = treino.length ? treino : todos;
+ return { treinoMin: Math.min(...base), treinoMax: Math.max(...base), rotulo: new Set(todos).size === 1 ? 'todos os dias' : 'dia de treino' };
 }

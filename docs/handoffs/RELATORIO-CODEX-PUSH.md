@@ -102,3 +102,13 @@ URL e horário de deploy do Worker pendentes. As verificações HTTP da etapa 2f
 Depois de publicar, abra o Fitnez pelo ícone no iPhone. Em **Perfil → Notificações**, ligue um lembrete para 15 a 30 minutos à frente e use **Enviar teste**. Feche o app, bloqueie a tela e aguarde o lembrete agendado. Toque na notificação para conferir se ela abre a tela certa.
 
 Em emergência, remova `VITE_PUSH_URL` e `VITE_PUSH_PUBLIC_KEY` de `pages.yml` e publique o app novamente para esconder os lembretes. O dono pode remover o Worker depois com `wrangler delete --name fitnez-push`.
+
+### Retomada em 2 de dezembro de 2026
+
+- Antes de enviar o segredo, confirmei `name = "fitnez-push"` em `server/wrangler.toml`. A consulta de deployments devolveu o código Cloudflare `10007`, pois esse Worker ainda não existia na conta.
+- O segredo `VAPID` foi enviado a partir do arquivo existente do Fitnez. A lista confirmou somente o nome `VAPID`. O binding `REMINDERS` aponta para o Durable Object `Reminders` do próprio Worker.
+- A Cloudflare registrou a versão `a5ff2fcb-1225-4f94-9284-4fed59c6f385` às **00h34min41s (Brasília)**. A URL do Fitnez é [`fitnez-push`](https://fitnez-push.capi-ponte-apple-pay.workers.dev) e é distinta da URL do Capi. O Capi não foi alterado.
+- HTTP (PUT sem Authorization, OPTIONS do Fitnez, OPTIONS de outra origem, respectivamente) `401`, `204`, `403`.
+- O build local de produção passou com 1.457 testes do app, 8 do Worker e 21 de configuração. JavaScript inicial de 176,4 KB gzip. A CSP de conexão permite `'self'` e a URL do Worker.
+- O commit `fdc000f` chegou à `main` com os lembretes e o plano manual habilitados. O [workflow de publicação](https://github.com/caua-manuel/fitnez/actions/runs/46803894752) passou, incluindo o job `publicar`, concluído às **00h45min19s (Brasília)**. A [página pública](https://caua-manuel.github.io/fitnez/) respondeu com HTTP `200` e a CSP esperada.
+- Pendente no iPhone físico. Abra o app instalado, ligue um lembrete para 15 a 30 minutos à frente e toque em **Enviar teste**. Feche o app, bloqueie a tela e confira se o lembrete agendado chega e abre a tela esperada.

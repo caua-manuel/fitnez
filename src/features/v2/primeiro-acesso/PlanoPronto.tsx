@@ -6,13 +6,14 @@ import { applyManualPlan } from '../../../application/manualPlan';
 import { applyOnboarding, previewOnboarding } from '../../../application/onboarding';
 import type { Payload } from '../../../application/repository';
 import { addDays, mondayOf, type DayIso } from '../../../domain/calendar';
+import { atividadeCurta } from '../../../domain/dayActivity';
 import type { MealKey } from '../../../domain/diet';
 import { recomendarDivisao, tipoDoTreino } from '../../../domain/divisoes';
 import { exerciseSourceId } from '../../../domain/exerciseImages';
 import { manualSafety } from '../../../domain/manualSafety';
 import { buildDietTargetsFromAnswers, defaultOnboardingStart, type Duration, type OnboardingAnswers } from '../../../domain/onboarding';
 import { localDayOf } from '../../../domain/planStart';
-import { caminhoDoPlano, idsEvitados, notaDasAtividades, rascunhoDoPrimeiroAcesso, semTrocaTexto, type Aparelho } from '../../../domain/primeiroAcesso';
+import { caloriasDoPlano, caminhoDoPlano, idsEvitados, notaDasAtividades, rascunhoDoPrimeiroAcesso, semTrocaTexto, type Aparelho } from '../../../domain/primeiroAcesso';
 import { Frango } from '../../../ui/Frango';
 import { showToast } from '../../../ui/UndoToast';
 import { Folha } from '../../../ui/v2/v2';
@@ -37,19 +38,12 @@ type Menu = { kind: 'menu'; meals: number; within: boolean } | { kind: 'none'; r
 type Inicio = 'manter' | 'esta' | 'proxima' | 'outra';
 interface Dia { texto: string; tipo: 'treino' | 'pernas' | 'atividade' | 'livre'; longo: string }
 
-/** Nome curto da atividade no dia ("Jiu", "Vôlei") e o nome para a nota ("jiu-jitsu", "vôlei"). */
-function atividade(d: Payload): { curto: string; nota: string } | null {
- if (d.k === 'bjj') return { curto: 'Jiu', nota: 'jiu-jitsu' };
- if (d.k === 'volei') return { curto: 'Vôlei', nota: 'vôlei' };
- if (d.k === 'esporte') { const l = String(d.label ?? 'Esporte'); return { curto: l, nota: l.toLowerCase() }; }
- return null;
-}
 function semana(sched: Payload[], nomeDoTreino: (s: string) => string | null): { dias: Dia[]; notas: string[] } {
  const notas: string[] = [];
  const dias = sched.map((d, i): Dia => {
   const nome = d.k === 'gym' ? nomeDoTreino(String(d.s)) : null;
   if (nome) return { texto: nome, tipo: tipoDoTreino(nome) === 'pernas' ? 'pernas' : 'treino', longo: `${DIAS[i]}: ${nome}` };
-  const a = atividade(d);
+  const a = atividadeCurta(d);
   if (a) { notas.push(a.nota); return { texto: a.curto, tipo: 'atividade', longo: `${DIAS[i]}: ${a.curto}` }; }
   return { texto: '–', tipo: 'livre', longo: `${DIAS[i]}: livre` };
  });
@@ -142,6 +136,8 @@ export function PlanoPronto({ answers, aparelhos, refazer, titulo, onVoltar, onF
   avisos.push(...[...new Set(Object.entries(g.plan.ex).filter(([id]) => evitar.has(exerciseSourceId(id))).map(([, ex]) => ex.n))].map(semTrocaTexto));
  }
  const metas = preview.diet.kind === 'targets' && s.kcalMax !== null && s.proteinG !== null;
+ // Mesma regra do Início e da Dieta, sobre a semana que vai ser gravada (T3.1).
+ const cal = preview.diet.kind === 'targets' ? caloriasDoPlano(preview.diet.targets.days, montado && div ? montado.sched : g.sched, id => montado && div ? montado.draft.days[Number(id)]?.name : g.plan.sess[id]?.name) : null;
  if (!metas) avisos.push(preview.diet.kind === 'none' && preview.diet.reason === 'seguranca' ? 'O app não calcula metas de dieta para você. A Dieta mostra valores de exemplo.' : 'Sem metas calculadas: a Dieta usa a meta de exemplo.');
  if (menu.kind === 'menu') {
   if (!menu.within) avisos.push(OFF_TARGET);
@@ -206,7 +202,7 @@ export function PlanoPronto({ answers, aparelhos, refazer, titulo, onVoltar, onF
     {notaAtividades ? <span className="pa-plano-nota">{notaAtividades}</span> : null}
    </section>
    {metas ? <div className="pa-metas">
-    <div className="v2-card pa-meta"><span className="pa-meta-r">Calorias por dia</span><span className="pa-meta-v">{nf.format(s.kcalMax!)}</span><span className="pa-meta-r">{s.kcalMin === s.kcalMax ? 'todos os dias' : 'dia de treino'}</span></div>
+    <div className="v2-card pa-meta"><span className="pa-meta-r">Calorias por dia</span><span className="pa-meta-v">{cal!.treinoMin === cal!.treinoMax ? nf.format(cal!.treinoMax) : `${nf.format(cal!.treinoMin)}–${nf.format(cal!.treinoMax)}`}</span><span className="pa-meta-r">{cal!.rotulo}</span></div>
     <div className="v2-card pa-meta"><span className="pa-meta-r">Proteína</span><span className="pa-meta-v">{s.proteinG} g</span><span className="pa-meta-r">{menu.kind === 'menu' ? `${menu.meals} refeições, A, B e C` : 'por dia'}</span></div>
    </div> : null}
    <button type="button" className="v2-card pa-data" aria-haspopup="dialog" onClick={() => setDatas(true)}>

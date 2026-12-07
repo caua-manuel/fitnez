@@ -4,8 +4,10 @@ import { applyManualPlanToState } from '../../src/application/manualPlan';
 import { foundation } from '../../src/data/migration';
 import { validateState } from '../../src/data/validation';
 import { recomendarDivisao, type DivisoesJson } from '../../src/domain/divisoes';
-import { defaultAnswers, validateOnboardingAnswers, type OnboardingAnswers } from '../../src/domain/onboarding';
-import { caminhoDoPlano, notaDasAtividades, rascunhoDoPrimeiroAcesso, semanaComAtividades, semTrocaTexto, trocarEvitados } from '../../src/domain/primeiroAcesso';
+import { buildOnboardingPreview, defaultAnswers, validateOnboardingAnswers, type OnboardingAnswers } from '../../src/domain/onboarding';
+import { dayTargetFor } from '../../src/domain/dietTargets';
+import { dayTypeFor } from '../../src/features/dieta/dietData';
+import { caloriasDoPlano, caminhoDoPlano, notaDasAtividades, rascunhoDoPrimeiroAcesso, semanaComAtividades, semTrocaTexto, trocarEvitados } from '../../src/domain/primeiroAcesso';
 import { centimetros, paraAnswers, respostasIniciais } from '../../src/features/v2/primeiro-acesso/respostas';
 
 // T3 (ADR 021): qual plano sai do primeiro acesso, a semana com as atividades e a troca dos aparelhos evitados.
@@ -103,6 +105,40 @@ describe('gravação pelo caminho da T1 (primeiroAcesso)', () => {
   expect(plan.order.map(id => plan.sess[id].name)).toEqual(['Upper A', 'Lower A', 'Upper B', 'Lower B']);
   expect(plan.ex[plan.sess[plan.order[0]].ex[0]].n).toBe('Supino reto');
   expect(next.settings.dietTargets).not.toEqual(foundation(now).settings.dietTargets);
+ });
+});
+
+describe('calorias do Plano pronto = Início e Dieta (T3.1)', () => {
+ it('o cartão mostra a meta dos dias de treino da semana gravada, igual à de cada dia de treino no Início e na Dieta', () => {
+  const a = base({ activities: [{ kind: 'luta', days: [2] }, { kind: 'esporte', days: [5], label: 'Vôlei' }] });
+  const preview = buildOnboardingPreview(a, foundation(now).catalog.plan.ex);
+  if (preview.diet.kind !== 'targets') throw new Error('sem metas');
+  const { draft, sched } = rascunhoDoPrimeiroAcesso(divisao('upper-lower-esporte'), a, []);
+  const cartao = caloriasDoPlano(preview.diet.targets.days, sched, id => draft.days[Number(id)]?.name);
+  const next = applyManualPlanToState(foundation(now), draft, { today, now, answers: a, dietRequested: true, primeiroAcesso: { start: '2026-12-07' } });
+  // Antes da T3.1 o cartão usava o maior valor da semana (o dia de jiu-jitsu) e dizia "dia de treino".
+  const jiu = preview.diet.targets.days.jiujitsu.kcal;
+  expect(cartao.treinoMax).toBeLessThan(jiu);
+  expect(cartao.rotulo).toBe('dia de treino');
+  // Domingo antes do início, segunda a sábado: todo dia de treino mostra o número do cartão.
+  let vistos = 0;
+  for (const d of ['2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']) {
+   const tipo = dayTypeFor(next, d);
+   if (tipo !== 'perna' && tipo !== 'academia') continue;
+   vistos++;
+   const kcal = dayTargetFor(tipo, d, next.settings).kcal;
+   expect(kcal).toBeGreaterThanOrEqual(cartao.treinoMin);
+   expect(kcal).toBeLessThanOrEqual(cartao.treinoMax);
+  }
+  expect(vistos).toBeGreaterThanOrEqual(4);
+ });
+ it('treino de perna com meta maior que a de academia: o cartão mostra a faixa; tudo igual: "todos os dias"', () => {
+  const sched = [{ k: 'gym', s: '0' }, { k: 'gym', s: '1' }, { k: 'rest' }, { k: 'rest' }, { k: 'rest' }, { k: 'rest' }, { k: 'rest' }];
+  const nomes = ['Upper A', 'Lower A'];
+  const dias = { perna: { kcal: 2250 }, academia: { kcal: 2200 }, jiujitsu: { kcal: 2300 }, volei: { kcal: 2250 }, descanso: { kcal: 2000 } };
+  expect(caloriasDoPlano(dias, sched, id => nomes[Number(id)])).toEqual({ treinoMin: 2200, treinoMax: 2250, rotulo: 'dia de treino' });
+  const iguais = { perna: { kcal: 2000 }, academia: { kcal: 2000 }, jiujitsu: { kcal: 2000 }, volei: { kcal: 2000 }, descanso: { kcal: 2000 } };
+  expect(caloriasDoPlano(iguais, sched, id => nomes[Number(id)]).rotulo).toBe('todos os dias');
  });
 });
 
