@@ -19,3 +19,11 @@ Motivo: as telas novas da aba Treino (src/features/v2/treino e src/ui/v2) entram
 Medição do build da T1: carga inicial JS 182,8 KB e CSS 22,0 KB; total JS 315,9 KB e CSS 36,8 KB.
 
 Revisão: quando a remoção das telas antigas for autorizada, medir de novo e voltar os totais para 300 KB e 36 KB se couber.
+
+## Medição da T5 do redesenho v2 (07/12/2026)
+
+Medição do build com a T5 (Evolução, Evolução do Frango, Recordes e Perfil novos): carga inicial JS 165,0 KB e CSS 16,6 KB; total JS 319,1 KB e CSS 39,3 KB (gzip). Todos dentro dos limites da revisão da T1 (205/26 e 340/40). O maior CSS sob demanda é o do Perfil v2, abaixo de 4 KB.
+
+O CSS total está a 0,7 KB do limite porque as telas antigas ainda vão no build: a Evolução antiga virou "Mais dados da Evolução" (`#evolucao/mais`) e o Perfil antigo virou a seção "Mais" do Perfil novo, até o dono decidir o destino dessas funções (RELATORIO-T5, "Funções sem lugar").
+
+Decisão: os limites não mudam. Próxima revisão: quando o dono decidir sobre "Mais dados da Evolução" e a seção "Mais", tirar o CSS que deixar de ser usado e medir de novo; se o total ficar abaixo de 36 KB, voltar o limite para 36 KB no script e no teste.
