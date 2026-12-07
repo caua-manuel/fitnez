@@ -123,13 +123,25 @@ async function evolucao(page: Page) {
  await nav.getByRole('link', { name: 'Evolução', exact: true }).click();
  await expect(page).toHaveURL(/#evolucao$/);
  await captura(page, 'evolucao');
- await page.getByRole('button', { name: /Registrar medidas/ }).click();
+ // T5: "+ Registrar" do cartão de peso abre o formulário de medidas de sempre.
+ await page.getByRole('button', { name: 'Registrar peso e medidas' }).click();
  const form = page.getByRole('dialog', { name: 'Registrar medidas' });
- await form.getByLabel('Peso').fill('70,0');
+ await form.getByLabel(/^Peso/).fill('70,0');
  await captura(page, 'registrar-peso');
  await form.getByRole('button', { name: 'Salvar medidas' }).click();
  await expect(page.getByText('Medidas de hoje salvas neste aparelho.').first()).toBeVisible();
+ await expect(page.getByRole('region', { name: 'Peso' })).toContainText('70,0 kg');
  await captura(page, 'evolucao-com-peso');
+ // Evolução do Frango e Recordes (html/r4/02 e 03).
+ await page.getByRole('link', { name: /semana [0-9]+ de 12/ }).click();
+ await expect(page).toHaveURL(/evolucao.frango$/);
+ await expect(page.getByRole('heading', { level: 1, name: /^Semana [0-9]+ de 12$/ })).toBeVisible();
+ await captura(page, 'evolucao-do-frango');
+ await page.getByRole('link', { name: 'Voltar' }).click();
+ await page.getByRole('link', { name: /Recordes/ }).click();
+ await expect(page).toHaveURL(/evolucao.recordes$/);
+ await expect(page.getByRole('heading', { level: 1, name: 'Recordes', exact: true })).toBeVisible();
+ await captura(page, 'recordes');
 }
 
 /** Perfil: trocar o tema e fazer o backup. */
@@ -139,15 +151,16 @@ async function perfil(page: Page) {
  await nav.getByRole('link', { name: 'Perfil', exact: true }).click();
  await expect(page).toHaveURL(/#perfil$/);
  await captura(page, 'perfil');
- await page.getByRole('button', { name: 'Escuro', exact: true }).click();
+ const tema = page.getByRole('group', { name: 'Tema' });
+ await tema.getByRole('button', { name: 'Escuro', exact: true }).click();
  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
  await captura(page, 'perfil-tema-escuro');
- await page.getByRole('button', { name: 'Claro', exact: true }).click();
+ await tema.getByRole('button', { name: 'Claro', exact: true }).click();
  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
- const cabeca = page.getByRole('button', { name: /^Backup e restauração/ });
- if (await cabeca.getAttribute('aria-expanded') !== 'true') await cabeca.click();
+ // T5: Seus dados → Fazer backup abre a folha com Baixar backup.
+ await page.getByRole('button', { name: /^Fazer backup/ }).click();
  const baixar = page.waitForEvent('download');
- await page.getByRole('button', { name: 'Baixar backup', exact: true }).click();
+ await page.getByRole('dialog', { name: 'Fazer backup' }).getByRole('button', { name: 'Baixar backup', exact: true }).click();
  expect((await baixar).suggestedFilename()).toMatch(/^treino12-backup-.*\.json$/);
  await captura(page, 'perfil-backup');
 }

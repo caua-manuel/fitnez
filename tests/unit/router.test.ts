@@ -66,6 +66,6 @@ describe('rotas por hash', () => {
   for (const h of ['#dieta/metas', '#dieta/fim-do-dia', '#dieta/lanche/gerenciar?opcao=B', '#dieta/lanche/gerenciar?dia=2026-11-10&opcao=B']) expect(hrefFor(parseRoute(h))).toBe(h);
  });
  it('hrefFor(parseRoute(h)) === h para rotas válidas', () => {
-  for (const h of ['#dieta/cafe', '#dieta/jantar/gerenciar', '#dieta/almoco?dia=2026-11-10', '#dieta/almoco/gerenciar?dia=2026-11-10', '#dieta?dia=2026-11-10', '#inicio', '#dieta', '#evolucao', '#perfil', '#treino', '#treino/UA', '#treino/UA/executar?dia=2026-11-17', '#treino/UA/concluido?dia=2026-11-17', '#treino/UA/editar', '#treino/novo/editar']) expect(hrefFor(parseRoute(h))).toBe(h);
+  for (const h of ['#dieta/cafe', '#dieta/jantar/gerenciar', '#dieta/almoco?dia=2026-11-10', '#dieta/almoco/gerenciar?dia=2026-11-10', '#dieta?dia=2026-11-10', '#inicio', '#dieta', '#evolucao', '#evolucao/frango', '#evolucao/recordes', '#evolucao/mais', '#perfil', '#treino', '#treino/UA', '#treino/UA/executar?dia=2026-11-17', '#treino/UA/concluido?dia=2026-11-17', '#treino/UA/editar', '#treino/novo/editar']) expect(hrefFor(parseRoute(h))).toBe(h);
  });
 });

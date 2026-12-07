@@ -107,10 +107,11 @@ test('Perfil: dados físicos validam por campo, preservam entrada e mostram meta
  await expect(page.getByText(/não substituem nutricionista, médico ou educador físico/)).toBeVisible();
 });
 
-test('Perfil: tema em 360 px não quebra palavra; Automático mantém nome acessível completo', async ({ page }) => {
+// T5: o tema é o segmentado "Claro | Escuro | Auto" do desenho (html/r4/04); "Auto" é o nome visível e o acessível.
+test('Perfil: tema em 360 px não quebra palavra; Auto mantém nome acessível completo', async ({ page }) => {
  await page.setViewportSize({ width: 360, height: 740 });
  await open(page);
- const auto = page.getByRole('button', { name: 'Automático', exact: true });
+ const auto = page.getByRole('group', { name: 'Tema' }).getByRole('button', { name: 'Auto', exact: true });
  await expect(auto).toBeVisible();
  await expect(auto).toContainText('Auto');
  const box = await auto.evaluate(el => ({ sw: el.scrollWidth, cw: el.clientWidth, h: el.getBoundingClientRect().height }));
@@ -121,7 +122,7 @@ test('Perfil: tema em 360 px não quebra palavra; Automático mantém nome acess
 
 test('Perfil: mostra a última medida de peso e permite usá-la como peso do perfil (com Desfazer)', async ({ page }) => {
  await open(page);
- await page.goto('#evolucao'); await page.waitForLoadState('networkidle');
+ await page.goto('#evolucao/mais'); /* T5: a Evolução antiga virou 'Mais dados da Evolução' (Perfil > Mais) */ await page.waitForLoadState('networkidle');
  await page.getByRole('button', { name: /Registrar medidas/ }).click();
  await page.getByLabel(/Peso/).first().fill('78,6');
  await page.getByRole('button', { name: /^Salvar/ }).click();
@@ -135,7 +136,7 @@ test('Perfil: mostra a última medida de peso e permite usá-la como peso do per
  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
  await page.getByRole('button', { name: 'Usar como peso do perfil' }).click();
  await expect.poll(async () => (await state(page)).settings.profile.weightKg).toBe(78.6);
- await page.getByRole('button', { name: 'Desfazer' }).click();
+ await page.getByRole('button', { name: 'Desfazer', exact: true }).click(); // T5: exato ("Não dá para desfazer" está no Perfil v2)
  await expect.poll(async () => (await state(page)).settings.profile.weightKg).toBe(80);
 });
 

@@ -98,14 +98,18 @@ test.describe('Apagar todos os meus dados', () => {
   await expect.poll(async () => (await stored(page)).settings.profile?.name).toBe('Teste Sintético');
   await page.evaluate(() => sessionStorage.setItem('treino12:cursor:x:y', '1'));
  }
- const open = (page: Page) => page.getByRole('button', { name: 'Apagar todos os meus dados' }).click();
+ // T5: "Apagar todos os dados" é a última linha de "Seus dados" no Perfil v2 (html/r4/04), com a mesma confirmação.
+ const linha = (page: Page) => page.getByRole('button', { name: /^Apagar todos os dados/ });
+ const open = (page: Page) => linha(page).click();
  const first = (page: Page) => page.getByRole('dialog', { name: 'Apagar todos os meus dados?' });
  const last = (page: Page) => page.getByRole('dialog', { name: 'Apagar tudo agora?' });
 
  test('a área de risco fica no fim do Perfil, discreta, e a primeira folha explica o que será apagado', async ({ page }) => {
   await prepare(page);
-  const section = page.getByRole('region', { name: 'Zona de risco' });
+  const section = page.getByRole('region', { name: 'Seus dados' });
   await expect(section).toBeVisible();
+  await expect(section.getByRole('button').last()).toHaveAccessibleName(/^Apagar todos os dados/);
+  await expect(linha(page)).toContainText('Não dá para desfazer');
   await open(page);
   const d = first(page);
   await expect(d).toBeVisible();
@@ -136,7 +140,7 @@ test.describe('Apagar todos os meus dados', () => {
   await expect(last(page).getByRole('button', { name: 'Cancelar' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(last(page)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Apagar todos os meus dados' })).toBeFocused();
+  await expect(linha(page)).toBeFocused();
   const s = await stored(page);
   expect(s.settings.profile.name).toBe('Teste Sintético');
  });

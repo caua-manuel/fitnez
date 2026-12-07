@@ -27,7 +27,7 @@ async function seed(page: Page, f: Fixture = {}) {
  await page.locator('#backup-file').setInputFiles({ name: 'fixture-SINTETICO.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup(f))) });
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText('Backup importado.', { exact: false })).toBeVisible();
- await page.goto('#evolucao');
+ await page.goto('#evolucao/mais'); /* T5: a Evolução antiga virou 'Mais dados da Evolução' (Perfil > Mais) */
  await expect(page.getByRole('heading', { name: 'Evolução', level: 1 })).toBeVisible();
 }
 async function dbState(page: Page): Promise<any> {

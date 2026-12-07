@@ -7,7 +7,8 @@ const mockConfigured = process.env.VITE_PUSH_URL === worker;
 test('sem URL, os lembretes ficam ocultos e a CSP não ganha outra origem', async ({ page }) => {
  test.skip(!!process.env.VITE_PUSH_URL, 'Requer build sem configuração de push.');
  await page.goto('#perfil');
- await expect(page.getByRole('switch', { name: 'Notificações' })).toBeVisible();
+ // T5: o interruptor de avisos do descanso é a linha "Fim do descanso" do card Lembretes (html/r4/04).
+ await expect(page.getByRole('switch', { name: 'Fim do descanso' })).toBeVisible();
  await expect(page.getByRole('group', { name: 'Lembretes diários' })).toHaveCount(0);
  const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
  expect(csp?.split(';').map(part => part.trim()).find(part => part.startsWith('connect-src'))).toBe("connect-src 'self'");

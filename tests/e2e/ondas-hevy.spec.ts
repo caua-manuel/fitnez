@@ -212,7 +212,7 @@ test.describe('mais trocas em 390 × 844', () => {
 
 test('Ondas: séries por grupo na semana na Evolução', async ({ page }) => {
  await seed(page, { [today()]: { over: 'UA', workout: { sessionId: 'UA', startedAt: 1, finishedAt: 2, status: 'done', sets: 3, volume: 720 }, log: { supino: prev() } } });
- await page.goto('#evolucao');
+ await page.goto('#evolucao/mais'); /* T5: a Evolução antiga virou 'Mais dados da Evolução' (Perfil > Mais) */
  const card = page.locator('section', { has: page.getByRole('heading', { name: /Séries por grupo na semana 1/ }) });
  await expect(card).toBeVisible();
  await expect(card.getByText('Peito')).toBeVisible();

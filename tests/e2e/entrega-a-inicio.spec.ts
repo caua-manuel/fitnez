@@ -169,7 +169,8 @@ test('Perfil: mudar a data de início grava a segunda-feira, desfaz e vale após
  await dlg.getByRole('button', { name: 'Salvar', exact: true }).click();
  await expect(page.getByText("Plano começa em 23/02").first()).toBeVisible();
  await expect.poll(async () => (await state(page)).settings.start).toBe('2026-02-23');
- await page.getByRole('button', { name: 'Desfazer' }).click();
+ // T5: exato, porque a linha "Apagar todos os dados · Não dá para desfazer" do Perfil v2 também contém "desfazer".
+ await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
  await expect.poll(async () => (await state(page)).settings.start).toBe(START_PRE);
  await page.getByRole('button', { name: /Meu plano/ }).click();
  await page.getByRole('button', { name: 'Começar esta semana' }).click();

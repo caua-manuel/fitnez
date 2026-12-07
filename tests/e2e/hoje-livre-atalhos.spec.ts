@@ -218,7 +218,8 @@ test('Assistente offline: com o service worker pronto, o chunk do assistente vem
  // O chunk ainda não foi carregado nesta página: nenhum script do assistente no documento.
  expect(await page.evaluate(() => performance.getEntriesByType('resource').some(e => /Assistente-/.test(e.name)))).toBe(false);
  await context.setOffline(true);
- await page.getByRole('button', { name: /Responda algumas perguntas/ }).click(); // sem plano montado: "Montar meu plano"
+ // Sem plano montado: "Montar meu plano" (T5: no card Plano do Perfil v2, "Responder algumas perguntas").
+ await page.getByRole('button', { name: /^Montar meu plano Responder algumas perguntas/ }).click();
  // T3: as 8 perguntas do primeiro acesso v2 vêm no mesmo chunk do assistente.
  await pergunta(page, 1);
  await expect(pa(page).getByRole('heading', { level: 1 })).toBeVisible();
