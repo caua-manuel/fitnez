@@ -56,3 +56,14 @@ Os dois esperam o aviso "Salvo neste aparelho", que só fica 3 segundos na tela.
 ## Perguntas para o dono
 
 1. **Faixa nas calorias.** Quando perna e academia têm metas diferentes, o cartão mostra "2.150–2.200". O desenho mostra um número só. Se preferir um número, qual: o do dia de perna ou o de academia?
+
+## Erro meu no commit (já corrigido)
+
+O primeiro commit da T3.1 (`4305323`) levou por engano o que você tinha preparado em `docs/handoffs/RELATORIO-CODEX-PUSH.md`. Eu usei `git add` seguido de `commit` sem caminho, e isso leva tudo o que já estava preparado.
+
+Corrigi sem `reset`:
+- o commit seguinte devolve o arquivo ao conteúdo de antes;
+- a sua cópia de trabalho não foi tocada, e a sua preparação voltou ao índice: o arquivo continua "MM", como antes;
+- a tag `v2-t3.1-ok` aponta para depois da correção.
+
+O texto ainda aparece no histórico local desse commit, que nunca foi enviado. Daqui em diante, faço commit só com `git commit -- <caminhos>`, que não leva o que estiver preparado.
