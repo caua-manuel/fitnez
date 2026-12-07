@@ -88,7 +88,10 @@ test('Treino: Meu plano mostra a semana com o treino de cada dia e o último fei
  await expect(page.getByRole('img', { name: 'Terça: Lower', exact: true })).toBeVisible();
  await expect(page.getByRole('img', { name: 'Quarta: Upper A', exact: true })).toBeVisible();
  await expect(page.getByRole('img', { name: 'Sexta: Upper B', exact: true })).toBeVisible();
- await expect(page.getByRole('img', { name: 'Segunda: sem treino', exact: true })).toBeVisible();
+ // T3.1: dia de atividade fixa mostra a atividade ("Jiu", "Vôlei"); o dia sem nada segue "sem treino".
+ await expect(page.getByRole('img', { name: 'Segunda: Jiu-jitsu', exact: true })).toHaveText('SJiu');
+ await expect(page.getByRole('img', { name: 'Sábado: Vôlei', exact: true })).toBeVisible();
+ await expect(page.getByRole('img', { name: 'Domingo: sem treino', exact: true })).toBeVisible();
  await expect(cartao(page, 'Lower')).not.toContainText('ainda não feito');
  await expect(cartao(page, 'Upper A')).not.toContainText('ainda não feito');
  await expect(cartao(page, 'Upper B')).toContainText(/ainda não feito|Hoje/);

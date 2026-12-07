@@ -53,3 +53,15 @@ export function activityLabel(activity: Activity, sessionName?: string): string 
  if (activity.kind === 'esporte') return activity.label;
  return 'Descanso';
 }
+
+/**
+ * Atividade fixa de um dia da rotina para as semanas do redesenho (Plano pronto e aba Treino): o nome curto da
+ * pílula ("Jiu", "Vôlei"), o nome para a nota ("jiu-jitsu") e o nome para leitor de tela ("Jiu-jitsu").
+ * Treino e descanso não são atividade (`null`).
+ */
+export function atividadeCurta(d: Payload | undefined | null): { curto: string; nota: string; longo: string } | null {
+ if (d?.k === 'bjj') return { curto: 'Jiu', nota: 'jiu-jitsu', longo: 'Jiu-jitsu' };
+ if (d?.k === 'volei') return { curto: 'Vôlei', nota: 'vôlei', longo: 'Vôlei' };
+ if (d?.k === 'esporte') { const l = sportLabelOf(d); return { curto: l, nota: l.toLowerCase(), longo: l }; }
+ return null;
+}

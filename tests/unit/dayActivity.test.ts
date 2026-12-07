@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activityFor, dayTypeOf } from '../../src/domain/dayActivity';
+import { activityFor, atividadeCurta, dayTypeOf } from '../../src/domain/dayActivity';
 
 const sched = [{ k: 'bjj', gi: true }, { k: 'gym', s: 'LW' }, { k: 'gym', s: 'UA' }, { k: 'bjj', gi: false }, { k: 'gym', s: 'UB' }, { k: 'volei' }, { k: 'rest' }];
 describe('atividade do dia', () => {
@@ -25,5 +25,17 @@ describe('atividade do dia', () => {
   expect(dayTypeOf({ kind: 'bjj', gi: true })).toBe('jiujitsu');
   expect(dayTypeOf({ kind: 'volei' })).toBe('volei');
   expect(dayTypeOf({ kind: 'rest' })).toBe('descanso');
+ });
+});
+
+describe('atividadeCurta (T3.1: semana da aba Treino e do Plano pronto)', () => {
+ it('jiu-jitsu, vôlei e esporte com rótulo; treino e descanso não são atividade', () => {
+  expect(atividadeCurta({ k: 'bjj', gi: true })).toEqual({ curto: 'Jiu', nota: 'jiu-jitsu', longo: 'Jiu-jitsu' });
+  expect(atividadeCurta({ k: 'volei' })).toEqual({ curto: 'Vôlei', nota: 'vôlei', longo: 'Vôlei' });
+  expect(atividadeCurta({ k: 'esporte', label: 'Corrida' })).toEqual({ curto: 'Corrida', nota: 'corrida', longo: 'Corrida' });
+  expect(atividadeCurta({ k: 'esporte' })?.curto).toBe('Esporte');
+  expect(atividadeCurta({ k: 'gym', s: 'a' })).toBeNull();
+  expect(atividadeCurta({ k: 'rest' })).toBeNull();
+  expect(atividadeCurta(undefined)).toBeNull();
  });
 });

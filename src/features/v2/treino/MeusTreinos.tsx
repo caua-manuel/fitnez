@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useData } from '../../../app/DataProvider';
 import { hrefFor } from '../../../app/router';
 import { FREE_SESSION_ID } from '../../../domain/weekStreak';
+import { atividadeCurta } from '../../../domain/dayActivity';
 import { muscleGroupOf, GROUP_LABEL } from '../../../domain/muscleGroups';
 import {
  DIAS_LONGOS, FILTROS_BIBLIOTECA, LETRA_DIA, diaDaSemana, minutosDoTreino, nomeCurto, passaFiltro, quandoFoiFeito, rascunhoProprio, sessaoDoDia, ultimoFeito,
@@ -52,9 +53,9 @@ function MeuPlano() {
   <div className="tm-semana">
    <span className="tm-semana-rotulo">Sua semana · {plural(treinosNaSemana, 'treino', 'treinos')}</span>
    <div className="tm-dias">
-    {dias.map((id, i) => <span key={i} className={`tm-dia${id ? ' tem' : ''}${i === diaHoje ? ' hoje' : ''}`} role="img" aria-label={`${DIAS_LONGOS[i]}: ${id ? plan.sess[id]!.name : 'sem treino'}`}>
-     <span className="tm-dia-letra" aria-hidden="true">{LETRA_DIA[i]}</span><span className="tm-dia-nome" aria-hidden="true">{id ? nomeCurto(plan.sess[id]!.name) : '–'}</span>
-    </span>)}
+    {dias.map((id, i) => { const at = id ? null : atividadeCurta(sched[i]); return <span key={i} className={`tm-dia${id ? ' tem' : at ? ' atividade' : ''}${i === diaHoje ? ' hoje' : ''}`} role="img" aria-label={`${DIAS_LONGOS[i]}: ${id ? plan.sess[id]!.name : at ? at.longo : 'sem treino'}`}>
+     <span className="tm-dia-letra" aria-hidden="true">{LETRA_DIA[i]}</span><span className="tm-dia-nome" aria-hidden="true">{id ? nomeCurto(plan.sess[id]!.name) : at ? at.curto : '–'}</span>
+    </span>; })}
    </div>
   </div>
   {ids.map(id => {

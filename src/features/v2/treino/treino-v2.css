@@ -19,6 +19,8 @@
 .tm-dias{display:flex;gap:4px}
 .tm-dia{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border-radius:16px;color:var(--fz-ink-muted)}
 .tm-dia.tem{background:var(--fz-card);color:var(--fz-ink)}
+/* T3.1: dia de atividade fixa (jiu-jitsu, vôlei, esporte) no mesmo estilo do Plano pronto (.pa-dia.e-atividade). */
+.tm-dia.atividade{background:var(--fz-peach);color:var(--fz-on-warning-soft)}
 .tm-dia.hoje{background:var(--fz-brand);color:var(--fz-on-brand)}
 .tm-dia-letra{font-size:12px;font-weight:800}
 .tm-dia-nome{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
