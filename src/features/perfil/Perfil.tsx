@@ -17,7 +17,6 @@ import type { NotifySupport } from '../../pwa/notifications';
 import { planConsistency } from '../../domain/evolution';
 import { validateProfile } from '../../domain/profile';
 import { isExampleTarget, resolveDietTargets } from '../../domain/dietTargets';
-import { MetasSheet } from '../dieta/MetasSheetLazy';
 import { diaLocal, refeicoesRegistradas, treinosConcluidos } from './metricas';
 import { DataInicioSheet } from './DataInicioSheet';
 import { ApagarDados } from './ApagarDados';
@@ -76,7 +75,6 @@ export function Perfil({ now = Date.now, offlineStatus = '' }: { now?: () => num
  const [errors, setErrors] = useState<Record<string, string>>({});
  const [dataOpen, setDataOpen] = useState(false);
  const [startOpen, setStartOpen] = useState(false);
- const [metasOpen, setMetasOpen] = useState(false);
  const [undoOpen, setUndoOpen] = useState(false);
  const [backupOpen, setBackupOpen] = useState(false);
  const [exitOpen, setExitOpen] = useState(false);
@@ -284,11 +282,12 @@ export function Perfil({ now = Date.now, offlineStatus = '' }: { now?: () => num
     <span className="grow"><strong>Dados físicos</strong><small className={bodyParts.length ? undefined : 'perfil-vazio'}>{bodyParts.length ? bodyParts.join(' · ') : 'Idade, peso e altura'}</small>{proteinText ? <><small>{proteinText}</small>{exampleTargets ? <small className="perfil-meta-nota">{META_EXEMPLO}</small> : null}</> : null}</span>
     <Icon name="seta" size={22} />
    </button></li>
-   <li className="tone-dieta"><button type="button" className="list-row perfil-link" aria-haspopup="dialog" onClick={() => setMetasOpen(true)}>
+   {/* T4: a folha antiga de metas saiu; o atalho abre a tela nova de Metas (#dieta/metas). */}
+   <li className="tone-dieta"><a className="list-row perfil-link" href={hrefFor({ tab: 'dieta', view: 'metas' })}>
     <span className="icon-tile soft"><Icon name="garfo" size={26} /></span>
     <span className="grow"><strong>Metas de dieta</strong><small>{exampleTargets ? 'Meta de exemplo' : 'Metas personalizadas'}</small></span>
     <Icon name="seta" size={22} />
-   </button></li>
+   </a></li>
    {lastMeasure ? <li className="perfil-medida"><p>Última medida de peso: {kgFmt.format(lastMeasure.kg)} kg em {lastMeasure.date.slice(8, 10)}/{lastMeasure.date.slice(5, 7)}. O peso do perfil e o peso medido na Evolução são independentes.</p>{profile?.weightKg !== lastMeasure.kg ? <button type="button" className="button secondary" disabled={busy} onClick={() => void useMeasured()}>Usar como peso do perfil</button> : null}</li> : null}
    <li className="tone-treino"><button type="button" className="list-row perfil-link perfil-plano" aria-haspopup="dialog" onClick={() => setStartOpen(true)}>
     <span className="icon-tile soft"><Icon name="calendario" size={26} /></span>
@@ -325,7 +324,6 @@ export function Perfil({ now = Date.now, offlineStatus = '' }: { now?: () => num
   {shareUndoOpen ? <ConfirmSheet title="Voltar ao plano anterior?" confirmLabel="Voltar" destructive={false} onCancel={() => setShareUndoOpen(false)} onConfirm={() => { setShareUndoOpen(false); void undoShare(); }}>
    <p>O plano atual sai e o anterior volta. Seus registros continuam.</p>
   </ConfirmSheet> : null}
-  {metasOpen ? <MetasSheet onClose={() => setMetasOpen(false)} /> : null}
   {startOpen ? <DataInicioSheet today={today} onClose={() => setStartOpen(false)} /> : null}
 
   <h2 className="perfil-h2">Preferências</h2>

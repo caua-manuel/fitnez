@@ -8,8 +8,6 @@ import { Icon } from '../ui/icons';
 import { TabBar } from '../ui/TabBar';
 import { PageTransition } from '../ui/motion';
 import { Treino, ehTreinoV2 } from '../features/treino/Treino';
-import { Dieta } from '../features/dieta/Dieta';
-import { MEAL_NAME } from '../features/dieta/dietData';
 import { usePwa } from '../pwa/usePwa';
 import { Sheet } from '../ui/Sheet';
 import { ToastHost } from '../ui/UndoToast';
@@ -22,6 +20,8 @@ import { storageKey } from './mode';
 
 // Início do redesenho v2 (T2): a tela antiga (features/inicio) saiu.
 const InicioV2 = lazy(() => import('../features/v2/inicio/InicioV2'));
+// Dieta do redesenho v2 (T4): as cinco telas novas, sob demanda. A Dieta antiga saiu.
+const DietaV2 = lazy(() => import('../features/v2/dieta/DietaV2'));
 // O assistente de início só é usado na primeira abertura ou em Perfil: vai num chunk à parte (também no precache do SW).
 const Assistente = lazy(() => import('../features/assistente/Assistente').then(m => ({ default: m.Assistente })));
 // Compartilhar plano (ADR 011, 1.3): chunk à parte, só ao abrir a tela.
@@ -91,20 +91,21 @@ export function App() {
   const t = window.setTimeout(() => setFlash(false), 3000); return () => window.clearTimeout(t);
  }, [data.saving]);
  const offlineText = pwa.development ? 'Prévia local · offline disponível no build' : pwa.ready ? (pwa.online ? 'Disponível offline' : 'Sem conexão · disponível offline') : pwa.error ? 'Uso offline indisponível' : pwa.online ? 'Preparando o uso offline…' : 'Sem conexão · uso offline não confirmado';
- const mealRoute = route.tab === 'dieta' && route.meal ? route.meal : null;
  const { title: baseTitle, subtitle } = headings[route.tab];
  const sharing = route.tab === 'perfil' && route.view === 'compartilhar';
  // Execução e Concluído: o h1 (que recebe o foco a cada rota) diz onde a pessoa está, não só "Treino".
  const sessTitle = route.tab === 'treino' && (route.view === 'executar' || route.view === 'concluido') && route.id
   ? (route.view === 'concluido' ? 'Treino concluído' : `${route.id === FREE_SESSION_ID ? 'Treino livre' : data.state?.catalog.plan.sess[route.id]?.name ?? 'Treino'}, em andamento`) : null;
- const title = mealRoute ? MEAL_NAME[mealRoute] : sharing ? SHARE_TITLE : sessTitle ?? baseTitle;
- const showTitle = (Boolean(subtitle) && !mealRoute) || sharing;
+ const title = sharing ? SHARE_TITLE : sessTitle ?? baseTitle;
+ const showTitle = Boolean(subtitle) || sharing;
  const executing = route.tab === 'treino' && route.view === 'executar';
  // Telas do redesenho v2 (T1): têm o próprio topo; só a aba Treino (lista) mostra a barra de abas.
  const inicio = route.tab === 'inicio';
- const v2 = ehTreinoV2(route) || inicio;
+ const dieta = route.tab === 'dieta';
+ const v2 = ehTreinoV2(route) || inicio || dieta;
  // Telas v2 sem barra de abas: as da aba Treino que não são a lista. O Início v2 tem barra (html/r2/01).
- const v2Tela = ehTreinoV2(route) && !(route.tab === 'treino' && route.view === 'lista');
+ // Na Dieta, só a Dieta do dia tem barra de abas (html/r3/01); Refeição, Editar opção, Metas e Fim do dia têm rodapé próprio.
+ const v2Tela = (ehTreinoV2(route) && !(route.tab === 'treino' && route.view === 'lista')) || (route.tab === 'dieta' && Boolean(route.meal || route.view));
  const finished = route.tab === 'treino' && route.view === 'concluido';
  const backupPending = shouldShowBackupReminder(data.state, data.protection?.backupDue);
  const hasAvisos = backupPending || pwa.updateAvailable;
@@ -114,7 +115,7 @@ export function App() {
  return <>
   <a className="skip" href="#conteudo" onClick={e => { e.preventDefault(); document.getElementById('conteudo')?.focus(); }}>Pular para o conteúdo</a>
   {demo ? <DemoBanner repository={data.repository} /> : null}
-  {executing || finished || mealRoute || v2 ? null : <header className="app-header">
+  {executing || finished || v2 ? null : <header className="app-header">
    <a className="brand" href={hrefFor({ tab: 'inicio' })} aria-label="Fitnez, ir para o início"><Logo size={34} withTagline /></a>
    <div className="header-actions">
     <button type="button" className="icon-button" aria-label={hasAvisos ? 'Avisos, há novidades' : 'Avisos'} aria-haspopup="dialog" onClick={() => setAvisosOpen(true)}><Icon name="sino" />{hasAvisos ? <span className="bell-dot" aria-hidden="true" /> : null}</button>
@@ -132,7 +133,7 @@ export function App() {
     <PageTransition routeKey={routeKey}>
      {sharing ? <Suspense fallback={<p className="loading" role="status">Abrindo…</p>}><Compartilhar /></Suspense>
       : route.tab === 'perfil' ? <Suspense fallback={<p className="loading" role="status">Abrindo…</p>}><Perfil offlineStatus={offlineText} /></Suspense>
-      : route.tab === 'dieta' ? <Dieta route={route} />
+      : route.tab === 'dieta' ? <Suspense fallback={<p className="loading" role="status">Abrindo…</p>}><DietaV2 route={route} /></Suspense>
       : route.tab === 'evolucao' ? <Suspense fallback={<p className="loading" role="status">Abrindo…</p>}><Evolucao /></Suspense>
       : route.tab === 'treino' ? <Treino route={route} />
       : <Suspense fallback={<p className="loading" role="status">Abrindo…</p>}><InicioV2 atualizacao={pwa.updateAvailable ? { aplicar: pwa.applyUpdate, ocupado: data.busy || data.saving } : null} /></Suspense>}

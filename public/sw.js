@@ -75,7 +75,8 @@ function notificationForPush(type, summary, day) {
    else if (diet.pending > 1) body = `Faltam ${diet.pending} refeições para anotar hoje.`;
    else body = 'Dieta do dia anotada. Bom trabalho!';
   }
-  return { body, route: '#dieta', tag: 'lembrete-dieta' };
+  // T4 (redesenho v2): o lembrete das 20h30 abre o Fim do dia (html/r3/05).
+  return { body, route: '#dieta/fim-do-dia', tag: 'lembrete-dieta' };
  }
  return { body: 'Abra o Fitnez para ver seus lembretes.', route: '#inicio', tag: 'lembrete-fitnez' };
 }

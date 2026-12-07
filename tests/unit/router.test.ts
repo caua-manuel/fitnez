@@ -58,6 +58,13 @@ describe('rotas por hash', () => {
   expect(parseRoute('#dieta/xyz')).toEqual({ tab: 'dieta' });
   expect(parseRoute('#dieta/almoco?dia=lixo')).toEqual({ tab: 'dieta', meal: 'almoco' });
  });
+ it('dieta v2 (T4): Metas, Fim do dia e a opção em edição', () => {
+  expect(parseRoute('#dieta/metas')).toEqual({ tab: 'dieta', view: 'metas' });
+  expect(parseRoute('#dieta/fim-do-dia')).toEqual({ tab: 'dieta', view: 'fim-do-dia' });
+  expect(parseRoute('#dieta/lanche/gerenciar?opcao=B')).toEqual({ tab: 'dieta', meal: 'lanche', manage: true, option: 'B' });
+  expect(parseRoute('#dieta/lanche?opcao=B')).toEqual({ tab: 'dieta', meal: 'lanche' });
+  for (const h of ['#dieta/metas', '#dieta/fim-do-dia', '#dieta/lanche/gerenciar?opcao=B', '#dieta/lanche/gerenciar?dia=2026-11-10&opcao=B']) expect(hrefFor(parseRoute(h))).toBe(h);
+ });
  it('hrefFor(parseRoute(h)) === h para rotas válidas', () => {
   for (const h of ['#dieta/cafe', '#dieta/jantar/gerenciar', '#dieta/almoco?dia=2026-11-10', '#dieta/almoco/gerenciar?dia=2026-11-10', '#dieta?dia=2026-11-10', '#inicio', '#dieta', '#evolucao', '#perfil', '#treino', '#treino/UA', '#treino/UA/executar?dia=2026-11-17', '#treino/UA/concluido?dia=2026-11-17', '#treino/UA/editar', '#treino/novo/editar']) expect(hrefFor(parseRoute(h))).toBe(h);
  });

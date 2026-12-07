@@ -150,7 +150,7 @@ test('service worker lê o resumo local atualizado e mostra o lembrete', async (
  expect(notification).toMatchObject({
   body: 'Faltam 3 refeições para anotar hoje.',
   tag: 'lembrete-dieta',
-  data: { url: new URL(page.url()).pathname + '#dieta' },
+  data: { url: new URL(page.url()).pathname + '#dieta/fim-do-dia' },
  });
  await dieta.click();
  await expect(dieta).toHaveAttribute('aria-checked', 'false');

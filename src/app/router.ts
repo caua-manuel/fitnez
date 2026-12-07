@@ -7,7 +7,8 @@ export type DietMeal = 'cafe' | 'almoco' | 'lanche' | 'pos' | 'jantar';
 export const DIET_MEALS: readonly DietMeal[] = ['cafe', 'almoco', 'lanche', 'pos', 'jantar'];
 export type Route =
  | { tab: 'inicio' } | { tab: 'evolucao' } | { tab: 'perfil'; view?: 'compartilhar' }
- | { tab: 'dieta'; meal?: DietMeal; manage?: boolean; day?: DayIso }
+ // Dieta v2 (T4): `view` abre Metas ou Fim do dia; `option` é a opção em "Editar opção" (só com `manage`).
+ | { tab: 'dieta'; meal?: DietMeal; manage?: boolean; day?: DayIso; view?: 'metas' | 'fim-do-dia'; option?: string }
  | { tab: 'treino'; view: TreinoView; id?: string; day?: DayIso; ex?: string };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -26,9 +27,10 @@ export function parseRoute(hash: string): Route {
  const head = parts[0];
  if (head === 'dieta') {
   const meal = DIET_MEALS.find(m => m === parts[1]);
-  const day = new URLSearchParams(query).get('dia');
+  const q = new URLSearchParams(query), day = q.get('dia'), option = q.get('opcao');
+  if (parts[1] === 'metas' || parts[1] === 'fim-do-dia') return { tab: 'dieta', view: parts[1] };
   const route: Extract<Route, { tab: 'dieta' }> = { tab: 'dieta' };
-  if (meal) { route.meal = meal; if (parts[2] === 'gerenciar') route.manage = true; }
+  if (meal) { route.meal = meal; if (parts[2] === 'gerenciar') { route.manage = true; if (option && /^[A-Za-z0-9_-]{1,40}$/.test(option)) route.option = option; } }
   if (day && DAY.test(day)) route.day = day;
   return route;
  }
@@ -61,7 +63,11 @@ export function parseRoute(hash: string): Route {
 
 export function hrefFor(route: Route): string {
  if (route.tab === 'dieta') {
-  const q = route.day ? `?dia=${route.day}` : '';
+  if (route.view) return `#dieta/${route.view}`;
+  const p = new URLSearchParams();
+  if (route.day) p.set('dia', route.day);
+  if (route.meal && route.manage && route.option) p.set('opcao', route.option);
+  const q = p.toString() ? `?${p.toString()}` : '';
   if (!route.meal) return `#dieta${q}`;
   return `#dieta/${route.meal}${route.manage ? '/gerenciar' : ''}${q}`;
  }
