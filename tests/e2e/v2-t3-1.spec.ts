@@ -28,7 +28,8 @@ async function metasDoDia(page: Page) {
  const cartao = page.locator('.ini-calorias svg[role=img]');
  const inicio = await cartao.count() ? numero((await cartao.getAttribute('aria-label'))!.split(' de ')[1]) : null;
  await page.goto('#dieta');
- const dieta = numero((await page.getByRole('progressbar', { name: 'Calorias consumidas' }).getAttribute('aria-valuetext'))!.split(' de ')[1]);
+ // T4: a meta da Dieta é lida no anel ("0 de 2.200 calorias").
+ const dieta = numero((await page.getByRole('img', { name: / calorias$/ }).getAttribute('aria-label'))!.split(' de ')[1]);
  return { inicio, dieta };
 }
 

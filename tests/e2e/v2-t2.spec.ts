@@ -130,7 +130,8 @@ test('Início: "+" da água soma 500 ml e aparece na Dieta', async ({ page }) =>
  await expect(agua).toContainText('2,0 L');
  await page.getByRole('link', { name: /Calorias de hoje/ }).click();
  await expect(page).toHaveURL(/#dieta/);
- await expect(page.getByText('2,0 L de 2,5 L')).toBeVisible();
+ // T4: a água da Dieta fica no cartão "Água" (html/r3/01).
+ await expect(page.getByRole('region', { name: 'Água' })).toContainText('2 de 2,5 L');
 });
 
 test('Início: faixa "Atualização disponível" fica visível, sem "Agora não", e chama a atualização', async ({ page }) => {

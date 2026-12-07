@@ -95,8 +95,11 @@ test('Hoje: com hideDietNumbers, o cartão da dieta e as opções da refeição 
  await line.click();
  await expect(page).toHaveURL(/#dieta$/);
  await page.goto('#dieta/cafe');
- await expect(page.locator('.dt-options')).toBeVisible();
- await expect(page.locator('.dt-options')).not.toContainText('kcal');
+ // T4: as opções da refeição são o grupo "Escolha uma opção" (html/r3/02).
+ const opcoes = page.getByRole('radiogroup', { name: 'Escolha uma opção' });
+ await expect(opcoes).toBeVisible();
+ await opcoes.getByRole('radio').first().click();
+ await expect(opcoes).not.toContainText('kcal');
 });
 
 test('Treino livre: escolher da biblioteca, registrar, concluir; não marca o dia nem a sequência', async ({ page }) => {

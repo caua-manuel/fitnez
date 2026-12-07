@@ -71,6 +71,8 @@ for (const theme of ['claro', 'escuro'] as const) {
   await expect(page.getByText('Confira os rótulos.', { exact: false })).toBeVisible();
   await page.goto('./#dieta/almoco');
   await expect(page.getByText('Dia de treino').first()).toBeVisible();
+  // T4: os alimentos (com "Trocar") aparecem na opção aberta da refeição (html/r3/02).
+  await page.getByRole('radiogroup', { name: 'Escolha uma opção' }).getByRole('radio').first().click();
   await shot(page, `dieta-${theme}`);
   const first = page.getByRole('button', { name: /^Trocar este alimento/ }).first();
   const label = await first.getAttribute('aria-label');

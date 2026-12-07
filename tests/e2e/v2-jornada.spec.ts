@@ -1,4 +1,4 @@
-// Jornada completa a partir do app vazio (regra 4 do dono, rodadas T1.1 a T3): uma captura por tela,
+// Jornada completa a partir do app vazio (regra 4 do dono, rodadas T1.1 a T4): uma captura por tela,
 // numerada, em docs/handoffs/v2/jornada-<rodada>/. A rodada vem de JORNADA (ex.: JORNADA=t2 npm run test:jornada).
 // Sem JORNADA o teste roda igual, mas guarda as capturas em test-results (fora do Git).
 import { expect, test, type Page } from '@playwright/test';
@@ -40,7 +40,7 @@ async function primeiroAcesso(page: Page) {
 }
 
 test('jornada completa a partir do app vazio', async ({ page }) => {
- test.setTimeout(180_000);
+ test.setTimeout(300_000);
  await page.goto('./');
  await primeiroAcesso(page);
 
@@ -83,4 +83,71 @@ test('jornada completa a partir do app vazio', async ({ page }) => {
  await expect(page).toHaveURL(/\/concluido\?dia=/);
  await expect(page.getByText('Treino concluído!')).toBeVisible();
  await captura(page, 'treino-concluido');
+
+ await dieta(page);
+ await evolucao(page);
+ await perfil(page);
 });
+
+/** Dieta (T4, html/r3): escolher a opção B do lanche e registrar, abrir Metas e o Fim do dia. */
+async function dieta(page: Page) {
+ const nav = page.getByRole('navigation', { name: 'Navegação principal' });
+ await page.goto('#inicio');
+ await nav.getByRole('link', { name: 'Dieta', exact: true }).click();
+ await expect(page.getByRole('heading', { name: 'Dieta', level: 1 })).toBeVisible();
+ await captura(page, 'dieta');
+ await page.getByRole('list', { name: 'Refeições' }).getByRole('link', { name: /^Lanche · / }).click();
+ await expect(page.getByRole('heading', { name: 'Lanche', level: 1 })).toBeVisible();
+ await captura(page, 'refeicao-lanche');
+ const b = page.getByRole('radiogroup', { name: 'Escolha uma opção' }).getByRole('radio').nth(1);
+ await b.click();
+ await expect(b).toHaveAttribute('aria-checked', 'true');
+ await captura(page, 'refeicao-lanche-opcao-b');
+ await page.getByRole('button', { name: 'Comi esta opção' }).click();
+ await expect(page).toHaveURL(/#dieta$/);
+ await expect(page.getByRole('img', { name: 'Lanche: registrada' })).toBeVisible();
+ await captura(page, 'dieta-lanche-registrado');
+ await page.getByRole('link', { name: /^Metas/ }).click();
+ await expect(page).toHaveURL(/#dieta\/metas$/);
+ await captura(page, 'metas');
+ await page.getByRole('link', { name: 'Voltar para a Dieta' }).click();
+ await page.goto('#dieta/fim-do-dia');
+ await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^(Faltam \d refeições|Falta 1 refeição|Dia anotado)$/);
+ await captura(page, 'fim-do-dia');
+}
+
+/** Evolução: registrar o peso. A Evolução do Frango e os Recordes são telas da T5. */
+async function evolucao(page: Page) {
+ const nav = page.getByRole('navigation', { name: 'Navegação principal' });
+ await page.goto('#inicio');
+ await nav.getByRole('link', { name: 'Evolução', exact: true }).click();
+ await expect(page).toHaveURL(/#evolucao$/);
+ await captura(page, 'evolucao');
+ await page.getByRole('button', { name: /Registrar medidas/ }).click();
+ const form = page.getByRole('dialog', { name: 'Registrar medidas' });
+ await form.getByLabel('Peso').fill('70,0');
+ await captura(page, 'registrar-peso');
+ await form.getByRole('button', { name: 'Salvar medidas' }).click();
+ await expect(page.getByText('Medidas de hoje salvas neste aparelho.').first()).toBeVisible();
+ await captura(page, 'evolucao-com-peso');
+}
+
+/** Perfil: trocar o tema e fazer o backup. */
+async function perfil(page: Page) {
+ const nav = page.getByRole('navigation', { name: 'Navegação principal' });
+ await page.goto('#inicio');
+ await nav.getByRole('link', { name: 'Perfil', exact: true }).click();
+ await expect(page).toHaveURL(/#perfil$/);
+ await captura(page, 'perfil');
+ await page.getByRole('button', { name: 'Escuro', exact: true }).click();
+ await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+ await captura(page, 'perfil-tema-escuro');
+ await page.getByRole('button', { name: 'Claro', exact: true }).click();
+ await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+ const cabeca = page.getByRole('button', { name: /^Backup e restauração/ });
+ if (await cabeca.getAttribute('aria-expanded') !== 'true') await cabeca.click();
+ const baixar = page.waitForEvent('download');
+ await page.getByRole('button', { name: 'Baixar backup', exact: true }).click();
+ expect((await baixar).suggestedFilename()).toMatch(/^treino12-backup-.*\.json$/);
+ await captura(page, 'perfil-backup');
+}
