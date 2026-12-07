@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { useData } from '../../app/DataProvider';
 import { Icon } from '../../ui/icons';
 import { Sheet } from '../../ui/Sheet';
@@ -7,6 +7,7 @@ import { showToast } from '../../ui/UndoToast';
 import { parseNumber } from '../../domain/workout';
 import { validateMeasurement, MEASURE_LIMITS } from '../../domain/measurements';
 import type { MeasureField } from '../../domain/measurements';
+import './evolucao.css';
 
 const FIELDS: Array<{ key: MeasureField; id: string }> = [
  { key: 'p', id: 'peso' }, { key: 'c', id: 'cintura' }, { key: 'q', id: 'quadril' }, { key: 't', id: 'coxa' }, { key: 'b', id: 'braco' },
@@ -15,7 +16,8 @@ const fmtW = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1
 const br = (iso: string) => iso.split('-').reverse().join('/');
 
 /** Linha "Registrar medidas" (o cartão inteiro é um botão) que abre o formulário numa folha. Regras de validação: src/domain/measurements.ts. */
-export function MeasureForm({ today }: { today: string }) {
+/** `gatilho` (Evolução v2): o botão que abre a folha fica com quem chama; sem ele, o cartão "Registrar medidas" antigo. */
+export function MeasureForm({ today, gatilho }: { today: string; gatilho?: (abrir: () => void, aberto: boolean) => ReactNode }) {
  const { state, commit, saving } = useData();
  const [updateProfile, setUpdateProfile] = useState(true);
  const [open, setOpen] = useState(false);
@@ -49,13 +51,7 @@ export function MeasureForm({ today }: { today: string }) {
  const offer = validWeight && date === today && state?.settings.profile?.weightKg !== typedWeight;
  const close = () => { setOpen(false); setErrors({}); };
 
- return <section className="card ev-card ev-measure" aria-labelledby="ev-form-title">
-  <button type="button" className="ev-row-btn" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-   <Icon name="editar" size={24} weight={1.9} />
-   <span className="ev-row-text"><strong id="ev-form-title">Registrar medidas</strong><small>Peso, cintura, quadril, coxa e braço</small></span>
-   <Icon name="chevron" size={22} />
-  </button>
-  {open ? <Sheet title="Registrar medidas" onClose={close} initialFocus="#ev-peso">
+ const folha = open ? <Sheet title="Registrar medidas" onClose={close} initialFocus="#ev-peso">
    <form onSubmit={e => void submit(e)} noValidate>
     <div className="ev-field ev-date">
      <label htmlFor="ev-data">Data</label>
@@ -71,6 +67,14 @@ export function MeasureForm({ today }: { today: string }) {
     <button type="submit" className="button block" disabled={saving}>Salvar medidas</button>
     <button type="button" className="button secondary block gap-top" onClick={close}>Cancelar</button>
    </form>
-  </Sheet> : null}
+  </Sheet> : null;
+ if (gatilho) return <>{gatilho(() => setOpen(true), open)}{folha}</>;
+ return <section className="card ev-card ev-measure" aria-labelledby="ev-form-title">
+  <button type="button" className="ev-row-btn" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+   <Icon name="editar" size={24} weight={1.9} />
+   <span className="ev-row-text"><strong id="ev-form-title">Registrar medidas</strong><small>Peso, cintura, quadril, coxa e braço</small></span>
+   <Icon name="chevron" size={22} />
+  </button>
+  {folha}
  </section>;
 }

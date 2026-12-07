@@ -26,7 +26,7 @@ const DietaV2 = lazy(() => import('../features/v2/dieta/DietaV2'));
 const Assistente = lazy(() => import('../features/assistente/Assistente').then(m => ({ default: m.Assistente })));
 // Compartilhar plano (ADR 011, 1.3): chunk à parte, só ao abrir a tela.
 const Compartilhar = lazy(() => import('../features/compartilhar/Compartilhar').then(m => ({ default: m.Compartilhar })));
-const Perfil = lazy(() => import('../features/perfil/Perfil').then(m => ({ default: m.Perfil })));
+const PerfilV2 = lazy(() => import('../features/v2/perfil/PerfilV2'));
 
 /** Tempo em que o aviso de sucesso fica na tela; ele também some ao trocar de tela ou ao ser dispensado. */
 const NOTICE_MS = 8000;
@@ -43,6 +43,8 @@ const headings: Record<Route['tab'], { title: string; subtitle?: string }> = {
 };
 const SHARE_TITLE = 'Compartilhar plano';
 // Evolução (gráficos e medidas) fica fora da carga inicial (ADR 011, orçamento de peso); vem do precache offline.
+const EvolucaoV2 = lazy(() => import('../features/v2/evolucao/EvolucaoV2'));
+// "Mais dados da Evolução" (#evolucao/mais): a Evolução antiga, com medidas, gráficos e constância (T5, Funções sem lugar).
 const Evolucao = lazy(() => import('../features/evolucao/Evolucao').then(m => ({ default: m.Evolucao })));
 const readRoute = () => parseRoute(window.location.hash);
 
@@ -57,12 +59,15 @@ export function App() {
  useEffect(() => {
   window.scrollTo(0, 0);
   if (heading.current) { heading.current.focus({ preventScroll: true }); return; }
-  // Telas v2: o h1 é o da própria tela, que abre sob demanda; o foco vai para ele assim que aparecer.
-  let tentativas = 0, quadro = 0;
+  // Telas v2: o h1 é o da própria tela, que abre sob demanda; o foco vai para ele assim que aparecer (até 5 s: a
+  // primeira abertura de uma tela baixa o chunk dela, o que pode passar de 1 s num aparelho lento).
+  const limite = performance.now() + 5000;
+  let quadro = 0;
   const focar = () => {
    const h = document.querySelector<HTMLElement>('main h1');
-   if (h) { if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); return; }
-   if (++tentativas < 60) quadro = requestAnimationFrame(focar);
+   // Durante a transição de entrada o h1 ainda pode não aceitar foco: confere e tenta de novo no próximo quadro.
+   if (h) { if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); if (document.activeElement === h) return; }
+   if (performance.now() < limite) quadro = requestAnimationFrame(focar);
   };
   quadro = requestAnimationFrame(focar);
   return () => cancelAnimationFrame(quadro);
@@ -96,16 +101,19 @@ export function App() {
  // Execução e Concluído: o h1 (que recebe o foco a cada rota) diz onde a pessoa está, não só "Treino".
  const sessTitle = route.tab === 'treino' && (route.view === 'executar' || route.view === 'concluido') && route.id
   ? (route.view === 'concluido' ? 'Treino concluído' : `${route.id === FREE_SESSION_ID ? 'Treino livre' : data.state?.catalog.plan.sess[route.id]?.name ?? 'Treino'}, em andamento`) : null;
- const title = sharing ? SHARE_TITLE : sessTitle ?? baseTitle;
+ const title = sharing ? SHARE_TITLE : route.tab === 'evolucao' && route.view === 'mais' ? 'Mais dados da Evolução' : sessTitle ?? baseTitle;
  const showTitle = Boolean(subtitle) || sharing;
  const executing = route.tab === 'treino' && route.view === 'executar';
  // Telas do redesenho v2 (T1): têm o próprio topo; só a aba Treino (lista) mostra a barra de abas.
  const inicio = route.tab === 'inicio';
  const dieta = route.tab === 'dieta';
- const v2 = ehTreinoV2(route) || inicio || dieta;
+ // T5: Evolução (com Evolução do Frango e Recordes) e Perfil também são v2; Compartilhar plano continua com o topo antigo.
+ const maisDados = route.tab === 'evolucao' && route.view === 'mais';
+ const v2 = ehTreinoV2(route) || inicio || dieta || (route.tab === 'evolucao' && !maisDados) || (route.tab === 'perfil' && !sharing);
  // Telas v2 sem barra de abas: as da aba Treino que não são a lista. O Início v2 tem barra (html/r2/01).
  // Na Dieta, só a Dieta do dia tem barra de abas (html/r3/01); Refeição, Editar opção, Metas e Fim do dia têm rodapé próprio.
- const v2Tela = (ehTreinoV2(route) && !(route.tab === 'treino' && route.view === 'lista')) || (route.tab === 'dieta' && Boolean(route.meal || route.view));
+ // Evolução do Frango (html/r4/02) não tem barra de abas; Evolução, Recordes e Perfil têm (r4/01, 03 e 04).
+ const v2Tela = (ehTreinoV2(route) && !(route.tab === 'treino' && route.view === 'lista')) || (route.tab === 'dieta' && Boolean(route.meal || route.view)) || (route.tab === 'evolucao' && route.view === 'frango');
  const finished = route.tab === 'treino' && route.view === 'concluido';
  const backupPending = shouldShowBackupReminder(data.state, data.protection?.backupDue);
  const hasAvisos = backupPending || pwa.updateAvailable;
@@ -132,9 +140,9 @@ export function App() {
     {data.initialization?.status === 'migration-conflict' && route.tab !== 'perfil' ? <aside className="warning"><strong>Encontramos duas fontes diferentes</strong><p>Escolha no Perfil qual histórico será usado. As fontes originais continuam preservadas.</p><a href={hrefFor({ tab: 'perfil' })}>Escolher origem dos dados</a></aside> : null}
     <PageTransition routeKey={routeKey}>
      {sharing ? <Suspense fallback={<p className="loading" role="status">Abrindo…</p>}><Compartilhar /></Suspense>
-      : route.tab === 'perfil' ? <Suspense fallback={<p className="loading" role="status">Abrindo…</p>}><Perfil offlineStatus={offlineText} /></Suspense>
+      : route.tab === 'perfil' ? <Suspense fallback={<p className="loading" role="status">Abrindo…</p>}><PerfilV2 offlineStatus={offlineText} /></Suspense>
       : route.tab === 'dieta' ? <Suspense fallback={<p className="loading" role="status">Abrindo…</p>}><DietaV2 route={route} /></Suspense>
-      : route.tab === 'evolucao' ? <Suspense fallback={<p className="loading" role="status">Abrindo…</p>}><Evolucao /></Suspense>
+      : route.tab === 'evolucao' ? <Suspense fallback={<p className="loading" role="status">Abrindo…</p>}>{maisDados ? <Evolucao /> : <EvolucaoV2 route={route} />}</Suspense>
       : route.tab === 'treino' ? <Treino route={route} />
       : <Suspense fallback={<p className="loading" role="status">Abrindo…</p>}><InicioV2 atualizacao={pwa.updateAvailable ? { aplicar: pwa.applyUpdate, ocupado: data.busy || data.saving } : null} /></Suspense>}
     </PageTransition>

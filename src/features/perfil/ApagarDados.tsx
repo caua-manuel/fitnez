@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useData } from '../../app/DataProvider';
 import { eraseAllData } from '../../application/eraseAll';
 import { appMode } from '../../app/mode';
@@ -14,7 +15,7 @@ function reiniciar() { window.location.hash = ''; window.location.reload(); }
  * Área de risco do Perfil: apagar tudo em duas etapas. Etapa 1 explica o que sai e oferece o backup;
  * etapa 2 pede a confirmação final. A regra de apagar mora em src/application/eraseAll.ts.
  */
-export function ApagarDados({ onDownloadBackup }: { onDownloadBackup: () => Promise<boolean> }) {
+export function ApagarDados({ onDownloadBackup, gatilho }: { onDownloadBackup: () => Promise<boolean>; /** Perfil v2: a linha que abre a folha. */ gatilho?: (abrir: () => void, ocupado: boolean) => ReactNode }) {
  const { state, busy, run, error } = useData();
  const [step, setStep] = useState<Step>('fechado');
  const [backupDone, setBackupDone] = useState(false);
@@ -35,12 +36,8 @@ export function ApagarDados({ onDownloadBackup }: { onDownloadBackup: () => Prom
   reiniciar();
  };
 
- return <section className="perfil-risco" aria-labelledby="perfil-risco-t">
-  <h2 id="perfil-risco-t">Zona de risco</h2>
-  <p>Apague tudo o que está salvo neste aparelho e comece do zero.</p>
-  <button type="button" className="perfil-apagar" aria-haspopup="dialog" disabled={busy} onClick={() => { setBackupDone(false); setStep('explicar'); }}><Icon name="lixeira" size={20} />Apagar todos os meus dados</button>
-
-  {step !== 'fechado' ? <Sheet title={step === 'explicar' ? 'Apagar todos os meus dados?' : step === 'confirmar' ? 'Apagar tudo agora?' : 'Dados apagados'} onClose={step === 'avisos' ? reiniciar : close} initialFocus={step === 'explicar' ? '[data-primeiro]' : undefined}>
+ const abrir = () => { setBackupDone(false); setStep('explicar'); };
+ const folha = step !== 'fechado' ? <Sheet title={step === 'explicar' ? 'Apagar todos os meus dados?' : step === 'confirmar' ? 'Apagar tudo agora?' : 'Dados apagados'} onClose={step === 'avisos' ? reiniciar : close} initialFocus={step === 'explicar' ? '[data-primeiro]' : undefined}>
    <div className="sheet-body perfil-apagar-corpo">
     {step === 'explicar' ? <>
      <p>Isto apaga, neste aparelho:</p>
@@ -77,6 +74,12 @@ export function ApagarDados({ onDownloadBackup }: { onDownloadBackup: () => Prom
     </> : null}
     {step === 'avisos' ? <button type="button" className="button" onClick={reiniciar}>Recarregar o app</button> : null}
    </div>
-  </Sheet> : null}
+  </Sheet> : null;
+ if (gatilho) return <>{gatilho(abrir, busy)}{folha}</>;
+ return <section className="perfil-risco" aria-labelledby="perfil-risco-t">
+  <h2 id="perfil-risco-t">Zona de risco</h2>
+  <p>Apague tudo o que está salvo neste aparelho e comece do zero.</p>
+  <button type="button" className="perfil-apagar" aria-haspopup="dialog" disabled={busy} onClick={abrir}><Icon name="lixeira" size={20} />Apagar todos os meus dados</button>
+  {folha}
  </section>;
 }

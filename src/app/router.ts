@@ -6,7 +6,7 @@ export type TreinoView = 'lista' | 'detalhe' | 'executar' | 'concluido' | 'edita
 export type DietMeal = 'cafe' | 'almoco' | 'lanche' | 'pos' | 'jantar';
 export const DIET_MEALS: readonly DietMeal[] = ['cafe', 'almoco', 'lanche', 'pos', 'jantar'];
 export type Route =
- | { tab: 'inicio' } | { tab: 'evolucao' } | { tab: 'perfil'; view?: 'compartilhar' }
+ | { tab: 'inicio' } | { tab: 'evolucao'; view?: 'frango' | 'recordes' | 'mais' } | { tab: 'perfil'; view?: 'compartilhar' }
  // Dieta v2 (T4): `view` abre Metas ou Fim do dia; `option` é a opção em "Editar opção" (só com `manage`).
  | { tab: 'dieta'; meal?: DietMeal; manage?: boolean; day?: DayIso; view?: 'metas' | 'fim-do-dia'; option?: string }
  | { tab: 'treino'; view: TreinoView; id?: string; day?: DayIso; ex?: string };
@@ -35,7 +35,9 @@ export function parseRoute(hash: string): Route {
   return route;
  }
  if (head === 'perfil') return parts[1] === 'compartilhar' ? { tab: 'perfil', view: 'compartilhar' } : { tab: 'perfil' };
- if (head === 'evolucao') return { tab: head };
+ // T5 (redesenho v2): #evolucao/frango e #evolucao/recordes (html/r4/02 e 03); #evolucao/mais = a Evolução antiga
+ // (medidas, gráficos, constância, resumo), aberta pela seção "Mais" do Perfil até o dono decidir (RELATORIO-T5).
+ if (head === 'evolucao') return parts[1] === 'frango' || parts[1] === 'recordes' || parts[1] === 'mais' ? { tab: 'evolucao', view: parts[1] } : { tab: 'evolucao' };
  if (head === 'treino') {
   const id = parts[1];
   if (!id) return { tab: 'treino', view: 'lista' };
@@ -72,6 +74,7 @@ export function hrefFor(route: Route): string {
   return `#dieta/${route.meal}${route.manage ? '/gerenciar' : ''}${q}`;
  }
  if (route.tab === 'perfil') return route.view ? `#perfil/${route.view}` : '#perfil';
+ if (route.tab === 'evolucao') return route.view ? `#evolucao/${route.view}` : '#evolucao';
  if (route.tab !== 'treino') return `#${route.tab}`;
  if (route.view === 'novo' || route.view === 'hoje') return `#treino/${NEW}/${route.view}`;
  if (route.view === 'biblioteca-editar') return `#treino/${route.id ? encodeURIComponent(route.id) : NEW}/biblioteca`;

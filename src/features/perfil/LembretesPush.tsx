@@ -5,8 +5,8 @@ import { enableNotifications, notifySupport } from '../../pwa/notifications';
 import { newPushCode, savePush, testPush } from '../../pwa/push';
 
 const reminders = [
- ['treino', 'Treino do dia', '10:00'],
- ['dieta', 'Anotar a comida', '20:30'],
+ ['treino', 'Treino do dia', '10:00', 'Com o nome do treino'],
+ ['dieta', 'Anotar a comida', '20:30', 'Se faltar refeição'],
 ] as const;
 const hours = Array.from({ length: 96 }, (_, index) =>
  `${String(Math.floor(index / 4)).padStart(2, '0')}:${String(index % 4 * 15).padStart(2, '0')}`);
@@ -74,30 +74,28 @@ export default function LembretesPush({ locked }: { locked: boolean }) {
  }
 
  const disabled = locked || pending || notifySupport() === 'unsupported' || !('PushManager' in window);
- return <fieldset className="perfil-push perfil-help" disabled={locked}>
-  <legend>Lembretes diários</legend>
-  {reminders.map(([kind, label, fallback]) => {
+ // Linhas do card "Lembretes" do Perfil v2 (html/r4/04): nome, horário em pílula e interruptor.
+ return <fieldset className="pv2-push" disabled={locked}>
+  <legend className="visually-hidden">Lembretes diários</legend>
+  {reminders.map(([kind, label, fallback, sub]) => {
    const checked = !!settings.times[kind];
    const time = settings.times[kind] ?? settings.hours?.[kind] ?? fallback;
-   return <div className="list-row" key={kind}>
-    <button className="switch" type="button" role="switch" aria-label={label} aria-checked={checked} aria-disabled={disabled} onClick={() => { if (!disabled) change(kind, !checked, time); }} />
-    <label className="grow" htmlFor={`push-${kind}`}>
-     <strong>{label}</strong><small>Horário</small>
-    </label>
-    <select id={`push-${kind}`} aria-label={`Horário de ${label}`} value={time} disabled={disabled} onChange={event => change(kind, checked, event.target.value)}>
+   return <div className="pv2-linha" key={kind}>
+    <label className="pv2-txt" htmlFor={`push-${kind}`}><span className="pv2-titulo">{label}</span><span className="pv2-sub">{sub}</span></label>
+    <select id={`push-${kind}`} className="pv2-hora" aria-label={`Horário de ${label}`} value={time} disabled={disabled} onChange={event => change(kind, checked, event.target.value)}>
      {hours.map(hour => <option key={hour}>{hour}</option>)}
     </select>
+    <button className="pv2-switch" type="button" role="switch" aria-label={label} aria-checked={checked} aria-disabled={disabled} onClick={() => { if (!disabled) change(kind, !checked, time); }} />
    </div>;
   })}
-  <button type="button" className="button secondary" aria-disabled={disabled || !active} onClick={() => {
+  {active ? <div className="pv2-linha"><span className="pv2-txt"><span className="pv2-titulo">Testar os lembretes</span></span><button type="button" className="pv2-pilula" aria-disabled={disabled || !active} onClick={() => {
    if (disabled || !active || !settings.code) return;
    const code = settings.code;
    void run(async () => {
     await testPush(code);
     setNote({ text: 'Teste enviado.' });
    });
-  }}>Enviar teste</button>
-  {note ? <p className={note.error ? 'perfil-aviso' : 'muted'} role={note.error ? 'alert' : 'status'}>{note.text}</p> : null}
-  <p>Se você ligar os lembretes, o Fitnez guarda num servidor apenas o endereço de notificação do aparelho e os horários escolhidos. Nada do seu treino ou da sua dieta sai do aparelho.</p>
+  }}>Enviar teste</button></div> : null}
+  {note ? <p className={note.error ? 'pv2-nota-linha pv2-erro' : 'pv2-nota-linha'} role={note.error ? 'alert' : 'status'}>{note.text}</p> : null}
  </fieldset>;
 }

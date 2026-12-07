@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { createCommitter } from './commitQueue';
 import type { Initialization, Protection, Repository, StateV3 } from '../application/repository';
 
-interface DataContextValue {
+export interface DataContextValue {
  repository: Repository; state: StateV3 | null; initialization: Initialization | null;
  protection: Protection | null; loading: boolean; busy: boolean; saving: boolean;
  error: string; notice: string; clearNotice: () => void; refresh: () => Promise<void>;
