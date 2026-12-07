@@ -93,15 +93,32 @@
   flex: none;
 }
 
+/* T5.1 c: a linha dos 7 dias do desenho (html/r1/05). Estas regras eram herdadas do inicio.css do Início antigo, que saiu
+   da rota na T2; sem elas os dias ficavam empilhados. Agora a faixa tem o próprio estilo aqui. */
 .r1-result-week .in-semana {
+  list-style: none;
+  margin: 0;
   padding: 0;
   border: 0;
+  display: flex;
+  justify-content: space-between;
 }
 
 .r1-result-week .in-sem {
   display: flex;
   flex-direction: column-reverse;
+  align-items: center;
   gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  color: var(--fz-ink-muted);
+}
+
+.r1-result-week .in-sem.is-today {
+  font-weight: 800;
+  color: var(--fz-ink);
 }
 
 .r1-result-week :is(.in-sem-tipo,.in-sem-bola svg) {
@@ -109,8 +126,11 @@
 }
 
 .r1-result-week .in-sem-bola {
+  display: block;
+  box-sizing: border-box;
   width: 30px;
   height: 30px;
+  border-radius: 50%;
   font-size: 0;
 }
 

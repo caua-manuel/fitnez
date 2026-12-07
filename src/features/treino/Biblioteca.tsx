@@ -62,7 +62,7 @@ export function Biblioteca() {
   {restore ? <ConfirmSheet title="Restaurar treinos originais?" icon="historico" confirmLabel="Restaurar treinos" onCancel={() => setRestore(false)}
    onConfirm={() => { setRestore(false); void withUndo('Treinos originais restaurados', p => restoreSeedPlan(p, seedPlan.plan as unknown as Plan)); }}>
    <p>Os treinos e os exercícios originais do plano voltam como estavam. Treinos que você criou saem da lista, e as mudanças que fez nos exercícios originais são desfeitas.</p>
-   <p><strong>O histórico dos treinos já feitos é preservado.</strong> Você poderá desfazer por 6 segundos.</p>
+   <p><strong>O histórico dos treinos já feitos é preservado.</strong> Você poderá desfazer por 5 segundos.</p>
   </ConfirmSheet> : null}
  </div>;
 }

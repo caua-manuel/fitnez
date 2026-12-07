@@ -155,3 +155,23 @@ li:first-child>.ev-row-measure{border-top:0}
 .evolucao .ev-tile[aria-pressed=true] .icon{color:var(--primary)}
 .evolucao .ev-big{color:var(--foreground)}
 .ev-resumo{width:100%;margin:0 0 14px;justify-content:flex-start;text-align:left;font-weight:400;cursor:pointer}
+
+/* T5.1 (resposta 1 do dono): "Mais dados da Evolução" no visual das telas novas. Dentro da moldura v2 (.evm), os
+   cartões, as linhas e a tipografia são os do v2: cartão branco de 24 px sem borda, títulos 15/800, textos de apoio
+   12/700 em cinza, números 800, cor da marca nos destaques. Ícones sem o quadrado de fundo. */
+.evm .card,.evm .ev-tile,.evm .ev-period-btn,.evm .ev-resumo{border:0;border-radius:24px;background:var(--fz-card);box-shadow:var(--shadow-card);color:var(--fz-ink)}
+.evm .ev-card.card{margin-bottom:10px}
+.evm .ev-tiles,.evm .ev-period,.evm .ev-resumo{margin-bottom:10px}
+.evm .ev-period-btn,.evm .ev-resumo{min-height:56px;font-weight:800}
+.evm .ev-resumo .icon-tile{background:transparent;width:auto;height:auto;color:var(--fz-brand)}
+.evm .ev-head h2,.evm .list-row strong,.evm .ev-row-text strong,.evm .ev-empty h2{font-size:15px;font-weight:800;letter-spacing:0}
+.evm small,.evm .ev-hint,.evm .ev-none,.evm .ev-tile-label,.evm .ev-legend,.evm .ev-out-vals,.evm .ev-row-measure .ev-row-label,.evm .ev-empty p,.evm .ev-empty-mini p{font-size:12px;font-weight:700;color:var(--fz-ink-muted)}
+.evm .ev-head>.icon,.evm .ev-tile .icon,.evm .ev-row-btn .icon{color:var(--fz-brand)}
+.evm .ev-tile[aria-pressed=true]{background:var(--fz-brand-soft);color:var(--fz-on-brand-soft);box-shadow:none}
+.evm .ev-tile[aria-pressed=true] .ev-tile-label,.evm .ev-tile[aria-pressed=true] .icon{color:var(--fz-on-brand-soft)}
+.evm .ev-tile-value,.evm .ev-row-measure .ev-row-value,.evm .ev-out-day{font-weight:800}
+.evm .ev-pill{background:var(--fz-brand-soft);color:var(--fz-on-brand-soft);font-weight:800}
+.evm .ev-big{font-size:28px;font-weight:800;color:var(--fz-ink)}
+.evm .ev-delta{color:var(--fz-brand);font-weight:800}
+.evm .ev-disclaimer{margin:6px 0 0;font-size:12px;font-weight:700;color:var(--fz-ink-muted)}
+.evm .ev-line,.evm .ev-dot{stroke:var(--fz-brand)}.evm .ev-dot-last,.evm .ev-bar-fill,.evm .ev-key.done{fill:var(--fz-brand);background:var(--fz-brand)}

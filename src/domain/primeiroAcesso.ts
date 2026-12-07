@@ -109,20 +109,21 @@ export function notaDasAtividades(nomes: readonly string[]): string | null {
  return `${texto} ${n.length === 1 ? 'entra' : 'entram'} na semana e ${n.length === 1 ? 'conta' : 'contam'} para a ofensiva.`;
 }
 
+/** Linha do cartão de calorias do Plano pronto quando a meta muda conforme o tipo de dia (T5.1, resposta 3 do dono). */
+export const VARIA_POR_DIA = 'Varia por dia: veja em Metas';
+
 /**
- * Número "Calorias por dia" do Plano pronto (T3.1): a meta dos dias de treino da semana que vai ser gravada, pela
- * mesma regra de tipo de dia que o Início e a Dieta usam (`anyDayTypeOf`). Antes ele mostrava o maior valor da semana
- * inteira (o dia de jiu-jitsu, por exemplo) com o rótulo "dia de treino". Perna e academia podem diferir: aí é faixa.
+ * Número "Calorias por dia" do Plano pronto (T5.1, resposta 3 do dono): um número só, nunca faixa. É a meta do dia de
+ * academia, a mesma que o Início e a Dieta mostram num dia de academia (`dayTargetFor`). `variaPorDia`: algum dia da
+ * semana que vai ser gravada (perna, atividade, descanso) tem outra meta; o cartão diz "Varia por dia: veja em Metas".
+ * Nenhuma meta muda: é só o número que o cartão escolhe mostrar.
  */
-export function caloriasDoPlano(dias: Readonly<Partial<Record<AnyDayType, { kcal: number }>>>, sched: readonly Payload[], nomeDoTreino: (id: string) => string | undefined): { treinoMin: number; treinoMax: number; rotulo: 'dia de treino' | 'todos os dias' } {
+export function caloriasDoPlano(dias: Readonly<Partial<Record<AnyDayType, { kcal: number }>>>, sched: readonly Payload[], nomeDoTreino: (id: string) => string | undefined): { kcal: number; variaPorDia: boolean } {
  const kcal = (t: AnyDayType) => (t === 'esporte' ? dias.esporte ?? dias.volei : dias[t])?.kcal ?? 0;
- const treino: number[] = [], todos: number[] = [];
+ const semana = new Set([kcal('academia')]);
  for (let d = 0; d < 7; d++) {
   const act = activityFor({ sched: sched as Payload[], weekday: d });
-  const t = anyDayTypeOf(act, act.kind === 'gym' ? nomeDoTreino(act.sessionId) : undefined);
-  todos.push(kcal(t));
-  if (act.kind === 'gym') treino.push(kcal(t));
+  semana.add(kcal(anyDayTypeOf(act, act.kind === 'gym' ? nomeDoTreino(act.sessionId) : undefined)));
  }
- const base = treino.length ? treino : todos;
- return { treinoMin: Math.min(...base), treinoMax: Math.max(...base), rotulo: new Set(todos).size === 1 ? 'todos os dias' : 'dia de treino' };
+ return { kcal: kcal('academia'), variaPorDia: semana.size > 1 };
 }

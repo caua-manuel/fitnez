@@ -98,7 +98,7 @@ function CartaoTreino({ state, id, dia, primeiroDoPlano, onComecarPlano }: { sta
  const linha1 = [plural(ids.length, 'exercício', 'exercícios'), min ? `cerca de ${min} min` : ''].filter(Boolean).join(' · ');
  const linha2 = atual && aberto ? `Agora: ${atual.n} · exercício ${aberto.position} de ${aberto.total}` : livre ? '' : gruposDoTreino(plan, id);
  const executar = hrefFor({ tab: 'treino', view: 'executar', id, day: dia, ...(aberto?.picked ? { ex: aberto.picked } : {}) });
- const acao = onComecarPlano ? <button type="button" className="ini-botao" aria-haspopup="dialog" onClick={onComecarPlano}>Começar o plano hoje</button>
+ const acao = onComecarPlano ? <button type="button" className="ini-botao" aria-haspopup="dialog" onClick={onComecarPlano}>Começar treino</button>
   : w?.status === 'done' ? <a className="ini-botao" href={hrefFor({ tab: 'treino', view: 'concluido', id, day: dia })}>Ver resultado</a>
   : <a className="ini-botao" href={executar}>{w?.status === 'partial' ? 'Continuar treino' : 'Começar treino'}</a>;
  const nome = livre ? 'Treino livre' : sess!.name;
@@ -151,7 +151,8 @@ function Resumos({ state, dia }: { state: StateV3; dia: DayIso }) {
 export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | null }) {
  const { state, commit } = useData();
  const [escolher, setEscolher] = useState(false);
- const [confirmarInicio, setConfirmarInicio] = useState(false);
+ // T5.1 f: antes do início do plano, "Começar treino" confirma o início nesta semana e abre o treino (`id`); sem treino, só confirma.
+ const [confirmarInicio, setConfirmarInicio] = useState<{ id: string | null } | null>(null);
  const [reiniciar, setReiniciar] = useState(false);
  const setStart = useSetPlanStart();
  if (!state) return null;
@@ -185,9 +186,9 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
  let conteudo: ReactNode;
  if (phase.kind === 'pre') {
   const primeiro = gymAt(hojeIdx) ?? Array.from({ length: 7 }, (_, i) => gymAt(i)).find(Boolean) ?? plan.order.find(id => plan.sess[id]) ?? null;
-  conteudo = primeiro ? <CartaoTreino state={state} id={primeiro} dia={hoje} primeiroDoPlano={!gymAt(hojeIdx)} onComecarPlano={() => setConfirmarInicio(true)} />
+  conteudo = primeiro ? <CartaoTreino state={state} id={primeiro} dia={hoje} primeiroDoPlano={!gymAt(hojeIdx)} onComecarPlano={() => setConfirmarInicio({ id: primeiro })} />
    : <section className="ini-card ini-hoje" aria-label="Plano"><div className="ini-hoje-texto"><span className="ini-chip">Plano</span><h2 className="ini-hoje-nome">Seu plano ainda não tem treinos</h2>
-    <button type="button" className="ini-botao" aria-haspopup="dialog" onClick={() => setConfirmarInicio(true)}>Começar o plano hoje</button></div></section>;
+    <button type="button" className="ini-botao" aria-haspopup="dialog" onClick={() => setConfirmarInicio({ id: null })}>Começar o plano hoje</button></div></section>;
  } else if (phase.kind === 'done') {
   conteudo = <section className="ini-card ini-hoje" aria-label="Plano concluído"><div className="ini-hoje-texto">
    <span className="ini-chip">12 semanas</span><h2 className="ini-hoje-nome">Plano concluído</h2>
@@ -264,8 +265,13 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
     </a>
    </div>
   </Folha> : null}
-  {confirmarInicio ? <Folha titulo="Começar o plano nesta semana?" rotuloFechar="Cancelar" onClose={() => setConfirmarInicio(false)}
-   rodape={<button type="button" className="v2-btn" onClick={() => void setStart(hoje).then(ok => { if (ok) setConfirmarInicio(false); })}>Começar o plano</button>}>
+  {confirmarInicio ? <Folha titulo="Começar o plano nesta semana?" rotuloFechar="Cancelar" onClose={() => setConfirmarInicio(null)}
+   rodape={<button type="button" className="v2-btn" onClick={() => void setStart(hoje).then(ok => {
+    if (!ok) return;
+    const id = confirmarInicio.id;
+    setConfirmarInicio(null);
+    if (id) window.location.hash = hrefFor({ tab: 'treino', view: 'executar', id, day: hoje });
+   })}>{confirmarInicio.id ? 'Começar treino' : 'Começar o plano'}</button>}>
    <p className="v2-folha-texto">O plano passa a começar na segunda-feira, {ddmm(mondayOf(hoje))}. Hoje passa a ser o dia {hojeIdx + 1} da semana 1. Nenhum registro é apagado. Dá para mudar a data depois, em Perfil.</p>
   </Folha> : null}
   {reiniciar ? <DataInicioSheet today={hoje} onClose={() => setReiniciar(false)} /> : null}

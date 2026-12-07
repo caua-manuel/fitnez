@@ -57,6 +57,3 @@ button.pv2-linha:disabled{cursor:not-allowed;opacity:.6}
 .pv2-datas div{display:flex;justify-content:space-between;gap:8px}
 .pv2-datas dt{color:var(--fz-ink-muted);font-weight:700}
 .pv2-datas dd{margin:0;font-weight:800}
-
-/* A seção "Mais" (o Perfil antigo) fica abaixo, com o espaçamento da tela nova. */
-.pv2-tela .perfil-mais{margin-top:8px}

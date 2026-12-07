@@ -3,7 +3,7 @@ import { hrefFor, type Route } from '../../../app/router';
 import { addDays, type DayIso } from '../../../domain/calendar';
 import type { MealKey } from '../../../domain/diet';
 import { isExampleTarget } from '../../../domain/dietTargets';
-import { HORARIO, linhaDaRefeicao, tipoDoDiaTexto } from '../../../domain/dietaV2';
+import { HORARIO, linhaDaRefeicao, opcoesDoDia, tipoDoDiaTexto } from '../../../domain/dietaV2';
 import { showToast } from '../../../ui/UndoToast';
 import { IconeV2 } from '../../../ui/v2/v2';
 import { LABEL_NOTE, fmt, hasAllergy, isGeneratedDiet, visibleMeals } from '../../dieta/dietData';
@@ -67,7 +67,7 @@ function DietaDia({ dia, hoje }: { dia: DayIso; hoje: DayIso }) {
  const maisAgua = () => { const antes = dd.water; update(d => ({ ...d, water: d.water + 1 })); showToast('Água: + 500 ml', () => update(d => ({ ...d, water: antes }))); };
  // "Registrar": com a opção já escolhida, registra na hora (com Desfazer); sem escolha, abre a refeição.
  const registrar = (m: MealKey) => {
-  const op = catalog[m].find(o => o.key === dd.pick[m]);
+  const op = opcoesDoDia(catalog[m], type).find(o => o.key === dd.pick[m]);
   if (!op) { window.location.hash = link(m); return; }
   const foto = snapshotMeal(m);
   mark(m, op);
@@ -106,7 +106,7 @@ function DietaDia({ dia, hoje }: { dia: DayIso; hoje: DayIso }) {
    </section>
    <div className="dv2-lista" role="list" aria-label="Refeições">
     {refeicoes.map(m => {
-     const l = linhaDaRefeicao(catalog[m], dd, m);
+     const l = linhaDaRefeicao(opcoesDoDia(catalog[m], type), dd, m);
      return <div key={m} role="listitem" className="dv2-card dv2-ref">
       <a className="dv2-ref-link" href={link(m)}>
        <span className="dv2-mudo dv2-p">{NOME[m]} · {HORARIO[m]}</span>

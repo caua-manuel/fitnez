@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useData } from '../../app/DataProvider';
 import { hrefFor } from '../../app/router';
 import { Icon } from '../../ui/icons';
+import { BotaoVoltar } from '../../ui/v2/v2';
 import { Select } from '../../ui/Select';
 import { Sheet } from '../../ui/Sheet';
 import { CountUp, Reveal } from '../../ui/motion';
@@ -71,6 +72,21 @@ function EmptyState() {
  </section>;
 }
 
+/**
+ * Moldura das telas novas (T5.1, resposta 1 do dono): "Mais dados da Evolução" fica, com o topo, os cartões e a
+ * tipografia do v2 (sem o cabeçalho antigo com logo e sino). Aberta pelo Perfil › Mais, o voltar leva ao Perfil.
+ */
+function Moldura({ children }: { children: ReactNode }) {
+ return <div className="v2-pagina evm">
+  <div className="v2-brilho" aria-hidden="true" />
+  <div className="v2-tela evm-tela">
+   <div className="v2-topo"><BotaoVoltar href={hrefFor({ tab: 'perfil' })} label="Voltar para o Perfil" /><span className="v2-topo-espaco" /></div>
+   <div className="v2-titulo"><h1 className="v2-h1 v2-h1-28" tabIndex={-1}>Mais dados da Evolução</h1><span className="v2-sub">Medidas, força, constância e resumo da semana</span></div>
+   {children}
+  </div>
+ </div>;
+}
+
 const DISCLAIMER = <p className="ev-disclaimer">Calorias, cargas e metas são estimativas e não substituem nutricionista, médico ou educador físico.</p>;
 
 export function Evolucao({ now = Date.now }: { now?: () => number }) {
@@ -104,7 +120,7 @@ export function Evolucao({ now = Date.now }: { now?: () => number }) {
  const outside = measuresOutsidePlan(meas, start);
  const hasAny = outside.length > 0 || strength.some(p => p.avgLoadKg !== null) || weight.length + waist.length + hip.length + thigh.length + arm.length > 0 || cons.done > 0;
  const form = <MeasureForm today={today} />;
- if (!hasAny) return <div className="evolucao tone-evolucao"><EmptyState />{form}{DISCLAIMER}</div>;
+ if (!hasAny) return <Moldura><div className="evolucao tone-evolucao"><EmptyState />{form}{DISCLAIMER}</div></Moldura>;
 
  const lastOf = (s: typeof weight) => (s.length ? s[s.length - 1].value : null);
  const main: Record<Metric, { title: string; icon: IconName; unit: string; points: ChartPoint[]; pill: string | null; fmt: (v: number) => string; domain?: [number, number]; empty: string }> = {
@@ -125,7 +141,7 @@ export function Evolucao({ now = Date.now }: { now?: () => number }) {
  const picked = measureRows.find(r => r.label === openMeasure) ?? null;
  const dayLabel = (iso: string) => iso.split('-').reverse().slice(0, 2).join('/');
 
- return <div className="evolucao tone-evolucao"><>
+ return <Moldura><div className="evolucao tone-evolucao"><>
   <button type="button" className="list-row ev-resumo" aria-haspopup="dialog" onClick={() => setResumo(true)}>
    <span className="icon-tile soft"><Icon name="historico" size={26} /></span>
    <span className="grow"><strong>Resumo da semana</strong><small>Treinos, recordes e dieta, com imagem para compartilhar</small></span>
@@ -205,5 +221,5 @@ export function Evolucao({ now = Date.now }: { now?: () => number }) {
    <div className="sheet-actions"><button type="button" className="button secondary block" onClick={() => setOpenMeasure(null)}>Fechar</button></div>
   </Sheet> : null}
   {resumo ? <Suspense fallback={null}><ResumoSemana now={now} onClose={() => setResumo(false)} /></Suspense> : null}
- </div>;
+ </div></Moldura>;
 }

@@ -50,8 +50,14 @@ export function proximoEstagio(semanas: number): { estagio: Estagio; faltam: num
  return e ? { estagio: e, faltam: e.desde - semanas } : null;
 }
 
-/** "Frango focado · semana 3 de 12". */
-export const linhaDoEstagio = (semanas: number): string => `${estagioDe(semanas).nome} · semana ${Math.min(semanas, SEMANAS_DO_PLANO)} de ${SEMANAS_DO_PLANO}`;
+/**
+ * Semana mostrada ao usuário (T5.1 d): a semana em que a pessoa está, contada a partir de 1. Com 0 semanas cumpridas é a
+ * "Semana 1 de 12"; com 3 cumpridas, a 4. Nunca passa de 12. As regras (estágios, semanas cumpridas) não mudam.
+ */
+export const semanaMostrada = (semanas: number): number => Math.min(SEMANAS_DO_PLANO, Math.max(0, semanas) + 1);
+
+/** "Frango focado · semana 4 de 12" (3 semanas cumpridas). */
+export const linhaDoEstagio = (semanas: number): string => `${estagioDe(semanas).nome} · semana ${semanaMostrada(semanas)} de ${SEMANAS_DO_PLANO}`;
 
 /** "Frango forte em 3 semanas" / "em 1 semana"; no Galo Monstro, "Plano completo". */
 export function textoDoProximo(semanas: number): string {

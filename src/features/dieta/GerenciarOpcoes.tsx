@@ -139,7 +139,7 @@ export function GerenciarOpcoes({ meal, day, today }: { meal: MealKey; day: DayI
 
   {form && (form.mode === 'new' || editing) ? <OptionForm key={`${form.mode}-${form.key ?? 'novo'}`} title={form.mode === 'new' ? `Nova opção de ${MEAL_LOWER[meal]}` : 'Editar opção'} initial={editing ? toFields(editing) : EMPTY} hasRecipe={Boolean(editing?.rec)} onSave={onSave} onClose={() => setForm(null)} /> : null}
   {confirm ? <ConfirmSheet title={`Excluir ${confirm.name}?`} confirmLabel="Excluir opção" onCancel={() => setConfirm(null)} onConfirm={() => remove(confirm)}>
-   <p className="dt-confirm-text">A opção sai do cardápio de {MEAL_NAME[meal].toLowerCase()}. Os dias que você já registrou continuam como estão. Você poderá desfazer por 6 segundos.</p>
+   <p className="dt-confirm-text">A opção sai do cardápio de {MEAL_NAME[meal].toLowerCase()}. Os dias que você já registrou continuam como estão. Você poderá desfazer por 5 segundos.</p>
   </ConfirmSheet> : null}
  </div>;
 }

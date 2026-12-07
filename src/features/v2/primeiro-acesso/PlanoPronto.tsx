@@ -13,7 +13,7 @@ import { exerciseSourceId } from '../../../domain/exerciseImages';
 import { manualSafety } from '../../../domain/manualSafety';
 import { buildDietTargetsFromAnswers, defaultOnboardingStart, type Duration, type OnboardingAnswers } from '../../../domain/onboarding';
 import { localDayOf } from '../../../domain/planStart';
-import { caloriasDoPlano, caminhoDoPlano, idsEvitados, notaDasAtividades, rascunhoDoPrimeiroAcesso, semTrocaTexto, type Aparelho } from '../../../domain/primeiroAcesso';
+import { VARIA_POR_DIA, caloriasDoPlano, caminhoDoPlano, idsEvitados, notaDasAtividades, rascunhoDoPrimeiroAcesso, semTrocaTexto, type Aparelho } from '../../../domain/primeiroAcesso';
 import { Frango } from '../../../ui/Frango';
 import { showToast } from '../../../ui/UndoToast';
 import { Folha } from '../../../ui/v2/v2';
@@ -136,7 +136,7 @@ export function PlanoPronto({ answers, aparelhos, refazer, titulo, onVoltar, onF
   avisos.push(...[...new Set(Object.entries(g.plan.ex).filter(([id]) => evitar.has(exerciseSourceId(id))).map(([, ex]) => ex.n))].map(semTrocaTexto));
  }
  const metas = preview.diet.kind === 'targets' && s.kcalMax !== null && s.proteinG !== null;
- // Mesma regra do Início e da Dieta, sobre a semana que vai ser gravada (T3.1).
+ // Um número só (T5.1): a meta do dia de academia, a mesma do Início e da Dieta nesse dia; a linha diz se varia por dia.
  const cal = preview.diet.kind === 'targets' ? caloriasDoPlano(preview.diet.targets.days, montado && div ? montado.sched : g.sched, id => montado && div ? montado.draft.days[Number(id)]?.name : g.plan.sess[id]?.name) : null;
  if (!metas) avisos.push(preview.diet.kind === 'none' && preview.diet.reason === 'seguranca' ? 'O app não calcula metas de dieta para você. A Dieta mostra valores de exemplo.' : 'Sem metas calculadas: a Dieta usa a meta de exemplo.');
  if (menu.kind === 'menu') {
@@ -202,7 +202,7 @@ export function PlanoPronto({ answers, aparelhos, refazer, titulo, onVoltar, onF
     {notaAtividades ? <span className="pa-plano-nota">{notaAtividades}</span> : null}
    </section>
    {metas ? <div className="pa-metas">
-    <div className="v2-card pa-meta"><span className="pa-meta-r">Calorias por dia</span><span className="pa-meta-v">{cal!.treinoMin === cal!.treinoMax ? nf.format(cal!.treinoMax) : `${nf.format(cal!.treinoMin)}–${nf.format(cal!.treinoMax)}`}</span><span className="pa-meta-r">{cal!.rotulo}</span></div>
+    <div className="v2-card pa-meta"><span className="pa-meta-r">Calorias por dia</span><span className="pa-meta-v">{nf.format(cal!.kcal)}</span><span className="pa-meta-r">{cal!.variaPorDia ? VARIA_POR_DIA : 'todos os dias'}</span></div>
     <div className="v2-card pa-meta"><span className="pa-meta-r">Proteína</span><span className="pa-meta-v">{s.proteinG} g</span><span className="pa-meta-r">{menu.kind === 'menu' ? `${menu.meals} refeições, A, B e C` : 'por dia'}</span></div>
    </div> : null}
    <button type="button" className="v2-card pa-data" aria-haspopup="dialog" onClick={() => setDatas(true)}>

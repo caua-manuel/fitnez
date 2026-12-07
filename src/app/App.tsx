@@ -109,7 +109,8 @@ export function App() {
  const dieta = route.tab === 'dieta';
  // T5: Evolução (com Evolução do Frango e Recordes) e Perfil também são v2; Compartilhar plano continua com o topo antigo.
  const maisDados = route.tab === 'evolucao' && route.view === 'mais';
- const v2 = ehTreinoV2(route) || inicio || dieta || (route.tab === 'evolucao' && !maisDados) || (route.tab === 'perfil' && !sharing);
+ // T5.1: "Mais dados da Evolução" também tem a moldura v2 (sem o cabeçalho antigo). Só Compartilhar plano fica com ele.
+ const v2 = ehTreinoV2(route) || inicio || dieta || route.tab === 'evolucao' || (route.tab === 'perfil' && !sharing);
  // Telas v2 sem barra de abas: as da aba Treino que não são a lista. O Início v2 tem barra (html/r2/01).
  // Na Dieta, só a Dieta do dia tem barra de abas (html/r3/01); Refeição, Editar opção, Metas e Fim do dia têm rodapé próprio.
  // Evolução do Frango (html/r4/02) não tem barra de abas; Evolução, Recordes e Perfil têm (r4/01, 03 e 04).

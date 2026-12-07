@@ -3,7 +3,7 @@ import { useData } from '../../../app/DataProvider';
 import { hrefFor } from '../../../app/router';
 import type { DayIso } from '../../../domain/calendar';
 import { applyAdjustments, editDietOption, type DietOption, type DietOptionFields, type MealKey } from '../../../domain/diet';
-import { HORARIO, comiOutraCoisa, resumoDasOpcoes } from '../../../domain/dietaV2';
+import { HORARIO, comiOutraCoisa, nomeDaOpcao, opcoesDoDia, resumoDasOpcoes } from '../../../domain/dietaV2';
 import { showToast } from '../../../ui/UndoToast';
 import { BotaoVoltar, Confirmar, Folha, IconeV2 } from '../../../ui/v2/v2';
 import { LABEL_NOTE, MENU_NOTE, catalogOf, fmt, hasAllergy, nextKey, parseDecimal, showDecimal } from '../../dieta/dietData';
@@ -17,7 +17,7 @@ const FOTO: Partial<Record<MealKey, string>> = { cafe: 'cafe', almoco: 'almoco',
 const semVerificar = (t: string) => t.replace(' (a verificar)', '');
 
 /** Itens da opção marcada, cada um com "Trocar" quando o cardápio é do assistente (a troca de hoje, com confirmação se editada). */
-function Itens({ meal, op, hoje }: { meal: MealKey; op: OpcaoGerada; hoje: DayIso }) {
+function Itens({ meal, op, nome, hoje }: { meal: MealKey; op: OpcaoGerada; nome: string; hoje: DayIso }) {
  const { state, repository, run, commit, busy } = useData();
  const [pendente, setPendente] = useState<{ i: number; revision: number } | null>(null);
  // Ids já mostrados em cada posição, para a sequência de trocas não voltar ao anterior.
@@ -40,7 +40,7 @@ function Itens({ meal, op, hoje }: { meal: MealKey; op: OpcaoGerada; hoje: DayIs
   showToast('Alimento trocado', () => void commit(s => { s.catalog.diet = { ...s.catalog.diet, [meal]: antes }; return s; }));
  };
  return <>
-  <ul className="dv2-itens" aria-label={`Alimentos de ${op.name}`}>
+  <ul className="dv2-itens" aria-label={`Alimentos de ${nome}`}>
    {op.items.map((t, j) => <li key={j} className="dv2-item">
     <span>{semVerificar(t)}</span>
     {foods[j] ? <button type="button" className="dv2-trocar" aria-disabled={busy} aria-label={`Trocar este alimento: ${semVerificar(t)}`} onClick={() => {
@@ -82,7 +82,9 @@ export function RefeicaoV2({ meal, dia, hoje }: { meal: MealKey; dia: DayIso; ho
  const [semFoto, setSemFoto] = useState(false);
  if (!state) return null;
  const esconder = state.settings.onboarding?.hideDietNumbers === true;
- const ops = catalog[meal] as OpcaoGerada[];
+ // T5.1 a: só as opções do tipo de dia de hoje, com o nome de cada uma (ou "Opção A/B/C").
+ const ops = opcoesDoDia(catalog[meal], type) as OpcaoGerada[];
+ const nomeDe = (o: DietOption) => nomeDaOpcao(o, Math.max(0, ops.findIndex(x => x.key === o.key)));
  const gerado = ops.some(o => Array.isArray(o.foods));
  const escolhida = ops.find(o => o.key === dd.pick[meal]);
  const comida = Boolean(dd.eaten[meal]);
@@ -94,7 +96,7 @@ export function RefeicaoV2({ meal, dia, hoje }: { meal: MealKey; dia: DayIso; ho
   const foto = snapshotMeal(meal);
   choose(meal, o);
   // Trocar a opção de uma refeição já registrada muda o registro na hora: avisa e deixa desfazer.
-  if (comida) showToast(`Opção trocada: ${o.name}`, () => restoreMeal(meal, foto));
+  if (comida) showToast(`Opção trocada: ${nomeDe(o)}`, () => restoreMeal(meal, foto));
  };
  const comi = () => { if (!escolhida) return; const foto = snapshotMeal(meal); mark(meal, escolhida); showToast(`${NOME[meal]}: registrado`, () => restoreMeal(meal, foto)); window.location.hash = voltar; };
  const desmarcar = () => { const foto = snapshotMeal(meal); unmark(meal); showToast(`${NOME[meal]}: registro desfeito`, () => restoreMeal(meal, foto)); };
@@ -125,12 +127,12 @@ export function RefeicaoV2({ meal, dia, hoje }: { meal: MealKey; dia: DayIso; ho
       const macros = `${fmt(o.kcal)} kcal · ${fmt(o.p)} g proteína`;
       return <div key={o.key} className={`dv2-card dv2-op${on ? ' on' : ''}`}>
        <button type="button" role="radio" aria-checked={on} className="dv2-op-cabeca" onClick={() => escolher(o)}>
-        <span className="dv2-op-textos"><span className="dv2-op-nome">{o.name}</span>{on || esconder ? null : <span className="dv2-mudo dv2-p num">{macros}</span>}</span>
+        <span className="dv2-op-textos"><span className="dv2-op-nome">{nomeDe(o)}</span>{on || esconder ? null : <span className="dv2-mudo dv2-p num">{macros}</span>}</span>
         <span className="dv2-radio" aria-hidden="true" />
        </button>
        {on ? <>
         {esconder ? null : <span className="dv2-mudo dv2-p num">{macros} · {fmt(o.c)} g carbo · {fmt(o.g)} g gordura</span>}
-        {gerado ? <Itens meal={meal} op={o} hoje={hoje} /> : <ul className="dv2-itens" aria-label={`Itens de ${o.name}`}>{o.items.map((t, j) => <li key={j} className="dv2-item"><span>{t}</span></li>)}</ul>}
+        {gerado ? <Itens meal={meal} op={o} nome={nomeDe(o)} hoje={hoje} /> : <ul className="dv2-itens" aria-label={`Itens de ${nomeDe(o)}`}>{o.items.map((t, j) => <li key={j} className="dv2-item"><span>{t}</span></li>)}</ul>}
        </> : null}
       </div>;
      })}
@@ -252,7 +254,7 @@ export function EditarOpcao({ meal, dia, hoje, opcao }: { meal: MealKey; dia: Da
     {ops.length <= 1 ? <p className="dv2-mudo dv2-p" id="dv2-e-uma">Mantenha ao menos uma opção: com uma só, Excluir fica desligado.</p> : null}
    </form>}
   </div>
-  {excluir && op ? <Confirmar titulo={`Excluir ${op.name}?`} texto={`A opção sai do cardápio de ${NOME[meal].toLowerCase()}. Os dias que você já registrou continuam como estão. Você poderá desfazer por 6 segundos.`} confirmar="Excluir opção" onConfirmar={remover} onClose={() => setExcluir(false)} /> : null}
+  {excluir && op ? <Confirmar titulo={`Excluir ${op.name}?`} texto={`A opção sai do cardápio de ${NOME[meal].toLowerCase()}. Os dias que você já registrou continuam como estão. Você poderá desfazer por 5 segundos.`} confirmar="Excluir opção" onConfirmar={remover} onClose={() => setExcluir(false)} /> : null}
  </div>;
 }
 

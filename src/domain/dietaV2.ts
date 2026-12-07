@@ -20,10 +20,38 @@ export function resumoDasOpcoes(options: readonly DietOption[]): string {
 
 const minuscula = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
+// ---------- opções do tipo de dia (T5.1 a) ----------
+// O cardápio do assistente (mealPlan.ts, ADR 013) guarda em cada refeição uma opção por tipo de dia: chave "t1"
+// (nome "Dia de treino") e "d1" (nome "Dia de descanso"). As telas mostram só a do tipo de dia de hoje. As chaves e os
+// nomes são os de PLAN_DAY_KEY e PLAN_DAY_NAME (copiados aqui porque mealPlan.ts só carrega sob demanda; um teste confere).
+export const CHAVE_DO_DIA = { treino: 't1', descanso: 'd1' } as const;
+export const NOMES_DO_DIA: readonly string[] = ['Dia de treino', 'Dia de descanso'];
+const porTipo = (o: DietOption) => o.key === CHAVE_DO_DIA.treino || o.key === CHAVE_DO_DIA.descanso;
+
+/**
+ * Opções da refeição para o tipo de dia. No cardápio do assistente, fica a opção do tipo de dia de hoje (descanso usa
+ * "d1"; perna, academia e atividades usam "t1") e, depois dela, as opções que a pessoa criou. Outros cardápios ficam como estão.
+ * Nenhum número muda: é só o que a tela mostra.
+ */
+export function opcoesDoDia(options: readonly DietOption[], type: AnyDayType): DietOption[] {
+ if (!options.some(porTipo)) return [...options];
+ const chave = type === 'descanso' ? CHAVE_DO_DIA.descanso : CHAVE_DO_DIA.treino;
+ const doDia = options.filter(o => o.key === chave);
+ return [...(doDia.length ? doDia : options.filter(porTipo)), ...options.filter(o => !porTipo(o))];
+}
+
+const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+/** Nome da opção na tela: o nome dela, ou "Opção A/B/C" (pela posição) quando não tem nome ou o nome é o do tipo de dia. */
+export function nomeDaOpcao(option: Pick<DietOption, 'name'>, indice: number): string {
+ const nome = option.name?.trim();
+ return nome && !NOMES_DO_DIA.includes(nome) ? nome : `Opção ${LETRAS[indice] ?? indice + 1}`;
+}
+
 export interface LinhaDaRefeicao { titulo: string; detalhe: string; registrada: boolean; escolhida: DietOption | null }
 /**
- * Linha da refeição na Dieta do dia: registrada mostra o que foi comido ("480 kcal · 32 g proteína"); escolhida sem
- * registro mostra a opção; sem escolha, as duas opções ("Iogurte com aveia ou sanduíche") ou "Opção do dia ainda não escolhida".
+ * Linha da refeição na Dieta do dia (`options` já do tipo de dia, de `opcoesDoDia`): registrada mostra o que foi comido
+ * ("480 kcal · 32 g proteína"); escolhida sem registro mostra a opção; sem escolha, as duas opções ("Iogurte com aveia ou
+ * sanduíche"), a única opção, ou "Opção do dia ainda não escolhida".
  */
 export function linhaDaRefeicao(options: readonly DietOption[], day: DietDay, meal: MealKey): LinhaDaRefeicao {
  const escolhida = options.find(o => o.key === day.pick[meal]) ?? null;
@@ -31,9 +59,11 @@ export function linhaDaRefeicao(options: readonly DietOption[], day: DietDay, me
  const comida = registrada ? day.consumed?.[meal] ?? escolhida : escolhida;
  if (comida) {
   const outra = registrada && day.consumed?.[meal]?.key === 'outra';
-  return { titulo: comida.name, detalhe: `${nf.format(Math.round(comida.kcal))} kcal · ${nf.format(Math.round(comida.p))} g proteína`, registrada, escolhida: outra ? null : options.find(o => o.key === comida.key) ?? escolhida };
+  const i = options.findIndex(o => o.key === comida.key);
+  const titulo = outra ? comida.name : nomeDaOpcao(comida, Math.max(0, i));
+  return { titulo, detalhe: `${nf.format(Math.round(comida.kcal))} kcal · ${nf.format(Math.round(comida.p))} g proteína`, registrada, escolhida: outra ? null : options.find(o => o.key === comida.key) ?? escolhida };
  }
- const titulo = options.length === 2 ? `${options[0].name} ou ${minuscula(options[1].name)}` : options.length === 1 ? options[0].name : 'Opção do dia ainda não escolhida';
+ const titulo = options.length === 2 ? `${nomeDaOpcao(options[0], 0)} ou ${minuscula(nomeDaOpcao(options[1], 1))}` : options.length === 1 ? nomeDaOpcao(options[0], 0) : 'Opção do dia ainda não escolhida';
  return { titulo, detalhe: resumoDasOpcoes(options), registrada, escolhida: null };
 }
 

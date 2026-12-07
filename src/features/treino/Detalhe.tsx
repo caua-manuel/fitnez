@@ -74,7 +74,7 @@ function ExerciseCard({ state, id, ex, week, today, onHistory, treinoId, first, 
   {page ? <ExercicioSheet exId={id} onClose={() => setPage(false)} /> : null}
   {guide ? <ComoFazerSheet exId={id} name={ex.n} group={group ?? undefined} onClose={() => setGuide(false)} /> : null}
   {confirmRemove ? <ConfirmSheet title={`Remover ${ex.n} do treino?`} confirmLabel="Remover do treino" onCancel={() => setConfirmRemove(false)} onConfirm={() => { setConfirmRemove(false); void removeExercise(treinoId, id); }}>
-   <p>O exercício sai só deste treino. O histórico fica guardado e você poderá desfazer por 6 segundos.</p>
+   <p>O exercício sai só deste treino. O histórico fica guardado e você poderá desfazer por 5 segundos.</p>
   </ConfirmSheet> : null}
   <div id={bodyId} hidden={!expanded}>
   <p className="tr-goal num">Meta: {plural(plan.sets, 'série', 'séries')} · {repsText(ex, plan.reps)}</p>
