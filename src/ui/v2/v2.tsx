@@ -96,7 +96,16 @@ export function Folha({ titulo, onClose, children, rodape, rotuloFechar = 'Fecha
   // Primeiro controle do corpo; sem nenhum, o botão de fechar (querySelector com vírgula pegaria o "Fechar", que vem antes).
   const el = ref.current;
   (el?.querySelector<HTMLElement>('.v2-folha-corpo button:not(:disabled), .v2-folha-corpo input:not(:disabled)') ?? el?.querySelector<HTMLElement>('.v2-folha-fechar'))?.focus();
-  const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') fechar.current(); };
+  const esc = (e: KeyboardEvent) => {
+   if (e.key === 'Escape') { fechar.current(); return; }
+   // Tab fica dentro da folha (aria-modal): do último controle volta ao primeiro, e o contrário com Shift.
+   if (e.key !== 'Tab' || !el) return;
+   const itens = [...el.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), textarea:not(:disabled), select:not(:disabled)')].filter(x => x.offsetParent !== null);
+   if (!itens.length) return;
+   const primeiro = itens[0]!, ultimo = itens[itens.length - 1]!;
+   if (e.shiftKey && (document.activeElement === primeiro || !el.contains(document.activeElement))) { e.preventDefault(); ultimo.focus(); }
+   else if (!e.shiftKey && (document.activeElement === ultimo || !el.contains(document.activeElement))) { e.preventDefault(); primeiro.focus(); }
+  };
   document.addEventListener('keydown', esc);
   return () => { document.removeEventListener('keydown', esc); if (antes?.isConnected) antes.focus(); };
  }, []);

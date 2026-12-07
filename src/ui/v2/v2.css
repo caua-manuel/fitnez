@@ -29,7 +29,7 @@
 .v2-btn{height:56px;width:100%;border-radius:999px;border:0;background:var(--fz-brand);color:var(--fz-on-brand);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;font-family:inherit;cursor:pointer;text-decoration:none}
 .v2-btn:disabled,.v2-btn[aria-disabled=true]{opacity:.5;cursor:not-allowed}
 .v2-btn-contorno{height:56px;padding:0 16px;border-radius:999px;border:2px solid var(--fz-lavender);background:transparent;color:var(--fz-brand);font-size:14px;font-weight:800;white-space:nowrap;font-family:inherit;cursor:pointer}
-.v2-btn-perigo{background:var(--fz-danger);color:#fff}
+.v2-btn-perigo{background:var(--fz-danger);color:var(--fz-page)}
 
 .v2-card{background:var(--fz-card);border-radius:24px;box-shadow:var(--shadow-card)}
 .v2-mini{flex-shrink:0;background:var(--fz-peach);overflow:hidden;display:flex;align-items:center;justify-content:center}
@@ -70,7 +70,7 @@
 .v2-folha-alca{align-self:center;width:40px;height:5px;border-radius:999px;background:var(--fz-lavender)}
 .v2-folha-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .v2-folha-topo h2{margin:0;font-size:22px;line-height:28px;font-weight:800}
-.v2-folha-fechar{height:36px;padding:0 14px;border-radius:999px;border:0;background:var(--fz-brand-soft);color:var(--fz-on-brand-soft);font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;flex-shrink:0}
+.v2-folha-fechar{height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:0;background:var(--fz-brand-soft);color:var(--fz-on-brand-soft);font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;flex-shrink:0}
 .v2-folha-corpo{display:flex;flex-direction:column;gap:12px}
 .v2-folha-texto{margin:0;font-size:15px;line-height:22px;font-weight:600}
 .v2-folha-rodape{display:flex;flex-direction:column;gap:8px}
