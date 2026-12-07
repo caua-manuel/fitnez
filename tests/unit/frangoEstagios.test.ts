@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ESTAGIOS, estagioDe, linhaDoEstagio, proximoEstagio, semanasCumpridas, textoDoProximo } from '../../src/domain/frango';
+import { ESTAGIOS, estagioDe, linhaDoEstagio, proximoEstagio, semanaMostrada, semanasCumpridas, textoDoProximo } from '../../src/domain/frango';
 
 const gym = (s: string) => ({ k: 'gym', s });
 const SCHED = [gym('A'), { k: 'rest' }, gym('B'), { k: 'rest' }, gym('C'), { k: 'rest' }, { k: 'rest' }];
@@ -33,7 +33,20 @@ describe('estágios do Frango (R4)', () => {
   expect(textoDoProximo(11)).toBe('Galo Monstro em 1 semana');
   expect(proximoEstagio(12)).toBeNull();
   expect(textoDoProximo(12)).toBe('Plano completo');
-  expect(linhaDoEstagio(3)).toBe('Frango focado · semana 3 de 12');
+  // T5.1 d: a semana mostrada começa em 1 (3 semanas cumpridas = semana 4); as regras de estágio não mudam.
+  expect(linhaDoEstagio(3)).toBe('Frango focado · semana 4 de 12');
+ });
+
+ it('semana mostrada ao usuário: começa em 1 e nunca passa de 12 (T5.1 d)', () => {
+  expect(semanaMostrada(0)).toBe(1);
+  expect(linhaDoEstagio(0)).toBe('Frango · semana 1 de 12');
+  expect(semanaMostrada(3)).toBe(4);
+  expect(semanaMostrada(11)).toBe(12);
+  expect(semanaMostrada(12)).toBe(12);
+  expect(linhaDoEstagio(12)).toBe('Galo Monstro · semana 12 de 12');
+  // O estágio continua pelas semanas cumpridas.
+  expect(estagioDe(0).nome).toBe('Frango');
+  expect(estagioDe(2).nome).toBe('Frango focado');
  });
 
  it('conta as semanas do plano com a meta cumprida (a mesma regra da sequência)', () => {

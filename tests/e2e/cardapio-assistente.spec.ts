@@ -70,7 +70,9 @@ for (const theme of ['claro', 'escuro'] as const) {
   await expect(page.getByText('Pós-treino')).toHaveCount(0);
   await expect(page.getByText('Confira os rótulos.', { exact: false })).toBeVisible();
   await page.goto('./#dieta/almoco');
-  await expect(page.getByText('Dia de treino').first()).toBeVisible();
+  // T5.1 a: a opção do cardápio aparece pelo tipo de dia de hoje, como "Opção A" (antes, "Dia de treino" e "Dia de descanso").
+  await expect(page.getByRole('radiogroup', { name: 'Escolha uma opção' }).getByRole('radio', { name: /^Opção A/ })).toBeVisible();
+  await expect(page.getByText(/^Dia de (treino|descanso)$/)).toHaveCount(0);
   // T4: os alimentos (com "Trocar") aparecem na opção aberta da refeição (html/r3/02).
   await page.getByRole('radiogroup', { name: 'Escolha uma opção' }).getByRole('radio').first().click();
   await shot(page, `dieta-${theme}`);

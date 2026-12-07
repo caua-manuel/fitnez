@@ -129,7 +129,7 @@ test('Início: a troca de treino gravada (over) continua valendo; o menu Trocar/
  await expect(page.getByRole('dialog', { name: 'Registrar outro dia' })).toHaveCount(0);
 });
 
-test('Início: antes do plano mostra o primeiro treino e Começar o plano hoje grava a segunda-feira', async ({ page }, info) => {
+test('Início: antes do plano mostra o primeiro treino e Começar treino grava a segunda-feira e abre o treino', async ({ page }, info) => {
  await page.clock.setFixedTime(new Date('2026-02-12T12:00:00'));
  await page.goto('./'); await seed(page, START_PRE);
  await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeAttached();
@@ -140,14 +140,17 @@ test('Início: antes do plano mostra o primeiro treino e Começar o plano hoje g
  await expect(page.getByText('Seu plano começa em 4 dias')).toHaveCount(0); // contagem saiu (Funções sem lugar)
  expect(await noHScroll(page)).toBe(true);
  await page.screenshot({ path: info.outputPath('inicio-pre-360.png'), fullPage: true });
- // Abrir a folha não mexe na data de início.
- await page.getByRole('button', { name: 'Começar o plano hoje' }).click();
+ // Abrir a folha não mexe na data de início. T5.1 f: o botão do dia de início diz "Começar treino" (era "Começar o
+ // plano hoje"); confirmar grava a segunda-feira e abre o primeiro treino.
+ await card.getByRole('button', { name: 'Começar treino' }).click();
  const dlg = page.getByRole('dialog', { name: 'Começar o plano nesta semana?' });
  await expect(dlg).toContainText('segunda-feira, 09/02');
  expect((await state(page)).settings.start).toBe(START_PRE);
- await dlg.getByRole('button', { name: 'Começar o plano', exact: true }).click();
+ await dlg.getByRole('button', { name: 'Começar treino', exact: true }).click();
  await expect.poll(async () => (await state(page)).settings.start).toBe('2026-02-09');
  await expect(dlg).toHaveCount(0);
+ await expect(page).toHaveURL(/#treino\/LW\/executar\?dia=2026-02-12$/);
+ await page.goto('#inicio');
  // Semana 1, quinta: o cartão do dia passa a ser a aula.
  await expect(page.getByRole('button', { name: 'Fiz a aula' })).toBeVisible();
 });
@@ -156,7 +159,7 @@ test('Perfil: mudar a data de início grava a segunda-feira, desfaz e vale após
  await page.clock.setFixedTime(new Date('2026-02-12T12:00:00')); // quinta-feira
  await page.goto('./'); await seed(page, START_PRE);
  await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeAttached();
- await expect(page.getByRole('button', { name: 'Começar o plano hoje' })).toBeVisible();
+ await expect(page.getByRole('region', { name: 'Lower' }).getByRole('button', { name: 'Começar treino' })).toBeVisible(); // T5.1 f
  await page.goto('#perfil');
  await page.getByRole('button', { name: /Meu plano/ }).click();
  const dlg = page.getByRole('dialog', { name: 'Data de início do plano' });

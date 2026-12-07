@@ -9,7 +9,7 @@ const resultados: Record<string, number> = {};
 
 const TELAS: { nome: string; ref: string; rota: string; titulo: string }[] = [
  { nome: 'Evolucao', ref: 'r4/01-Evolucao', rota: '#evolucao', titulo: 'Evolução' },
- { nome: 'EvolucaoFrango', ref: 'r4/02-EvolucaoFrango', rota: '#evolucao/frango', titulo: 'Semana 3 de 12' },
+ { nome: 'EvolucaoFrango', ref: 'r4/02-EvolucaoFrango', rota: '#evolucao/frango', titulo: 'Semana 4 de 12' },
  { nome: 'Recordes', ref: 'r4/03-Recordes', rota: '#evolucao/recordes', titulo: 'Recordes' },
  { nome: 'Perfil', ref: 'r4/04-Perfil', rota: '#perfil', titulo: 'Perfil' },
 ];

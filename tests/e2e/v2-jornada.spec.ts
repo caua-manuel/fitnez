@@ -99,7 +99,12 @@ async function dieta(page: Page) {
  await page.getByRole('list', { name: 'Refeições' }).getByRole('link', { name: /^Lanche · / }).click();
  await expect(page.getByRole('heading', { name: 'Lanche', level: 1 })).toBeVisible();
  await captura(page, 'refeicao-lanche');
- const b = page.getByRole('radiogroup', { name: 'Escolha uma opção' }).getByRole('radio').nth(1);
+ // T5.1 a: a Refeição mostra só as opções do tipo de dia de hoje. O cardápio gerado tem uma por tipo de dia
+ // ("Opção A"); com mais de uma, a jornada escolhe a B.
+ const radios = page.getByRole('radiogroup', { name: 'Escolha uma opção' }).getByRole('radio');
+ await expect(radios.first()).toBeVisible();
+ await expect(page.getByText(/^Dia de (treino|descanso)$/)).toHaveCount(0);
+ const b = radios.nth(Math.min(1, (await radios.count()) - 1));
  await b.click();
  await expect(b).toHaveAttribute('aria-checked', 'true');
  await captura(page, 'refeicao-lanche-opcao-b');

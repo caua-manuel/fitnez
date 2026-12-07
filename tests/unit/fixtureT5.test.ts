@@ -12,9 +12,11 @@ import { HOJE_T5, estadoT5 } from '../fixtures/desenho/t5';
 describe('dados de teste da T5 (html/r4)', () => {
  const s = estadoT5() as unknown as StateV3;
  const entrada = { days: s.history.days, sched: s.settings.sched, start: s.settings.start, today: HOJE_T5 };
- it('Frango focado, semana 3 de 12; ofensiva 12, maior 21, 1 escudo', () => {
+ // O desenho diz "semana 3 de 12" com 3 semanas cumpridas; desde a T5.1 (d) a contagem mostrada começa em 1: semana 4.
+ it('Frango focado, 3 semanas cumpridas (semana 4 de 12); ofensiva 12, maior 21, 1 escudo', () => {
   const semanas = semanasCumpridas(entrada);
-  expect(linhaDoEstagio(semanas)).toBe('Frango focado · semana 3 de 12');
+  expect(semanas).toBe(3);
+  expect(linhaDoEstagio(semanas)).toBe('Frango focado · semana 4 de 12');
   expect(textoDoProximo(semanas)).toBe('Frango forte em 3 semanas');
   const o = ofensiva(entrada);
   expect([o.atual, o.maior, o.escudoDisponivel]).toEqual([12, 21, true]);

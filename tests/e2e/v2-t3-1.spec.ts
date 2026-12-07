@@ -33,23 +33,25 @@ async function metasDoDia(page: Page) {
  return { inicio, dieta };
 }
 
-test('a) calorias: o número do Plano pronto é a meta de cada dia de treino no Início e na Dieta', async ({ page }) => {
+test('a) calorias: o número do Plano pronto (um só) é a meta do dia de academia no Início e na Dieta', async ({ page }) => {
  test.setTimeout(150_000);
  await page.setViewportSize({ width: 390, height: 844 });
  await planoPronto(page);
  const cartao = page.locator('.pa-meta').filter({ hasText: 'Calorias por dia' });
- await expect(cartao.locator('.pa-meta-r').nth(1)).toHaveText('dia de treino');
- // Um número, ou a faixa "2.150–2.200" quando o dia de perna tem meta maior que o de academia.
- const valores = (await cartao.locator('.pa-meta-v').textContent())!.split('–').map(numero);
- expect(valores.length).toBeLessThanOrEqual(2);
- for (const v of valores) expect(v).toBeGreaterThan(1000);
+ // T5.1 (resposta 3 do dono): um número só, nunca faixa, e a linha "Varia por dia: veja em Metas".
+ await expect(cartao.locator('.pa-meta-r').nth(1)).toHaveText('Varia por dia: veja em Metas');
+ const texto = (await cartao.locator('.pa-meta-v').textContent())!;
+ expect(texto).not.toMatch(/[–-]/);
+ const cal = numero(texto);
+ expect(cal).toBeGreaterThan(1000);
  // Dias de treino da semana mostrada (segunda = 0).
  const classes = await page.locator('.pa-semana .pa-dia').evaluateAll(els => els.map(e => e.className));
  const treino = classes.map((c, i) => (/e-(treino|pernas)/.test(c) ? i : -1)).filter(i => i >= 0);
  expect(treino).toHaveLength(4);
  await page.getByRole('button', { name: 'Começar', exact: true }).click();
  await expect(page).toHaveURL(/#inicio$/);
- // Domingo (antes do início) e a semana inteira: Início e Dieta iguais; nos dias de treino, iguais ao Plano pronto.
+ // Domingo (antes do início) e a semana inteira: Início e Dieta iguais (a meta do tipo de dia de hoje); os dias de
+ // academia (Upper) mostram o número do Plano pronto e nenhum dia mostra faixa.
  let conferidos = 0;
  for (let n = 0; n < 8; n++) {
   const dia = new Date(DOMINGO.getTime() + n * 86_400_000);
@@ -57,9 +59,9 @@ test('a) calorias: o número do Plano pronto é a meta de cada dia de treino no 
   const { inicio, dieta } = await metasDoDia(page);
   if (inicio !== null) expect(inicio, `dia ${dia.toDateString()}`).toBe(dieta);
   const semana = (dia.getDay() + 6) % 7;
-  if (treino.includes(semana)) { expect(valores, `treino em ${dia.toDateString()}`).toContain(inicio); expect(valores).toContain(dieta); conferidos++; }
+  if (treino.includes(semana) && dieta === cal) { expect(inicio, `academia em ${dia.toDateString()}`).toBe(cal); conferidos++; }
  }
- expect(conferidos).toBeGreaterThanOrEqual(4);
+ expect(conferidos).toBeGreaterThanOrEqual(2);
 });
 
 /** O rodapé fica dentro da coluna do app (#root) e centralizado nela. */
