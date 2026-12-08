@@ -3,7 +3,7 @@ import type { Payload, StateV3 } from '../../src/application/repository';
 import { applyAdjustments, type DietOption } from '../../src/domain/diet';
 import { linhaDaRefeicao, nomeCurto, nomeDaOpcao, nomeDoPrato, opcaoParaRegistrar, porcaoTexto, resumoDasOpcoes } from '../../src/domain/dietaV2';
 import divisoes from '../../src/data/divisoes-padrao.json';
-import { semanaNaOrdem, tipoDoTreino, treinoDaRotina, treinoDoDia, type DivisaoJson, type DivisoesJson } from '../../src/domain/divisoes';
+import { tipoDoTreino, treinoDaRotina, treinoDoDia, type DivisaoJson, type DivisoesJson } from '../../src/domain/divisoes';
 import { litros, litrosTexto } from '../../src/domain/inicioV2';
 import { ofensiva } from '../../src/domain/ofensiva';
 import { semanaComAtividades } from '../../src/domain/primeiroAcesso';
@@ -13,15 +13,17 @@ import { dayTypeFor } from '../../src/features/dieta/dietData';
 const dados = divisoes as unknown as DivisoesJson;
 const divisao = (id: string) => dados.divisoes.find(d => d.id === id) as DivisaoJson;
 
-describe('1) qual treino cai em cada dia: fonte única e semana começando pelo treino A', () => {
+// T5.3 (resposta 1 do dono): a semana não é mais forçada a começar pelo Upper A; os dias livres vêm primeiro e a ordem
+// A/B se ajusta dentro de cada tipo. Os testes do item 1 foram reescritos com a semana nova (mesmas regras de pernas).
+describe('1) qual treino cai em cada dia: fonte única, dias livres primeiro e A antes de B em cada tipo', () => {
  const ehPerna = (div: DivisaoJson, i: number) => tipoDoTreino(div.treinos[i].nome) === 'pernas';
  const temPerna = (div: DivisaoJson, i: number) => ehPerna(div, i) || tipoDoTreino(div.treinos[i].nome) === 'inteiro';
 
- it('Upper/Lower + esporte com jiu-jitsu na quarta e vôlei no sábado: Upper A antes de Lower A, regras de perna mantidas', () => {
+ it('Upper/Lower + esporte com jiu-jitsu na quarta e vôlei no sábado: seg Lower A, ter Upper A, qui Lower B, sex Upper B', () => {
   const div = divisao('upper-lower-esporte');
   const { week, sched } = semanaComAtividades(div, { daysPerWeek: 4, activities: [{ kind: 'luta', days: [2] }, { kind: 'esporte', days: [5], label: 'Vôlei' }] });
-  const nomes = week.map(i => (i === null ? null : div.treinos[i].nome)).filter(Boolean);
-  expect(nomes).toEqual(['Upper A', 'Lower A', 'Upper B', 'Lower B']);
+  const nomes = week.map(i => (i === null ? null : div.treinos[i].nome));
+  expect(nomes).toEqual(['Lower A', 'Upper A', null, 'Lower B', 'Upper B', null, null]);
   // Pernas nunca no dia nem na véspera do jiu-jitsu (quarta) e do vôlei (sábado): terça e sexta sem Lower.
   expect([week[1], week[4]].every(i => i === null || !ehPerna(div, i))).toBe(true);
   expect(sched[2]).toEqual({ k: 'bjj', gi: true });
@@ -37,27 +39,37 @@ describe('1) qual treino cai em cada dia: fonte única e semana começando pelo 
   expect(div.treinos[week[1]!].nome).toBe('Lower A');
  });
 
- it('todas as divisões, de 2 a 6 dias, com e sem atividades: o primeiro treino é o A e as regras de perna valem', () => {
+ it('todas as divisões, de 2 a 6 dias, com e sem atividades: em cada tipo o A vem antes do B e as regras de perna valem', () => {
   const atividades = [[], [{ kind: 'luta' as const, days: [2] }], [{ kind: 'luta' as const, days: [2] }, { kind: 'esporte' as const, days: [5], label: 'Vôlei' }]];
+  const RECOMENDADOS: Record<string, number[]> = { 'full-body': [2, 3], 'upper-lower': [4], 'upper-lower-esporte': [4] };
   const DIAS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom'] as const;
   for (const div of dados.divisoes) for (const n of [2, 3, 4, 5, 6] as const) for (const act of atividades) {
    const { week } = semanaComAtividades(div, { daysPerWeek: n, activities: act });
    const ocupado = act.flatMap(a => a.days);
    const dias = week.map((t, d) => (t === null ? -1 : d)).filter(d => d >= 0);
-   const treinoA = div.treinos.findIndex(t => t.id === div.semana[DIAS.find(k => div.semana[k])!]);
+   const ordemJson = DIAS.map(k => div.semana[k]).filter((id): id is string => !!id).map(id => div.treinos.findIndex(t => t.id === id));
    const regras = dias.every(d => {
     const t = week[d]!;
     const prox = week[(d + 1) % 7];
     return !ocupado.includes(d) && !(ehPerna(div, t) && ocupado.includes((d + 1) % 7)) && !(temPerna(div, t) && prox !== null && temPerna(div, prox));
    });
-   // Quando a ordem não cabe nas regras, fica a semana do distribuidor (as regras de segurança vêm antes da ordem).
-   if (regras) expect(week[dias[0]], `${div.id} ${n} dias ${JSON.stringify(act)}`).toBe(treinoA);
+   // Nos casos que o app recomenda (Full body com 2 ou 3 dias, Upper/Lower com 4), as regras de pernas sempre valem.
+   // (4 ou mais Full body na semana não cabem sem dias seguidos: lá fica a semana do distribuidor.)
+   if (RECOMENDADOS[div.id]?.includes(n)) expect(regras, `${div.id} ${n} dias ${JSON.stringify(act)}`).toBe(true);
+   // Dentro de cada tipo (pernas ou não), os treinos seguem a ordem do JSON: o Lower A antes do Lower B, o Upper A antes do Upper B.
+   for (const pernas of [true, false]) {
+    const naSemana = dias.map(d => week[d]!).filter(t => ehPerna(div, t) === pernas);
+    const primeiros = ordemJson.filter(t => ehPerna(div, t) === pernas).slice(0, naSemana.length);
+    if (naSemana.length <= primeiros.length) expect(naSemana, `${div.id} ${n} dias ${JSON.stringify(act)}`).toEqual(primeiros);
+   }
   }
  });
 
- it('semanaNaOrdem não troca uma semana que já está na ordem', () => {
-  const base = [0, 1, null, 2, 3, null, null];
-  expect(semanaNaOrdem(base, [0, 1, 2, 3], Array(7).fill(false), () => false, () => false)).toEqual(base);
+ it('com 4 dias, jiu-jitsu na quarta e vôlei no sábado, nenhum treino no domingo', () => {
+  for (const id of ['upper-lower', 'upper-lower-esporte']) {
+   const { week } = semanaComAtividades(divisao(id), { daysPerWeek: 4, activities: [{ kind: 'luta', days: [2] }, { kind: 'esporte', days: [5], label: 'Vôlei' }] });
+   expect(week[6], id).toBeNull();
+  }
  });
 
  it('treino do dia: a rotina; a troca gravada; o treino que a pessoa fez num dia de outro treino', () => {

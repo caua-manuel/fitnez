@@ -34,28 +34,30 @@ async function montarPlano(page: Page) {
  await expect(page.getByRole('heading', { level: 1, name: 'Seu plano está pronto!' })).toBeVisible();
 }
 
-test('1, 2 e 3) a semana começa pelo Upper A e todas as telas dizem o mesmo treino; a dica segue o treino; a ofensiva conta', async ({ page }) => {
+// T5.3 (resposta 1 do dono): a semana não começa mais pelo Upper A; fica seg Lower A, ter Upper A, qui Lower B, sex Upper B.
+// O teste 1/2/3 foi reescrito com a semana nova, com as mesmas verificações (todas as telas dizem o mesmo treino).
+test('1, 2 e 3) todas as telas dizem o mesmo treino do dia; a dica segue o treino; a ofensiva conta', async ({ page }) => {
  test.setTimeout(120_000);
  await montarPlano(page);
- // Plano pronto: Upper A na segunda, antes do Lower A; pernas nunca na véspera do jiu-jitsu (terça) nem do vôlei (sexta).
+ // Plano pronto: Lower A na segunda; pernas nunca na véspera do jiu-jitsu (terça) nem do vôlei (sexta).
  const dias = await page.getByRole('list', { name: 'Semana' }).getByRole('listitem').evaluateAll(els => els.map(e => e.getAttribute('aria-label') ?? ''));
- expect(dias[0]).toBe('segunda: Upper A');
+ expect(dias[0]).toBe('segunda: Lower A');
  const treinos = dias.map(d => d.split(': ')[1]).filter(t => /Upper|Lower/.test(t));
- expect(treinos).toEqual(['Upper A', 'Lower A', 'Upper B', 'Lower B']);
+ expect(treinos).toEqual(['Lower A', 'Upper A', 'Lower B', 'Upper B']);
  expect(dias[1]).not.toMatch(/Lower/);
  expect(dias[4]).not.toMatch(/Lower/);
  // Item 4: sem "A, B e C" no Plano pronto.
  await expect(page.locator('body')).not.toContainText('A, B e C');
  await page.getByRole('button', { name: 'Começar', exact: true }).click();
  await expect(page).toHaveURL(/#inicio$/);
- // Início: o treino de hoje (segunda) é o Upper A.
+ // Início: o treino de hoje (segunda) é o Lower A.
  const hoje = page.locator('.ini-hoje');
- await expect(hoje.getByRole('heading', { level: 2 })).toHaveText('Upper A');
+ await expect(hoje.getByRole('heading', { level: 2 })).toHaveText('Lower A');
  // Aba Treino: a faixa da semana e o cartão "Hoje" dizem o mesmo.
  await page.goto('#treino');
- await expect(page.getByRole('img', { name: 'segunda: Upper A' })).toBeVisible();
- await expect(page.locator('.tm-card', { hasText: 'Hoje' })).toContainText('Upper A');
- // Faz o treino do dia e conclui: o Treino concluído diz "Upper A · segunda", como o Plano pronto.
+ await expect(page.getByRole('img', { name: 'segunda: Lower A' })).toBeVisible();
+ await expect(page.locator('.tm-card', { hasText: 'Hoje' })).toContainText('Lower A');
+ // Faz o treino do dia e conclui: o Treino concluído diz "Lower A · segunda", como o Plano pronto.
  await page.goto('#inicio');
  await hoje.getByRole('link', { name: 'Começar treino' }).or(hoje.getByRole('button', { name: 'Começar treino' })).click();
  const folha = page.getByRole('dialog', { name: 'Começar o plano nesta semana?' });
@@ -67,11 +69,12 @@ test('1, 2 e 3) a semana começa pelo Upper A e todas as telas dizem o mesmo tre
  await pedirConclusao(page);
  await page.getByRole('dialog', { name: 'Concluir o treino?' }).getByRole('button', { name: 'Concluir assim mesmo', exact: true }).click();
  await expect(page.getByText('Treino concluído!')).toBeVisible();
- await expect(page.locator('main')).toContainText(/Upper A · segunda/);
- // 2) Dia de Upper: a Refeição do lanche não fala em "Dia de perna".
- await page.goto(hrefFor({ tab: 'dieta', meal: 'lanche' }));
- await expect(page.getByRole('heading', { level: 1, name: 'Lanche' })).toBeVisible();
- await expect(page.locator('main')).not.toContainText('Dia de perna');
+ await expect(page.locator('main')).toContainText(/Lower A · segunda/);
+ // 2) A dica segue o treino feito: aqui o treino do dia (Lower A), então sem "Meta ajustada". O caso de um Upper feito
+ // num dia de perna (a dica de perna some e aparece "Meta ajustada") está em v2-t5-3.spec.ts.
+ await page.goto('#dieta');
+ await expect(page.getByRole('heading', { level: 1, name: 'Dieta' })).toBeVisible();
+ await expect(page.getByText(/^Meta ajustada/)).toHaveCount(0);
  // 3) A ofensiva já mostra 1 dia (e maior ofensiva 1) depois de concluir o treino do plano.
  await page.goto('#evolucao/frango');
  const numero = (t: string) => page.locator('.ev2-numero', { hasText: t }).locator('dd');

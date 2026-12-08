@@ -116,7 +116,8 @@ async function dieta(page: Page) {
   await expect(b).toHaveAttribute('aria-checked', 'true');
  }
  await captura(page, 'refeicao-lanche-opcao');
- await page.getByRole('button', { name: 'Comi esta opção' }).click();
+ // T5.3: com uma opção só o botão diz "Comi isso"; com mais de uma, "Comi esta opção".
+ await page.getByRole('button', { name: (await radios.count()) ? 'Comi esta opção' : 'Comi isso', exact: true }).click();
  await expect(page).toHaveURL(/#dieta$/);
  await expect(page.getByRole('img', { name: 'Lanche: registrada' })).toBeVisible();
  await captura(page, 'dieta-lanche-registrado');

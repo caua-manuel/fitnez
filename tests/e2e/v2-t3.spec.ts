@@ -68,6 +68,10 @@ test('1. 4 dias + jiu-jitsu → "Upper / Lower + esporte"; a aba Treino mostra o
  await expect(page.getByText('Jiu-jitsu e vôlei entram na semana e contam para a ofensiva.', { exact: true })).toBeVisible();
  await expect(page.getByRole('img', { name: 'Frango comemorando' })).toBeVisible();
  await expect(page.getByText(/^4 refeições por dia$/)).toBeVisible();
+ // T5.3: o plano começa hoje por padrão; a aba Treino antes do início mostra só os números do JSON (depois do início, a semana do plano completa o RIR), então escolhe a próxima segunda.
+ await page.getByRole('button', { name: /^Começa em/ }).click();
+ await page.getByRole('radio', { name: /^Na próxima segunda/ }).click();
+ await page.getByRole('button', { name: 'Pronto', exact: true }).click();
  await page.getByRole('button', { name: 'Começar', exact: true }).click();
  await expect(page).toHaveURL(/#inicio$/);
  await expect(page.getByText('Plano pronto. Bom treino.').first()).toBeVisible();

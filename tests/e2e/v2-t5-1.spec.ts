@@ -43,7 +43,8 @@ test('a) Dieta: opções do tipo de dia de hoje, com o nome de cada uma, na list
  await expect(page.getByRole('heading', { level: 2, name: 'Ovo com pão de forma integral' })).toBeVisible();
  await expect(page.locator('.dv2-op')).toContainText('510 kcal · 30 g proteína');
  await expect(page.locator('.dv2-tela')).not.toContainText('Dia de treino');
- await page.getByRole('button', { name: 'Comi esta opção' }).click();
+ // T5.3: com uma opção só, o botão diz "Comi isso".
+ await page.getByRole('button', { name: 'Comi isso', exact: true }).click();
  await expect(page).toHaveURL(/#dieta$/);
  await expect(cafe).toContainText('Ovo com pão de forma integral');
  await expect(cafe).toContainText('510 kcal · 30 g proteína');
@@ -94,11 +95,11 @@ test('b) avisos: somem em 5 s, somem ao trocar de tela e ficam acima do rodapé 
  await expect(page).toHaveURL(/#dieta$/);
  await expect(page.locator('.ui-toast')).toContainText('Lanche: registrado');
  // Acima dos botões fixos de rodapé: na Refeição do café (já registrado), "Desmarcar" mostra o aviso e a tela fica,
- // com "Comi esta opção" e "Comi outra coisa" no rodapé.
+ // com "Comi isso" (T5.3: uma opção só) e "Comi outra coisa" no rodapé.
  await page.goto(hrefFor({ tab: 'dieta', meal: 'cafe' }));
  await expect(page.getByText('Registrado neste dia')).toBeVisible();
  await page.getByRole('button', { name: 'Desmarcar', exact: true }).click();
- await expect(page.getByRole('button', { name: 'Comi esta opção' })).toBeVisible();
+ await expect(page.getByRole('button', { name: 'Comi isso', exact: true })).toBeVisible();
  m = await avisoEFundo(page, '.v2-rodape');
  expect(m.avisoFim).toBeLessThanOrEqual(m.rodapeTopo);
  mkdirSync(SHOTS, { recursive: true });
@@ -185,6 +186,10 @@ test('f) Início antes do início do plano: o botão diz "Começar treino" e abr
  await page.goto('./');
  await page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' }).getByRole('button', { name: /^Montar meu plano/ }).click();
  await responderT3(page);
+ // T5.3: o plano começa hoje por padrão; este teste é do plano que ainda não começou, então escolhe a próxima segunda.
+ await page.getByRole('button', { name: /^Começa em/ }).click();
+ await page.getByRole('radio', { name: /^Na próxima segunda/ }).click();
+ await page.getByRole('button', { name: 'Pronto', exact: true }).click();
  await page.getByRole('button', { name: 'Começar', exact: true }).click();
  await expect(page).toHaveURL(/#inicio$/);
  const hoje = page.locator('.ini-hoje');
