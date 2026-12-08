@@ -48,7 +48,7 @@ export function CartaoTreino({ id, name, href, icon = 'treino', date, exercises,
    ]} />
    {confirm ? <ConfirmSheet title={`Excluir ${name}?`} confirmLabel="Excluir treino" onCancel={() => setConfirm(false)} onConfirm={() => { setConfirm(false); void remove(id); }}>
     <p>O treino sai do seu plano. O histórico dos treinos já feitos continua salvo, e os exercícios continuam salvos.</p>
-    <p>Você poderá desfazer por 6 segundos.</p>
+    <p>Você poderá desfazer por 5 segundos.</p>
    </ConfirmSheet> : null}
   </> : null}
  </div>;

@@ -1,4 +1,25 @@
-import type { OnboardingWarning } from '../../domain/onboarding';
+import type { OnboardingWarning, SafetyAnswer } from '../../domain/onboarding';
+
+/** Perguntas de segurança (mesmos textos no assistente e na folha "Salvar plano" da aba Treino). */
+export const SAFETY_TITLE = 'Alguma destas situações vale para você?';
+export const SAFETY_HELP = 'Marque todas as que valerem. Essa resposta só ajusta o plano e não é guardada.';
+export const SAFETY_OPTIONS: [SafetyAnswer, string][] = [['menor18', 'Tenho menos de 18 anos'], ['gestacao', 'Estou grávida'], ['amamentacao', 'Estou amamentando'], ['condicao', 'Tenho uma condição de saúde (coração, pressão alta, diabetes, rins, lesão ou cirurgia recente, ou outra em acompanhamento)'], ['transtorno', 'Tenho ou já tive transtorno alimentar'], ['nenhum', 'Nenhuma dessas']];
+
+/** T5.5: "Estou grávida" e "Estou amamentando" só aparecem quando o sexo escolhido não é Masculino. */
+const SO_SEM_MASCULINO: readonly SafetyAnswer[] = ['gestacao', 'amamentacao'];
+export function opcoesDeSaude(sex: unknown): [SafetyAnswer, string][] {
+ return sex === 'm' ? SAFETY_OPTIONS.filter(([k]) => !SO_SEM_MASCULINO.includes(k)) : SAFETY_OPTIONS;
+}
+/** Ao escolher Masculino, tira grávida e amamentando das respostas (marcadas antes, ao voltar uma pergunta). */
+export function saudeParaOSexo(selected: SafetyAnswer[], sex: unknown): SafetyAnswer[] {
+ return sex === 'm' ? selected.filter(k => !SO_SEM_MASCULINO.includes(k)) : selected;
+}
+
+export function toggleSafetyAnswer(selected: SafetyAnswer[], option: SafetyAnswer): SafetyAnswer[] {
+ const has = selected.includes(option);
+ if (option === 'nenhum') return has ? [] : ['nenhum'];
+ return has ? selected.filter(value => value !== option) : [...selected.filter(value => value !== 'nenhum'), option];
+}
 
 export const WARN: Record<OnboardingWarning, string> = {
  menor18: 'Para quem tem menos de 18 anos, o app monta só um treino leve e não calcula metas de dieta. Converse com um médico ou nutricionista, e treine com orientação de um educador físico.',
@@ -24,3 +45,6 @@ export const BLOCKED: Record<'gestacao' | 'menor14', string> = {
  menor14: 'Abaixo dos 14 anos, o treino precisa de orientação de perto, de um adulto e de um professor de educação física. Por isso o app não monta um plano nem calcula metas de dieta. Converse com seus pais ou responsáveis antes de começar a treinar.',
 };
 export const CLEARANCE_TEXT = 'Meu médico me liberou para fazer musculação.';
+// Textos: docs/handoffs/conteudo-assistente-inicio.md, seção 10 (iguais aos do assistente antigo; o primeiro acesso v2 usa os mesmos).
+export const AVISO_FIXO = 'As metas são estimativas e o plano é uma sugestão geral. O app não substitui nutricionista, médico ou educador físico.';
+export const DOR = 'Dor acima de 4 em 10, que dura mais de 2 semanas ou vem com formigamento ou perda de força: pare o exercício e procure um fisioterapeuta ou médico.';

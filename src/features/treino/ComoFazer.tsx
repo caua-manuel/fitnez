@@ -55,8 +55,10 @@ function Illustration({ exId, name, group, steps }: { exId: string; name: string
  </div>;
 }
 
-export default function ComoFazer({ exId, name, group, className = '', onClose }: {
+export default function ComoFazer({ exId, name, group, className = '', onClose, registrar, dicas }: {
  exId: string; name: string; group?: string; className?: string; onClose: () => void;
+ /** Execução (T2, R2 seção 0.3): a explicação dos números em cinza e as dicas que saíram da tela. */
+ registrar?: string; dicas?: readonly string[];
 }) {
  const guide = guideFor(exId);
  const steps = guide?.passos ?? [];
@@ -69,6 +71,8 @@ export default function ComoFazer({ exId, name, group, className = '', onClose }
     <ol className="cf-steps">{steps.map(step => <li key={step}>{step}</li>)}</ol>
     <p><strong>Erro comum:</strong> {guide.erro}</p>
    </> : null}
+   {dicas?.length ? <section className="cf-secao" aria-label="Dicas do exercício"><h4>Dicas</h4>{dicas.map(d => <p key={d}>{d}</p>)}</section> : null}
+   {registrar ? <section className="cf-secao" aria-label="Como registrar"><h4>Como registrar</h4><p>{registrar}</p></section> : null}
   </div>
   <div className="sheet-actions"><button type="button" className="button secondary" data-close-guide onClick={onClose}>Fechar</button></div>
  </Sheet>;

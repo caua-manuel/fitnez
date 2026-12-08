@@ -31,6 +31,25 @@ describe('rotas por hash', () => {
   expect(parseRoute('#treino/UA/exercicio')).toEqual({ tab: 'treino', view: 'exercicio', id: 'UA' });
   for (const h of ['#treino/_/novo', '#treino/UA/exercicio/supino', '#treino/UA/exercicio/_']) expect(hrefFor(parseRoute(h))).toBe(h);
  });
+ it('treino v2: divisões, prévia, criar, montar, biblioteca, semana e revisar', () => {
+  expect(parseRoute('#treino/divisoes')).toEqual({ tab: 'treino', view: 'divisoes' });
+  expect(parseRoute('#treino/divisoes/ppl')).toEqual({ tab: 'treino', view: 'previa', id: 'ppl' });
+  expect(parseRoute('#treino/criar')).toEqual({ tab: 'treino', view: 'criar' });
+  expect(parseRoute('#treino/montar/2')).toEqual({ tab: 'treino', view: 'montar', id: '2' });
+  expect(parseRoute('#treino/biblioteca/0')).toEqual({ tab: 'treino', view: 'biblioteca', id: '0' });
+  expect(parseRoute('#treino/semana')).toEqual({ tab: 'treino', view: 'semana' });
+  expect(parseRoute('#treino/revisar')).toEqual({ tab: 'treino', view: 'revisar' });
+  expect(parseRoute('#treino/UA/biblioteca')).toEqual({ tab: 'treino', view: 'biblioteca-editar', id: 'UA' });
+  expect(parseRoute('#treino/_/biblioteca')).toEqual({ tab: 'treino', view: 'biblioteca-editar' });
+  for (const h of ['#treino/divisoes', '#treino/divisoes/ppl', '#treino/criar', '#treino/montar/2', '#treino/biblioteca/0', '#treino/semana', '#treino/revisar', '#treino/UA/biblioteca', '#treino/_/biblioteca']) expect(hrefFor(parseRoute(h))).toBe(h);
+ });
+ it('treino antigo com id igual a uma rota v2 continua abrindo', () => {
+  expect(hrefFor({ tab: 'treino', view: 'detalhe', id: 'semana' })).toBe('#treino/semana/detalhe');
+  expect(parseRoute('#treino/semana/detalhe')).toEqual({ tab: 'treino', view: 'detalhe', id: 'semana' });
+  expect(parseRoute('#treino/semana/editar')).toEqual({ tab: 'treino', view: 'editar', id: 'semana' });
+  expect(parseRoute('#treino/criar/executar?dia=2026-11-17')).toEqual({ tab: 'treino', view: 'executar', id: 'criar', day: '2026-11-17' });
+  expect(parseRoute('#treino/UA/detalhe')).toEqual({ tab: 'treino', view: 'detalhe', id: 'UA' });
+ });
  it('dieta: refeição, gerenciar e dia', () => {
   expect(parseRoute('#dieta/almoco')).toEqual({ tab: 'dieta', meal: 'almoco' });
   expect(parseRoute('#dieta/almoco/gerenciar')).toEqual({ tab: 'dieta', meal: 'almoco', manage: true });
@@ -39,7 +58,14 @@ describe('rotas por hash', () => {
   expect(parseRoute('#dieta/xyz')).toEqual({ tab: 'dieta' });
   expect(parseRoute('#dieta/almoco?dia=lixo')).toEqual({ tab: 'dieta', meal: 'almoco' });
  });
+ it('dieta v2 (T4): Metas, Fim do dia e a opção em edição', () => {
+  expect(parseRoute('#dieta/metas')).toEqual({ tab: 'dieta', view: 'metas' });
+  expect(parseRoute('#dieta/fim-do-dia')).toEqual({ tab: 'dieta', view: 'fim-do-dia' });
+  expect(parseRoute('#dieta/lanche/gerenciar?opcao=B')).toEqual({ tab: 'dieta', meal: 'lanche', manage: true, option: 'B' });
+  expect(parseRoute('#dieta/lanche?opcao=B')).toEqual({ tab: 'dieta', meal: 'lanche' });
+  for (const h of ['#dieta/metas', '#dieta/fim-do-dia', '#dieta/lanche/gerenciar?opcao=B', '#dieta/lanche/gerenciar?dia=2026-11-10&opcao=B']) expect(hrefFor(parseRoute(h))).toBe(h);
+ });
  it('hrefFor(parseRoute(h)) === h para rotas válidas', () => {
-  for (const h of ['#dieta/cafe', '#dieta/jantar/gerenciar', '#dieta/almoco?dia=2026-11-10', '#dieta/almoco/gerenciar?dia=2026-11-10', '#dieta?dia=2026-11-10', '#inicio', '#dieta', '#evolucao', '#perfil', '#treino', '#treino/UA', '#treino/UA/executar?dia=2026-11-17', '#treino/UA/concluido?dia=2026-11-17', '#treino/UA/editar', '#treino/novo/editar']) expect(hrefFor(parseRoute(h))).toBe(h);
+  for (const h of ['#dieta/cafe', '#dieta/jantar/gerenciar', '#dieta/almoco?dia=2026-11-10', '#dieta/almoco/gerenciar?dia=2026-11-10', '#dieta?dia=2026-11-10', '#inicio', '#dieta', '#evolucao', '#evolucao/frango', '#evolucao/recordes', '#evolucao/mais', '#perfil', '#treino', '#treino/UA', '#treino/UA/executar?dia=2026-11-17', '#treino/UA/concluido?dia=2026-11-17', '#treino/UA/editar', '#treino/novo/editar']) expect(hrefFor(parseRoute(h))).toBe(h);
  });
 });

@@ -1,7 +1,7 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { useData } from '../../app/DataProvider';
 import { hrefFor } from '../../app/router';
-import type { Route } from '../../app/router';
+import type { Route, TreinoView } from '../../app/router';
 import { activityFor, activityLabel } from '../../domain/dayActivity';
 import { phaseOf, rirSequence, weekLabel } from '../../domain/calendar';
 import { Detalhe } from './Detalhe';
@@ -16,6 +16,14 @@ import { Icon } from '../../ui/icons';
 import { WEEKDAYS, minutesLabel, plural, shortDay, statusOf, todayIso, weekDays } from './util';
 import { useStagger } from './stagger';
 import './treino.css';
+
+// Redesenho v2 (T1): a aba Treino, o Detalhe, o Editar e a montagem são telas novas (src/features/v2/treino), num chunk à parte.
+const TreinoV2 = lazy(() => import('../v2/treino/TreinoV2'));
+const V2_VIEWS: readonly TreinoView[] = ['lista', 'detalhe', 'editar', 'novo', 'divisoes', 'previa', 'criar', 'montar', 'biblioteca', 'semana', 'revisar', 'biblioteca-editar'];
+/** A rota abre uma tela do redesenho v2? (O Treino livre e a execução continuam nas telas da R1.) */
+export function ehTreinoV2(route: Route): boolean {
+ return route.tab === 'treino' && V2_VIEWS.includes(route.view) && !(route.view === 'detalhe' && route.id === FREE_SESSION_ID);
+}
 
 const AVISO_SAUDE = 'Calorias, cargas e metas são estimativas e não substituem nutricionista, médico ou educador físico.';
 type Tab = 'plano' | 'biblioteca';
@@ -74,6 +82,7 @@ export function Treino({ route }: { route: Extract<Route, { tab: 'treino' }> }) 
  const [tab, setTab] = useState<Tab>(lastTab);
  const choose = (t: Tab) => { lastTab = t; setTab(t); };
  const id = route.id;
+ if (ehTreinoV2(route)) return <Suspense fallback={<Carregando />}><TreinoV2 route={route} /></Suspense>;
  const content = route.view === 'hoje' ? <TreinoHoje />
   : route.view === 'executar' && id ? <Executar key={`${id}|${route.day ?? ''}|${route.ex ?? ''}`} id={id} day={route.day} picked={id === FREE_SESSION_ID ? route.ex : undefined} />
   : route.view === 'detalhe' && id === FREE_SESSION_ID ? <Livre />

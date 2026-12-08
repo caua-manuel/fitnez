@@ -1,5 +1,8 @@
 import type { Payload, StateV3 } from '../../application/repository';
 import { activityFor, anyDayTypeOf } from '../../domain/dayActivity';
+import { treinoDaRotina, treinoDoDia } from '../../domain/divisoes';
+import { dayTargetFor } from '../../domain/dietTargets';
+import { listWorkouts } from '../../domain/workoutRecord';
 import type { AnyDayType } from '../../domain/dayActivity';
 import { addDays, mondayOf } from '../../domain/calendar';
 import type { DayIso } from '../../domain/calendar';
@@ -26,13 +29,40 @@ export function catalogOf(state: StateV3): Record<MealKey, DietOption[]> {
 }
 
 export function dayTypeFor(state: StateV3, day: DayIso): AnyDayType {
- const [y, m, d] = day.split('-').map(Number);
- const weekday = (new Date(y, m - 1, d).getDay() + 6) % 7;
+ const weekday = diaDaSemana(day);
  const rec = state.history.days[day];
  const plan = state.catalog.plan;
- const act = activityFor({ sched: state.settings.sched, weekday, override: rec?.over, alt: plan.alt });
+ // T5.2: o tipo do dia (e a dica da refeição) segue o treino do dia da fonte única: a troca gravada ou o treino que a
+ // pessoa fez ou começou nesse dia vale por cima da rotina (fez Upper A num dia de perna: não é dia de perna).
+ const doDia = treinoDoDia(state.settings.sched, weekday, rec);
+ const override = doDia && doDia !== treinoDaRotina(state.settings.sched, weekday) && plan.sess[doDia] ? doDia : rec?.over;
+ return tipoPelaAtividade(state, weekday, override);
+}
+
+function diaDaSemana(day: DayIso): number { const [y, m, d] = day.split('-').map(Number); return (new Date(y, m - 1, d).getDay() + 6) % 7; }
+function tipoPelaAtividade(state: StateV3, weekday: number, override: string | undefined): AnyDayType {
+ const plan = state.catalog.plan;
+ const act = activityFor({ sched: state.settings.sched, weekday, override, alt: plan.alt });
  const sessionId = act.kind === 'gym' ? act.sessionId : act.kind === 'volei' ? act.altSessionId : undefined;
  return anyDayTypeOf(act, sessionId ? plan.sess[sessionId]?.name : undefined);
+}
+
+/**
+ * T5.3: a meta do dia segue o treino feito. Quando o treino que a pessoa fez (ou começou) muda o tipo do dia e a meta
+ * desse tipo é outra, a Dieta diz isso numa linha curta: "Meta ajustada: você fez Lower hoje". Sem mudança: null.
+ */
+export function metaAjustada(state: StateV3, day: DayIso, today: DayIso): string | null {
+ const weekday = diaDaSemana(day);
+ const rec = state.history.days[day];
+ const feito = treinoDoDia(state.settings.sched, weekday, rec);
+ if (!feito || !listWorkouts(rec).some(w => w.sessionId === feito)) return null;
+ const tipo = dayTypeFor(state, day);
+ const previsto = tipoPelaAtividade(state, weekday, rec?.over);
+ if (tipo === previsto) return null;
+ const a = dayTargetFor(tipo, day, state.settings), b = dayTargetFor(previsto, day, state.settings);
+ if (a.kcal === b.kcal && a.carbs === b.carbs && a.protein === b.protein && a.fat === b.fat) return null;
+ const nome = (state.catalog.plan.sess[feito]?.name ?? '').replace(/\s+[A-Z]$/, '');
+ return nome ? `Meta ajustada: você fez ${nome} ${day === today ? 'hoje' : 'neste dia'}` : null;
 }
 
 const SHORT_WEEK = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -91,4 +121,4 @@ export function weeklyAverages(measurements: Record<string, Payload>): { weights
 const ALLERGY_KEYS = ['ovo', 'peixe', 'amendoim', 'soja'];
 export const hasAllergy = (state: StateV3): boolean => (state.settings.onboarding?.answers.food?.restrictions ?? []).some(r => ALLERGY_KEYS.includes(r));
 export const LABEL_NOTE = 'Confira os rótulos. O app só tira da sugestão os alimentos com alergia marcada e não garante que um produto seja livre de alérgenos. Em caso de alergia, siga a orientação do seu médico.';
-export const MENU_NOTE = 'Este cardápio é uma sugestão automática e não substitui nutricionista ou médico. Os valores estão a verificar.';
+export const MENU_NOTE = 'Este cardápio é uma sugestão automática e não substitui nutricionista ou médico. Os valores ainda estão em revisão.';

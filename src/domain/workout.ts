@@ -2,7 +2,7 @@ import type { DayRecord, Exercise } from '../application/repository';
 import type { DayIso } from './calendar';
 
 /** `kind: 'warm'` = série de aquecimento (ADR 009): fora de volume, recordes, progressão, "Antes" e contagens. */
-export interface SetEntry { kg: string; reps: string; done: boolean; kind?: 'warm' }
+export interface SetEntry { kg: string; reps: string; done: boolean; kind?: 'warm'; skip?: true }
 export const isWarm = (s: { kind?: unknown } | null | undefined): boolean => !!s && s.kind === 'warm';
 
 export function parseNumber(v: unknown): number | null {

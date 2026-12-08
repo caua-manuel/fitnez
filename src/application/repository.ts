@@ -5,10 +5,18 @@ export type { Prompts, Usage };
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
 // Campos adicionais preservam formatos legados e extensões sem normalização destrutiva.
 export type Payload = Record<string, any>;
-export interface Exercise extends Payload { n: string; s: number[]; r: string[]; m: string; t?: string; rest?: number }
+export interface Exercise extends Payload { n: string; s: number[]; r: string[]; m: string; t?: string; rest?: number;
+ /** ADR 021 (redesenho v2), opcionais: RIR do exercício (no lugar do RIR da semana), mínimo de séries ("1–2"), nota de cuidado e ids das alternativas no plano. */
+ rir?: string; smin?: number; nota?: string; alt?: string[];
+ /** T5.4: sem RIR na divisão do dono (Pallof press, Prancha): não recebe o RIR da semana; mostra só séries × repetições ou tempo. */
+ semRir?: boolean }
 export interface Session extends Payload { name: string; sub?: string; min?: string; ex: string[] }
 export interface Plan extends Payload { ex: Record<string, Exercise>; sess: Record<string, Session>; order: string[]; alt?: string; cond?: string[]; /** RIR por semana (12 textos); lido via rirSequence, que cai no padrão se inválido. */ rir?: string[] }
-export interface WorkoutMeta { sessionId: string; startedAt: number; finishedAt?: number; status: 'partial' | 'done'; sets: number; volume: number }
+export type WorkoutFeel = 'leve' | 'medida' | 'pesado';
+export interface WorkoutMeta {
+ sessionId: string; startedAt: number; finishedAt?: number; status: 'partial' | 'done'; sets: number; volume: number;
+ skipped?: string[]; later?: string[]; feel?: WorkoutFeel;
+}
 export interface DayRecord extends Payload { log?: Record<string, Payload[]>; done?: boolean; feel?: number; over?: string; cond?: Payload; notes?: Record<string, string>; diet?: Payload;
  workout?: WorkoutMeta; // legado: mantido igual ao último treino tocado; leia via src/domain/workoutRecord
  workouts?: Record<string, WorkoutMeta>; // um registro por treino do dia, chave = sessionId
@@ -19,7 +27,7 @@ export interface PushSettings { code?: string; times: ReminderTimes; hours?: Rem
 export interface StateV3 extends Payload {
  v: 3; revision: number;
  catalog: { plan: Plan; diet: Payload; recipes: Payload[]; revision: number; [key: string]: any };
- settings: { start: string; startConfirmed?: boolean; dietTargets?: DietTargetsSetting; onboarding?: OnboardingSetting; sched: Payload[]; theme: 'auto'|'light'|'dark'; sleepOk?: Record<string, boolean>; profile?: { name: string; goal: string; age?: number; weightKg?: number; heightCm?: number }; notifications?: { enabled: boolean; restEnd: boolean; push?: PushSettings };
+ settings: { start: string; startConfirmed?: boolean; /** T5.5: dia real em que o plano começou, dentro da semana de `start` (ver primeiroDiaDoPlano). */ firstDay?: string; dietTargets?: DietTargetsSetting; onboarding?: OnboardingSetting; sched: Payload[]; theme: 'auto'|'light'|'dark'; sleepOk?: Record<string, boolean>; profile?: { name: string; goal: string; age?: number; weightKg?: number; heightCm?: number }; notifications?: { enabled: boolean; restEnd: boolean; push?: PushSettings };
   /** ADR 011 (1.3): último plano de amigo aplicado; `undoKey` aponta para `recovery['plan-import-undo:<t>']` (1 nível). */ planImport?: { v: 1; appliedOn: string; name: string; undoKey?: string }; [key: string]: any };
  history: { days: Record<string, DayRecord>; measurements: Record<string, Payload>; [key: string]: any };
  snapshots: Record<string, Payload>; recovery: Record<string, Payload>;

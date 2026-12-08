@@ -53,7 +53,8 @@ describe('notificações do service worker', () => {
   await event(handlers.push, { data: { text: () => 'dieta' } });
   const [, diet] = showNotification.mock.lastCall!;
   await event(handlers.notificationclick, { notification: { ...diet, close() {} } });
-  expect(openWindow).toHaveBeenLastCalledWith(origin + base + '#dieta');
+  // T4: o lembrete da dieta abre o Fim do dia.
+ expect(openWindow).toHaveBeenLastCalledWith(origin + base + '#dieta/fim-do-dia');
 
   await event(handlers.push, { data: { text: () => JSON.stringify({ type: 'treino', url: 'https://outro.test/' }) } });
   const [, invalid] = showNotification.mock.lastCall!;

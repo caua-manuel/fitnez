@@ -8,82 +8,76 @@ Premium minimalista, usado com uma mão na academia ou no tatame: fundo branco, 
 
 ## 2. Tokens de cor
 
-Variáveis CSS em `:root` (claro). O escuro vale com `data-theme="dark"` ou, no modo automático, por `prefers-color-scheme: dark`. Mesmos papéis nos dois temas.
+As vari?veis `--fz-*` ficam em `:root`. O tema escuro vale com `data-theme="dark"` ou por `prefers-color-scheme: dark` no autom?tico.
 
 | Token | Claro | Escuro | Uso |
 | --- | --- | --- | --- |
-| `background` | `#FFFFFF` | `#121214` | Fundo do app |
-| `foreground` | `#111113` | `#F2F2F3` | Texto principal e ícones |
-| `card` | `#FFFFFF` | `#19191C` | Cartões, folhas, barra inferior |
-| `secondary` | `#F7F7F8` | `#202024` | Campos, chips, trilhos de barra e anel |
-| `muted-foreground` | `#5E5E66` | `#A1A1AA` | Texto auxiliar |
-| `border` | `#E6E6E8` | `#2C2C31` | Borda fina de cartão e separador (decorativa) |
-| `input` | `#767680` | `#7A7A83` | Contorno de campos e caixas de marcar |
-| `primary` | `#0A58F0` | `#6C9BFF` | Ação principal, item ativo, progresso |
-| `primary-foreground` | `#FFFFFF` | `#0B0B0C` | Texto sobre `primary` |
-| `accent-soft` | `#EFEFF1` | `#26262B` | Seleção, chip "Concluído" |
-| `ring` | `#0A58F0` | `#8DB0FF` | Foco |
-| `success` / `success-soft` | `#0F6B45` / `#DDF3E8` | `#4CC38A` / `#12352A` | Confirmação |
-| `warning` / `warning-soft` | `#8A5100` / `#FFEECB` | `#F2B94B` / `#3A2D0E` | Atenção |
-| `destructive` / `destructive-soft` | `#B3202F` / `#FDE4E7` | `#FF7C8B` / `#3D1B24` | Erro e ação destrutiva |
+| `brand` | `#6155F5` | `#8F86FF` | a??o principal, item ativo, progresso e links |
+| `on-brand` | `#FFFFFF` | `#15141C` | texto sobre brand |
+| `brand-soft` | `#ECEAFE` | `#2A2650` | sele??o, chips e avisos neutros |
+| `on-brand-soft` | `#3B2FD0` | `#CFCBFF` | texto sobre brand-soft |
+| `lavender` | `#D2CFFC` | `#3D3A66` | contornos tracejados, trilhos e bordas |
+| `lime` | `#D7F75E` | `#D7F75E` | concluir s?rie ou refei??o e estado feito |
+| `on-lime` | `#22290A` | `#22290A` | texto e ?cone sobre lime |
+| `lime-soft` | `#F3FDCF` | `#2A3310` | linha de s?rie feita e aviso positivo |
+| `on-lime-soft` | `#435A00` | `#D7F75E` | texto sobre lime-soft |
+| `pink` | `#F483C7` | `#F483C7` | destaques de categoria e gr?fico |
+| `on-pink` | `#3A0F2C` | `#3A0F2C` | texto sobre pink |
+| `peach` | `#FFEBDC` | `#2E2620` | fundo de ilustra??o de exerc?cio |
+| `flame` | `#FF8A00` | `#FFA43D` | arte e detalhes decorativos acompanhados de texto |
+| `flame-ink` | `#DB6A00` | `#FFA43D` | ?cones, contornos e marca??es da ofensiva e do dia de hoje |
+| `crest` | `#F2353B` | `#F2353B` | crista do Frango e da marca |
+| `glow-lilac` | `#A79FFF59` | `#A79FFF59` | brilho lil?s de fundo |
+| `glow-peach` | `#FFC4A266` | `#FFC4A266` | brilho p?ssego de fundo |
+| `page` | `#F7F6FD` | `#15141C` | fundo de p?gina |
+| `card` | `#FFFFFF` | `#1E1D27` | cart?es e folhas |
+| `field` | `#EFEEF7` | `#272633` | campos, segmentados e trilhos |
+| `ink` | `#212529` | `#F2F1F8` | texto principal |
+| `ink-muted` | `#5C636B` | `#A9A7B8` | texto secund?rio |
+| `border` | `#E4E2F0` | `#2E2C3B` | bordas e divis?rias |
+| `danger` | `#C62835` | `#FF7C8B` | erro e a??o destrutiva |
+| `warning-soft` | `#FFF1E0` | `#3A2A12` | fundo de aviso de cuidado |
+| `on-warning-soft` | `#7A4300` | `#FFC98A` | texto sobre warning-soft |
 
-Auxiliares: `--leaf` `#4DB33D` (folha da marca), `--surface` `#F7F7F8` e `--surface-2` `#F4F4F5` (fundo da página no desktop; no escuro `#202024`; página no desktop `--page`: `#F4F4F5` claro e `#0B0B0C` escuro), `--field-border` igual a `input`.
+Os nomes em uso continuam apontando para a paleta v2. `primary`, `ring`, `accent-treino` e `accent-evolucao` usam `brand`. `accent-dieta` usa `on-lime-soft`. `accent-brasa` usa `flame-ink`. Os contornos de campos e caixas usam `input` (`#767680` ou `#7A7A83`). A borda decorativa usa `border`.
 
-### Contraste (mínimo 4,5:1 para texto, 3:1 para componentes)
+### Contraste
 
-- `primary` sobre branco e branco sobre `primary`: 5,73:1.
-- `input` (contorno de campo): 4,49:1 sobre branco e 4,09:1 sobre `#F4F4F5` (recalculado em tokens.test.ts).
-- `muted-foreground` `#5E5E66` sobre `#F4F4F5`: 4,69:1 (o antigo `#64748B` dava 4,36:1).
-- `border` é decorativo, abaixo de 3:1 de propósito; campos e caixas de marcar usam `input`.
-- `tests/unit/tokens.test.ts` recalcula os pares com a função `contrast`.
-
-Informação nunca depende só de cor: concluído = ícone + texto; erro = ícone + texto.
-
-### Regras de uso do azul
-
-O azul (`primary`) aparece somente em: botão principal, item ativo (aba, segmentado, chip), progresso (anel, barras, faixa de semanas), número selecionado, foco e a marca. Não colorir títulos, bordas, rótulos comuns nem trilhos. Botão secundário é neutro (borda `input`, texto `foreground`).
-
-### Acentos de seção (ADR 006)
-
-Cor de seção só em ícones, números e selos pequenos; nunca em fundos grandes, bordas ou botões. Classe `.tone-treino`, `.tone-dieta`, `.tone-evolucao` ou `.tone-brasa` num ancestral define `--tone`; `.icon-tile` e `.tone-icon` usam o tom.
-
-| Token | Claro | Escuro | Seção |
-| --- | --- | --- | --- |
-| `accent-treino` | `#0A58F0` | `#6C9BFF` | Treino |
-| `accent-dieta` | `#16A34A` | `#4ADE80` | Dieta |
-| `accent-evolucao` | `#7C3AED` | `#A78BFA` | Evolução |
-| `accent-brasa` | `#D97706` | `#FBBF24` | Objetivo, sequência, conquistas |
-
-Contraste: ícones com 3:1 ou mais nos dois temas. Como texto (4,5:1): treino e evolução nos dois temas; dieta e brasa só no escuro. No claro, verde e âmbar servem só para ícone ou número grande, nunca texto pequeno. Azul da marca continua só em ação principal, item ativo, progresso, links e foco (o tom de Treino coincide com ele de propósito). Menus levam ícone de linha (`MenuItem.icon`); destrutivo usa lixeira.
+Texto exige pelo menos 4,5:1. Componentes, ?cones e contornos essenciais exigem pelo menos 3:1. `flame-ink` no claro tem 3,22:1 na p?gina, 3,46:1 no cart?o e 3,11:1 sobre `warning-soft`. A cor `flame` ? reservada ? arte e a enfeites acompanhados de texto. Informa??o nunca depende s? de cor. Os testes `tokens.test.ts` e `tokens-v2.test.ts` verificam esses pap?is.
 
 ## 3. Tipografia
 
-- Família única: **Figtree** (variável, 300 a 900, distribuída em `public/fonts/` com licença OFL, pré-cacheada para uso offline), com fallback `system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`. Fonte condensada e itálico não são mais usados, nem na marca.
-- Pesos: 400 corpo, 500 slogan, 600 negrito e h3, 700 títulos (h1, h2) e palavra "Fitnez", 800 apenas em números de destaque (`.stat`, `.display`, anel).
-- Escala: h1 1,75rem, h2 1,25rem, h3 1,0625rem, corpo e campos 1rem (evita zoom do iOS), pequeno 0,875rem, indicador 1,5rem. Rótulo de aba nunca abaixo de 0,75rem.
-- Números tabulares em séries, cargas, calorias, cronômetro e gráficos. Nomes longos quebram linha (`overflow-wrap: anywhere`); nunca rolagem horizontal em 360 px.
+- **Nunito** vari?vel de 500 a 800, com subconjunto latino, hospedada em `public/fonts/` com licen?a OFL e dispon?vel offline. Fallback `system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`.
+- Pesos 500 em texto menos destacado, 600 em texto corrido, 700 em r?tulos e 800 em t?tulos, n?meros e bot?es principais.
+- Tamanhos em rem, campos de 1rem e r?tulos de aba a partir de 0,75rem. N?meros tabulares em s?ries, cargas, calorias, cron?metros e gr?ficos. Nomes longos quebram linha.
 
-## 4. Forma, sombra e espaço
+## 4. Forma, sombra e espa?o
 
-- Raios: cartão 16, campo e cartão interno 12, botão 14, folha 24, chip e segmentado em pílula (999) só onde a forma é de rótulo; ícone-botão circular.
-- Sombras: cartão `0 1px 2px rgb(16 24 40 / .04)` (nenhuma no escuro); botão sem sombra; folha desktop `0 24px 64px -16px rgb(16 24 40 / .16), 0 2px 8px rgb(16 24 40 / .04)`. Sem brilho azul, gradiente, vidro ou desfoque.
-- Cartão: fundo `card`, borda 1px `border`, padding 16 (24 acima de 48rem).
-- Alvo de toque: `--tap-min` = 48 px (ADR 011, 2.2). Na execução do treino todo botão e campo tem pelo menos 48 × 48 px, inclusive nas folhas abertas dali (classe `.ex-tap`), no menu do exercício e no Desfazer; no resto do app o mínimo continua 44 px. Ações principais da execução (concluir série, descanso, concluir treino) ficam na metade de baixo da tela: rodapé fixo com descanso e "Concluir treino" (52 px) e as linhas de série abaixo da metade em 390 × 844.
-- Espaço: 4, 8, 12, 16, 24, 32, 48 px. Margem lateral 20 px (16 px em telas até 25rem). Reservar abaixo do conteúdo a altura da barra inferior mais a área segura.
+| Token | Valor | Uso |
+| --- | --- | --- |
+| `--radius-sm` | 14px | campos, miniaturas e avisos |
+| `--radius-card` | 24px | cart?es |
+| `--radius-sheet` | 32px | folhas |
+| `--radius-full` | 999px | bot?es, chips e segmentados |
+| `--shadow-card` | `0 6px 24px rgba(97,85,245,0.08)` | cart?es |
+| `--shadow-float` | `0 12px 32px rgba(33,37,41,0.14)` | folhas e barras flutuantes |
+
+- Alvo de toque de 48 ? 48 px, com bot?o principal de 56 px de altura. Os controles da execu??o usam `--tap-min` e mant?m as a??es na metade inferior.
+- Espa?os de 4, 8, 12, 16, 24, 32 e 48 px. Margem lateral de 20 px, ou 16 px em telas at? 25rem. Conte?do reserva o espa?o da barra de abas e da ?rea segura.
 
 ## 5. Casca e desktop "folha"
 
-Celular: coluna única, cabeçalho com marca à esquerda, sino e avatar (44 px). A partir de 48rem, `#root` vira uma **folha de 430 px** centralizada (borda 1px, raio 24, sombra suave) sobre `--surface-2`; a barra inferior fica contida na folha e as folhas de baixo (`.sheet`) respeitam a mesma largura. O foco do produto é o celular.
+Celular: coluna única, cabeçalho com marca à esquerda, sino e avatar (48 px). A partir de 48rem, `#root` vira uma **folha de 430 px** centralizada (borda 1px, raio 24, sombra suave) sobre `--surface-2`; a barra inferior fica contida na folha e as folhas de baixo (`.sheet`) respeitam a mesma largura. O foco do produto é o celular.
 
 ## 6. Navegação
 
-Barra inferior plana de 5 colunas: Início, Treino, Dieta, Evolução, Perfil; ícone de linha (traço 1,6, 1,9 no ativo) mais rótulo visível. Altura mínima 64 px mais área segura, alvos de 44 px ou mais, linha fina no topo. Ativa em `primary` com traço curto, `aria-current="page"`. Um h1 por tela; a cada rota o foco vai ao h1; link "Pular para o conteúdo". A barra some na execução do treino.
+Barra inferior plana de 5 colunas: Início, Treino, Dieta, Evolução, Perfil; ícone de linha (traço 1,6, 1,9 no ativo) mais rótulo visível. Altura mínima 64 px mais área segura, alvos de 48 px ou mais, linha fina no topo. Ativa em `primary` com traço curto, `aria-current="page"`. Um h1 por tela; a cada rota o foco vai ao h1; link "Pular para o conteúdo". A barra some na execução do treino.
 
 ## 7. Componentes
 
 | Componente | Contrato |
 | --- | --- |
-| Botão principal | `primary`/`primary-foreground`, 52 px, raio 14, texto 700, largura total quando é a ação da tela; uma por tela; desabilitado em `secondary` com motivo escrito. |
+| Botão principal | `primary`/`primary-foreground`, 56 px, raio 999, texto 800, largura total quando é a ação da tela; uma por tela; desabilitado em `secondary` com motivo escrito. |
 | Botão secundário | Fundo `card`, contorno `input`, texto `foreground`, mínimo 48 px. |
 | Destrutivo | Texto `destructive` sobre `destructive-soft`; exige confirmação e oferece Desfazer por 6 s (`TOAST_MS` em `src/ui/UndoToast.tsx`). |
 | Ícone-botão | 44×44 px, `aria-label` obrigatório. |
@@ -93,7 +87,7 @@ Barra inferior plana de 5 colunas: Início, Treino, Dieta, Evolução, Perfil; �
 | Número herói | Só um por tela: no Início, a carga sugerida do 1º exercício (2rem, 800, tabular). |
 | Linha de lista | Atalho em linha (ícone, duas linhas de texto, valor à direita, seta), borda `border`, sem sombra; usada para a dieta no Início e o treino livre. |
 | Cartão e linha de lista | Borda hairline, raio 16, sombra quase invisível; item clicável com 44 px ou mais. |
-| Campo | 48 px, borda 1px `input`, raio 12, foco `ring` 2px; label visível; erro com `aria-invalid` e texto. |
+| Campo | 48 px, borda 1px `input`, raio 14, foco `ring` 2px; label visível; erro com `aria-invalid` e texto. |
 | Linha de série | Número (menu), "Antes", repetições (`inputMode="numeric"`), carga (`inputMode="decimal"`, aceita vírgula) e caixa de marcar, todos com 48 px; concluir copia o último valor (2 toques). Na série ativa de exercício com barra, logo abaixo da carga, o botão neutro "Anilhas para X kg" (ícone de anilha, sem borda) abre a calculadora; "Usar X kg" só preenche a carga, nunca conclui a série. |
 | Aviso de estagnação | Linha discreta (`.ex-stag`) no cabeçalho do exercício na execução e na página do exercício: ícone de informação em `muted`, texto do domínio (`stagnation`), fundo `surface-2`, sem cor de alerta. Ação secundária neutra: "Ajustar repetições" (com Desfazer) ou "Trocar só hoje"; semana leve é só texto. |
 | Execução: série ativa | Primeira linha ainda não feita com fundo `surface-2`, número em `foreground` 700 e `aria-current="step"`; depois de marcar, rola para ficar acima do rodapé. Com o exercício completo, o rodapé mostra "Próximo: {nome}" (secundário, 48 px). Sugestão (placeholder) em peso 400 e `muted`; valor digitado em peso 700 e `foreground`. Cronômetro geral em 1,125rem, peso 600, `m:ss`. |
@@ -101,10 +95,19 @@ Barra inferior plana de 5 colunas: Início, Treino, Dieta, Evolução, Perfil; �
 | Anel e barra de progresso | Trilho cinza azulado visível, preenchimento `primary`, valor em texto junto; `role="progressbar"` só com valor calculado. Faixa de 12 semanas com concluídas em `primary`, atual contornada. |
 | Gráficos | SVG próprio; `role="img"` com resumo e valores em texto; sem dados, estado vazio. |
 | Interruptor | `role="switch"`, 44 px de alvo, texto "Ativadas/Desativadas". |
-| Folha (`.sheet`) | Sobe do rodapé, raio superior 24, fecha com Escape e toque fora, foco contido, retorno ao origem. |
+| Folha (`.sheet`) | Sobe do rodapé, raio superior 32, fecha com Escape e toque fora, foco contido, retorno ao origem. |
 | Aviso e toast | `role="status"` (rotina) ou `role="alert"` (erro); Desfazer de 44 px por 6 s; o tempo pausa com foco ou ponteiro. Na execução, o toast não fala (`silent`): a série tem um anúncio único na região da própria tela. |
-| Marca (`Logo.tsx`) | Halter robusto em `primary` com folha `--leaf` e nervura `card`; palavra "Fitnez" em peso 700 sem itálico; slogan "TREINO + DIETA" em caixa alta, peso 500, espaçamento 0,22em, só no cabeçalho principal. Ícones do PWA usam só o símbolo sobre branco. |
+| Marca (`Logo.tsx`) | Marca com s?mbolo do Frango, texto roxo no claro e branco no escuro. O slogan ?TREINO + DIETA? aparece no cabe?alho principal. |
 | Thumb (`Thumb.tsx`) | `Thumb({ kind: 'meal' \| 'exercise' \| 'hero', id, group, size, label })`. Mostra foto de `public/img/<kind>/<id>.jpg` (ou `.webp`) apenas para ids listados em `src/ui/photos.ts`; sem foto, tile minimalista com ícone de linha (por refeição, grupo muscular ou padrão) e tom por opção A, B ou C; hero usa composição em `accent-soft`. Sem requisição para ids fora do manifesto. Sem ilustrações de desenho animado. |
+
+### Frango
+
+1. Aparece no descanso, na conclus?o e em resumos. Durante uma s?rie, a execu??o fica sem mascote.
+2. Mantenha o mascote longe de avisos de sa?de, dor, seguran?a, restri??o ou erro.
+3. Use no m?ximo um Frango na mesma tela.
+4. O tom ? de parceiro, sem ordens nem culpa.
+
+As poses WebP s?o decorativas, com tamanho reservado e carregamento sob demanda. A prefer?ncia por movimento reduzido desliga qualquer anima??o.
 
 ## 8. Estados
 
@@ -120,11 +123,11 @@ Regras do ADR 006 (utilitários em `src/ui/motion`): duração de 120 a 350 ms, 
 
 ## 10. Acessibilidade (WCAG 2.2 AA)
 
-Contraste conforme a seção 2; foco visível `ring` nunca removido e não encoberto pela barra; teclado completo; alvos de 44 px; tamanhos em rem com zoom até 200%; `env(safe-area-inset-*)` e `viewport-fit=cover`; `lang="pt-BR"`, datas e números em pt-BR.
+Contraste conforme a seção 2; foco visível `ring` nunca removido e não encoberto pela barra; teclado completo; alvos de 48 px; tamanhos em rem com zoom até 200%; `env(safe-area-inset-*)` e `viewport-fit=cover`; `lang="pt-BR"`, datas e números em pt-BR.
 
 ## 11. PWA e identidade
 
-Nome e nome curto "Fitnez", `display: standalone`, `orientation: portrait`, `lang: pt-BR`. `background_color` `#FFFFFF`; `theme_color` `#0A58F0` (meta `theme-color` `#0E0E10` no escuro). Ícones 192, 512, maskable 512 e apple-touch 180: símbolo halter com folha, sem texto, sobre fundo branco; o maskable usa o símbolo a 60% da largura para caber na zona segura de 80%.
+Nome e nome curto "Fitnez", `display: standalone`, `orientation: portrait`, `lang: pt-BR`. `background_color` ? `#F7F6FD` e `theme_color` ? `#6155F5` (meta `theme-color` `#15141C` no tema escuro). ?cones da instala??o em 192, 512, maskable 512 e apple-touch 180.
 
 ## 12. Verificação
 

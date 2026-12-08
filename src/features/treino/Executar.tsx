@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { formatarRepeticoes } from './execucao/formatarRepeticoes';
 import { useData } from '../../app/DataProvider';
 import { hrefFor } from '../../app/router';
-import { storageKey } from '../../app/mode';
 import { isLower, muscleGroupOf } from '../../domain/muscleGroups';
 import { rirSequence } from '../../domain/calendar';
 import { suggestNext } from '../../domain/progression';
-import { adjustRest, restRemaining, restoreRest } from '../../domain/restTimer';
+import { adjustRest, restRemaining, type SavedRest } from '../../domain/restTimer';
+import { canFinish, currentSetIndex, exerciseStatus, moveLater, nextPending, pending, progress, queue, skipExercise, skipSet, unskipExercise, unskipSet } from '../../domain/sessionFlow';
 import { countDoneSets, parseNumber, sessionVolume, setsForWeek } from '../../domain/workout';
 import { confirmSet, lastWorkingSession, placeholderFor, workingHistory } from '../../domain/setPlaceholder';
 import type { Placeholder } from '../../domain/setPlaceholder';
@@ -15,14 +16,14 @@ import { exerciseSourceId } from '../../domain/exerciseImages';
 import { TrocarExercicio } from './TrocarExercicio';
 import { GENERAL_WARMUP_TEXT, WARMUP_TEXT, warmupSets } from '../../domain/warmup';
 import { BARBELL_EXERCISES } from '../../domain/plates';
-import { Menu } from '../../ui/Menu';
+import type { MenuItem } from '../../ui/Menu';
 import { Sheet } from '../../ui/Sheet';
 import { showToast } from '../../ui/UndoToast';
 import { ComoFazerSheet, ExercicioSheet, HistoricoRapido, preloadExercicio } from './lazy';
 import { AnilhasSheet } from './Anilhas';
 import { recordLine } from './recordText';
 import type { SetEntry } from '../../domain/workout';
-import { getWorkout, overlappingExercises, upsertWorkout } from '../../domain/workoutRecord';
+import { getWorkout, listWorkouts, overlappingExercises, removePartialWorkout, upsertWorkout } from '../../domain/workoutRecord';
 import type { WorkoutMeta } from '../../domain/workoutRecord';
 import type { Exercise, StateV3 } from '../../application/repository';
 import { notifyRestEnd } from '../../pwa/notifications';
@@ -31,46 +32,26 @@ import { setAnnouncement } from './announce';
 import { AvisoEstagnacao } from './Estagnacao';
 import { useWakeLock } from '../../pwa/wakeLock';
 import { Icon } from '../../ui/icons';
-import { Thumb } from '../../ui/Thumb';
 import { Glyph } from './glyphs';
-import { ConfirmSheet } from '../../ui/Sheet';
-import { CheckDraw } from '../../ui/motion';
-import { useJustTurnedOn } from './stagger';
+import { TopoExecucao, FotoExercicio } from './execucao/Elementos';
+import { Descanso } from './execucao/Descanso';
+import { Series } from './execucao/Series';
+import { ListaTreino } from './execucao/ListaTreino';
+import { CancelarTreino, ConcluirTreino } from './execucao/Confirmacoes';
+import { elapsed, matchingOpen, readRest, writeOpen, writeRest } from './execucao/sessaoAberta';
 import { FREE_SESSION_ID } from '../../domain/weekStreak';
 import { GROUP_LABEL, freeExercises, firstIncomplete, formatDay, formatKg, normalize, planWeek, readCursor, todayIso, writeCursor } from './util';
 import { applyDraft, draftKey, readDraft, writeDraft } from './rascunho';
 import './treino.css';
+import './execucao/execucao.css';
 
-// ADR 011, 1.1: no modo real a chave continua 'treino12:descanso'; na demo vira 'treino12:demo:descanso'.
-const REST_KEY = storageKey('descanso');
 const DEFAULT_REST = 90;
-
-interface Rest { exId: string; endsAt: number; total: number }
-
-/** Texto guardado do descanso (a leitura e a validação ficam em restoreRest, no domínio). */
-function readRestRaw(): string | null { try { return localStorage.getItem(REST_KEY); } catch { return null; } }
-function writeRest(id: string, day: string, rest: Rest | null) {
- try {
-  if (rest) localStorage.setItem(REST_KEY, JSON.stringify({ ...rest, id, day }));
-  else localStorage.removeItem(REST_KEY);
- } catch { /* o descanso é apenas conveniência; sem armazenamento, segue sem retomar */ }
-}
-
-export function clock(totalSec: number): string {
- const s = Math.max(0, Math.floor(totalSec));
- const m = Math.floor(s / 60), sec = s % 60;
- return `${m}:${String(sec).padStart(2, '0')}`;
-}
-/** Tempo de treino: m:ss até 1 h, depois h:mm:ss (dado secundário entre séries; ux-auditoria-fase-3.md, correção 7). */
-function elapsed(ms: number): string {
- const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = String(s % 60).padStart(2, '0');
- return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
-}
-
 const weighted = (ex: Exercise) => ex.m === 'kg' || ex.m === 'kgs';
 const hasKgField = (ex: Exercise) => ex.m === 'kg' || ex.m === 'kgs' || ex.m === 'bw';
 const kgLabel = (ex: Exercise) => ex.m === 'bw' ? 'Carga extra (kg)' : 'Carga (kg)';
 const repsLabel = (ex: Exercise) => ex.m === 's' ? 'Tempo (s)' : 'Repetições';
+// Saiu da tela (T2, R2 seção 0.3): mora na folha "Como fazer", seção "Como registrar".
+const COMO_REGISTRAR = 'Os números em cinza são a sugestão. Toque na caixa da série para registrar assim, ou digite o que fez.';
 
 /** Sugestão, "Antes" e aquecimento sugerido de um exercício no dia (tudo do domínio). */
 function exContext(state: StateV3, exIds: string[], exId: string, day: string, week: number) {
@@ -101,19 +82,13 @@ function initialRows(state: StateV3, exIds: string[], day: string, week: number)
  const out: Record<string, SetEntry[]> = {};
  for (const exId of exIds) {
   const saved = rec?.log?.[exId];
-  if (Array.isArray(saved) && saved.length > 0) out[exId] = saved.map(r => ({ kg: String(r.kg ?? ''), reps: String(r.reps ?? ''), done: r.done === true, ...(r.kind === 'warm' ? { kind: 'warm' as const } : {}) }));
+  if (Array.isArray(saved) && saved.length > 0) out[exId] = saved.map(r => ({ kg: String(r.kg ?? ''), reps: String(r.reps ?? ''), done: r.done === true, ...(r.kind === 'warm' ? { kind: 'warm' as const } : {}), ...(r.skip === true ? { skip: true as const } : {}) }));
   else out[exId] = freshRows(state, exIds, exId, day, week);
  }
  return out;
 }
 
 const dayExIds = (state: StateV3, id: string, day: string, picked?: string) => id === FREE_SESSION_ID ? freeExercises(state, day, picked) : exercisesWithSwaps(state.catalog.plan.sess[id]?.ex ?? [], state.history.days[day]).filter(e => state.catalog.plan.ex[e]);
-
-/** Caixa de marcar da série: a marca se desenha só quando a série é concluída agora (não ao abrir a tela nem ao trocar de exercício). */
-function SetCheck({ done }: { done: boolean }) {
- const fresh = useJustTurnedOn(done);
- return <span className="ex-check-box" aria-hidden="true">{done ? <CheckDraw play={fresh} size={18} /> : null}</span>;
-}
 
 /** Botão de anilhas da série ativa (exercício com barra): mostra a carga que vai montar, digitada ou sugerida. */
 function PlatesButton({ kg, name, onClick }: { kg: string; name: string; onClick: () => void }) {
@@ -125,26 +100,6 @@ function PlatesButton({ kg, name, onClick }: { kg: string; name: string; onClick
  </div>;
 }
 
-function RestPanel({ rest, nextText, now, ended, onAdjust, onClose }: { rest: Rest; nextText: string; now: number; ended: boolean; onAdjust: (d: number) => void; onClose: () => void }) {
- const left = restRemaining(rest.endsAt, now);
- const pct = rest.total > 0 ? Math.min(100, Math.max(0, (left / rest.total) * 100)) : 0;
- return <section className={`ex-sheet compact${ended ? ' ended' : ''}`} aria-label="Descanso">
-  <div className="ex-rest-row">
-   <div className="ex-rest-time">
-    <span className="ex-clock num" role="timer"><span className="visually-hidden">Descanso restante: </span>{clock(left)}</span>
-    <span className="ex-rest-state" aria-hidden="true">{ended ? 'Próxima série' : 'Descanso'}</span>
-   </div>
-   <div className="ex-sheet-actions">
-    <button type="button" className="button secondary" aria-label="Tirar 15 segundos" onClick={() => onAdjust(-15)}>−15 s</button>
-    <button type="button" className="button secondary" aria-label="Somar 15 segundos" onClick={() => onAdjust(15)}>+15 s</button>
-    <button type="button" className="button secondary" aria-label={ended ? 'Fechar descanso' : 'Pular descanso'} onClick={onClose}>{ended ? 'Fechar' : 'Pular'}</button>
-   </div>
-  </div>
-  <div className="ex-bar" aria-hidden="true"><span style={{ transform: `scaleX(${pct / 100})` }} /></div>
-  <p className="visually-hidden" role="status">{ended ? `Descanso terminado. ${nextText}` : ''}</p>
- </section>;
-}
-
 export function Executar({ id, day: dayParam, picked }: { id: string; day?: string; picked?: string }) {
  const { state, commit } = useData();
  const day = dayParam ?? todayIso();
@@ -152,9 +107,10 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
  const [rows, setRows] = useState<Record<string, SetEntry[]> | null>(null);
  const [idx, setIdx] = useState(0);
  const [now, setNow] = useState(() => Date.now());
- const [rest, setRest] = useState<Rest | null>(null);
+ const [rest, setRest] = useState<SavedRest | null>(null);
  const [ended, setEnded] = useState(false);
- const [askRest, setAskRest] = useState<string | null>(null);
+ const [showList, setShowList] = useState(false);
+ const [askCancel, setAskCancel] = useState(false);
  const [askValue, setAskValue] = useState(String(DEFAULT_REST));
  const [problem, setProblem] = useState('');
  const [saveError, setSaveError] = useState(false);
@@ -163,7 +119,6 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
  const [notice, setNotice] = useState<{ exId: string; text: string } | null>(null);
  // Anúncio único da execução (série registrada, recorde, descanso, troca de exercício): uma região só.
  const [announce, setAnnounce] = useState('');
- const scrollActive = useRef(false);
  const [open, setOpen] = useState<'guide' | 'ex' | 'hist' | 'plates' | 'swap' | 'add' | null>(null);
  // Série que abriu a calculadora de anilhas ("Usar X kg" preenche a carga dela); null = aberta pelo menu.
  const [platesFor, setPlatesFor] = useState<number | null>(null);
@@ -173,16 +128,18 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
  const [askFinish, setAskFinish] = useState(false);
  const [overlap, setOverlap] = useState<string[]>([]);
  // Pausa do cronômetro do treino (só visual e da sessão aberta; o tempo parado não entra na duração final).
- const [pausedAt, setPausedAt] = useState<number | null>(null);
- const [pausedMs, setPausedMs] = useState(0);
+ const [pausedAt, setPausedAt] = useState<number | null>(() => matchingOpen(id, day)?.pausedAt ?? null);
+ const [pausedMs, setPausedMs] = useState(() => matchingOpen(id, day)?.pausedMs ?? 0);
  const endedFor = useRef<number>(0);
  const latest = useRef<Record<string, SetEntry[]> | null>(null);
  const week = state ? planWeek(state, todayIso()) : 0;
+ const workout = getWorkout(state?.history.days[day], id);
+ const [flow, setFlow] = useState(() => ({ skipped: workout?.skipped ?? [], later: workout?.later ?? [] }));
 
  // ADR 011 (2.1): retoma o descanso guardado. Ativo: segue contando; venceu há até 10 min: mostra "terminado" sem vibrar de novo.
  const restoreRef = useRef<() => void>(() => undefined);
  restoreRef.current = () => {
-  const r = restoreRest(readRestRaw(), { id, day, now: Date.now() });
+  const r = readRest(id, day);
   if (r.kind === 'ativo') { setRest(r.rest); setEnded(false); }
   else if (r.kind === 'terminado') { endedFor.current = r.rest.endsAt; setRest(r.rest); setEnded(true); writeRest(id, day, null); }
   else writeRest(id, day, null);
@@ -198,9 +155,10 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
   // Retoma onde a pessoa estava; sem cursor, cai no primeiro exercício incompleto.
   setIdx(readCursor(day, id, ids.length) ?? firstIncomplete(init, ids));
   restoreRef.current();
+  setFlow({ skipped: own?.skipped ?? [], later: own?.later ?? [] });
   // Aviso (sem apagar nada): séries de hoje que vieram de outro treino.
   if (!own) setOverlap(overlappingExercises(rec, plan0, id).map(e => plan0.ex[e]?.n ?? 'Exercício'));
- }, [state, rows, id, day, week, picked]);
+ }, [state, rows, id, day, week, picked, commit]);
  useEffect(() => { if (rows) writeCursor(day, id, idx); }, [rows, day, id, idx]);
  // Rascunho do que foi digitado e ainda não concluído (sobrevive a bloquear o celular, fechar o app ou Voltar).
  const dKey = draftKey(import.meta.env.BASE_URL, day, id);
@@ -225,48 +183,41 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
   const tick = () => setNow(Date.now());
   const t = setInterval(tick, 500);
   // Ao voltar à aba, o intervalo pode ter ficado parado: atualiza o relógio do descanso na hora.
-  const onVisible = () => { if (document.visibilityState === 'visible') { tick(); restoreRef.current(); } };
+  const onVisible = () => { if (document.visibilityState === 'visible') tick(); };
   document.addEventListener('visibilitychange', onVisible);
   return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVisible); };
  }, []);
  // Tela acesa enquanto a execução está aberta; solta ao concluir (leaving) ou ao sair (desmonta).
  useWakeLock(rows !== null && !leaving);
  useEffect(preloadExercicio, []);
- // Depois de marcar, a próxima série fica acima do rodapé (que cresce com o descanso): espera o rodapé medir e rola.
- useEffect(() => {
-  if (!scrollActive.current) return;
-  scrollActive.current = false;
-  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector('.ex-set.is-active')?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' })));
- });
-
  const plan = state?.catalog.plan;
  const free = id === FREE_SESSION_ID;
  const exIds = state ? dayExIds(state, id, day, picked) : [];
  const sess = free ? { name: 'Treino livre' } : plan?.sess[id];
 
  useEffect(() => {
+  if (!rows || leaving || day !== todayIso() || workout?.status === 'done') return;
+  const exId = exIds[Math.min(idx, exIds.length - 1)];
+  if (!exId) return;
+  const entries = rows[exId] ?? [], at = currentSetIndex(entries), ordered = queue(exIds, flow);
+  const last = matchingOpen(id, day);
+  writeOpen({ id, day, exId, picked, position: Math.max(1, ordered.indexOf(exId) + 1), total: ordered.length,
+   series: at === null ? 0 : 1 + entries.slice(0, at).filter(s => s.kind !== 'warm').length,
+   pausedAt, pausedMs, restAlert: last?.restAlert });
+ }, [rows, leaving, day, workout?.status, exIds, idx, flow, id, picked, pausedAt, pausedMs]);
+
+ useEffect(() => {
   if (!rest || ended || restRemaining(rest.endsAt, now) > 0 || endedFor.current === rest.endsAt) return;
   endedFor.current = rest.endsAt;
-  setEnded(true); writeRest(id, day, null);
+  setEnded(true);
+  const open = matchingOpen(id, day);
+  if (open) writeOpen({ ...open, restAlert: rest.endsAt });
   restEndHaptic();
   const name = plan?.ex[rest.exId]?.n ?? 'Exercício';
   notifyRestEnd(name).catch(() => undefined);
  }, [rest, ended, now, id, day, plan]);
 
- // Mede a altura real do rodapé fixo e a publica em --ex-footer-h (espaçador e scroll-padding dependem dela).
- const observer = useRef<ResizeObserver | null>(null);
- const footerRef = useCallback((node: HTMLDivElement | null) => {
-  observer.current?.disconnect(); observer.current = null;
-  const root = document.documentElement;
-  if (!node) { root.style.removeProperty('--ex-footer-h'); return; }
-  const publish = () => root.style.setProperty('--ex-footer-h', `${Math.ceil(node.getBoundingClientRect().height)}px`);
-  publish();
-  if (typeof ResizeObserver !== 'undefined') { observer.current = new ResizeObserver(publish); observer.current.observe(node); }
- }, []);
-
  const back = <a className="tr-back" href={hrefFor({ tab: 'treino', view: 'detalhe', id })}>← Voltar</a>;
- const backIcon = <a className="icon-button ex-back" href={hrefFor({ tab: 'treino', view: 'detalhe', id })} aria-label="Voltar ao treino"><Icon name="voltar" size={24} /></a>;
  const togglePause = () => {
   if (pausedAt === null) setPausedAt(Date.now());
   else { setPausedMs(ms => ms + (Date.now() - pausedAt)); setPausedAt(null); }
@@ -282,7 +233,7 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
  const all = exIds.map(e => rows[e] ?? []);
  const doneSets = countDoneSets(all);
 
- const persist = async (next: Record<string, SetEntry[]>, finish: boolean): Promise<boolean> => {
+ const persist = async (next: Record<string, SetEntry[]>, finish: boolean, flags = flow): Promise<boolean> => {
   const entries = exIds.map(e => next[e] ?? []);
   const sets = countDoneSets(entries), volume = sessionVolume(entries);
   const idle = pausedMs + (pausedAt !== null ? Date.now() - pausedAt : 0);
@@ -293,10 +244,11 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
    for (const e of exIds) {
     const r = next[e] ?? [];
     const planned = plannedSets(state, day, e, week);
-    if (r.some(s => s.done || s.kg !== '' || s.reps !== '') || r.length !== planned || log[e] || reshaped.current.has(e)) log[e] = r.map(s => ({ ...s }));
+    if (r.some(s => s.done || s.skip || s.kg !== '' || s.reps !== '') || r.length !== planned || log[e] || reshaped.current.has(e) || flags.skipped.includes(e) || flags.later.includes(e)) log[e] = r.map(s => ({ ...s }));
    }
    const prev = getWorkout(rec, id);
    const meta: WorkoutMeta = {
+    ...prev, ...flags,
     sessionId: id, startedAt: prev?.startedAt ?? startedRef.current,
     status: finish || prev?.status === 'done' ? 'done' : 'partial', sets, volume,
    };
@@ -319,7 +271,7 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
  const beginRest = (forEx: string, seconds: number) => {
   const total = seconds, endsAt = Date.now() + seconds * 1000;
   const r = { exId: forEx, endsAt, total };
-  setRest(r); setEnded(false); setAskRest(null); writeRest(id, day, r);
+  setRest(r); setNow(Date.now()); setEnded(false); writeRest(id, day, r);
  };
 
  const ctx = exContext(state, exIds, exId, day, week);
@@ -339,6 +291,7 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
 
  const toggle = (i: number) => {
   const row = list[i]!;
+  if (row.skip || flow.skipped.includes(exId)) return;
   let nextRow: SetEntry, msg = '';
   if (row.done) nextRow = { ...row, done: false };
   else {
@@ -356,7 +309,7 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
   setNotice(pr ? { exId, text: recordLine(pr) } : null);
   if (pr) recordHaptic();
   const warmRow = row.kind === 'warm', num = warmRow ? i - workIdx(i) + 1 : workIdx(i) + 1;
-  const restSec = nextRow.done && typeof ex.rest === 'number' && ex.rest > 0 ? ex.rest : null;
+  const restSec = nextRow.done ? (ex.rest && ex.rest > 0 ? ex.rest : DEFAULT_REST) : null;
   setAnnounce(nextRow.done ? setAnnouncement({ warm: warmRow, n: num, m: ex.m, set: nextRow, record: pr ? recordLine(pr) : null, restSec }) : `${warmRow ? 'Aquecimento' : 'Série'} ${num} desmarcad${warmRow ? 'o' : 'a'}.`);
   // O Desfazer continua no toast, mas sem falar de novo: a frase acima já disse o que foi registrado.
   if (msg) showToast(msg, () => {
@@ -364,9 +317,9 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
    setRows(back); void persist(back, false); setNotice(null); closeRest(); setAnnounce('Registro desfeito.');
   }, { silent: true });
   if (nextRow.done) {
-   scrollActive.current = true;
-   if (restSec) beginRest(exId, restSec);
-   else { setAskRest(exId); setRest(null); writeRest(id, day, null); }
+   const uncleared = currentSetIndex(next[exId]!) !== null || nextPending(exIds, next, flow, exId) !== null;
+   if (!uncleared && canFinish(next)) tryFinish(next);
+   else if (restSec) beginRest(exId, restSec);
   }
  };
 
@@ -384,7 +337,7 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
  const dismissWarm = (i: number) => reshape(list.filter((_, k) => k !== i));
 
  // Treino livre: a lista vai na URL (?ex=); grava o que já foi digitado antes de trocar a lista e mantém o exercício em foco.
- const started = (e: string) => (rows[e] ?? []).some(s => s.done || s.kg !== '' || s.reps !== '');
+ const started = (e: string) => (rows[e] ?? []).some(s => s.done || s.skip || s.kg !== '' || s.reps !== '');
  const relist = async (ids: string[], focus: string) => {
   setOpen(null);
   if (exIds.some(started) && !(await persist(rows, false))) return;
@@ -409,32 +362,55 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
  };
  const closeRest = () => { setRest(null); setEnded(false); writeRest(id, day, null); };
 
- const touched = all.filter(r => r.some(s => s.done && s.kind !== 'warm')).length;
- const tryFinish = () => {
-  if (doneSets === 0 || busy) return;
-  if (touched < exIds.length) setAskFinish(true); else void finish();
+ const clearSession = () => {
+  draftOff.current = true; writeDraft(dKey, null); setLeaving(true);
+  writeRest(id, day, null); writeCursor(day, id, null);
+  if (matchingOpen(id, day)) writeOpen(null);
  };
- const finish = async () => {
-  if (doneSets === 0 || busy) return;
-  setAskFinish(false);
-  setBusy(true);
-  const ok = await persist(rows, true);
+ const tryFinish = (data = rows, flags = flow) => {
+  if (!canFinish(data) || busy) return;
+  setShowList(false);
+  if (pending(exIds, data, flags).length) setAskFinish(true); else void finish(data, flags);
+ };
+ const finish = async (data = rows, flags = flow) => {
+  if (!canFinish(data) || busy) return;
+  setAskFinish(false); setBusy(true);
+  const next = { ...data };
+  let finalFlags = flags;
+  for (const e of exIds) {
+   const entries = data[e] ?? [];
+   if (!entries.some(s => s.done && s.kind !== 'warm')) finalFlags = skipExercise(finalFlags, e);
+   next[e] = entries.map(s => s.done || s.skip ? s : { ...s, skip: true });
+  }
+  const ok = await persist(next, true, finalFlags);
   setBusy(false);
-  if (ok) { draftOff.current = true; writeDraft(dKey, null); setLeaving(true); writeRest(id, day, null); writeCursor(day, id, null); window.location.hash = hrefFor({ tab: 'treino', view: 'concluido', id, day }); }
+  if (ok) { clearSession(); window.location.hash = hrefFor({ tab: 'treino', view: 'concluido', id, day }); }
+ };
+ const cancel = async () => {
+  if (canFinish(rows) || busy || day !== todayIso()) return;
+  setBusy(true);
+  const ok = await commit(d => {
+   const record = d.history.days[day];
+   if (!record) return d;
+   const other = listWorkouts(record).filter(w => w.sessionId !== id);
+   const shared = other.flatMap(w => w.sessionId === FREE_SESSION_ID ? freeExercises(d, day) : exercisesWithSwaps(plan.sess[w.sessionId]?.ex ?? [], record));
+   d.history.days[day] = removePartialWorkout(record, id, exIds, shared);
+   return d;
+  });
+  setBusy(false); setAskCancel(false);
+  if (ok) { clearSession(); window.location.hash = hrefFor({ tab: 'inicio' }); }
+  else setSaveError(true);
  };
 
- const sug = ctx.suggestion;
- const sugText = !ctx.previous.length || sug.reason === 'sem-historico' ? null
-  : sug.reason === 'reduzir' ? `reduzir a carga${weighted(ex) && sug.kg !== null ? ` (${formatKg(sug.kg)} kg)` : ''} e manter ${sug.reps}`
-  : weighted(ex) && sug.kg !== null ? `${formatKg(sug.kg)} kg · ${sug.reps}${sug.reason === 'manter' ? ' (manter a carga)' : ''}` : sug.reps;
  const plannedNow = { sets: plannedSets(state, day, exId, week), reps: setsForWeek(ex, week).reps };
  // Dicas da primeira execução (ux-primeira-abertura.md, E1 a E3): somem sozinhas quando deixam de fazer sentido.
- const rirNow = rirSequence(plan)[week] ?? '';
  const firstTime = weighted(ex) && ctx.previous.length === 0;
- const neverLogged = doneSets === 0 && !Object.entries(state.history.days).some(([d, r]) => d !== day && Object.values(r.log ?? {}).some(rs => Array.isArray(rs) && rs.some(s => s?.done === true)));
- const restName = rest ? plan.ex[rest.exId]?.n ?? '' : '';
  const swaps = (state.history.days[day]?.swaps ?? {}) as Record<string, string>;
  const original = Object.keys(swaps).find(k => swaps[k] === exId) ?? exId;
+ // RIR do exercício (divisões do dono, ADR 021) vale no lugar do RIR da semana; numa troca só de hoje vale o do original.
+ // T5.4: exercício sem RIR na divisão (semRir) não recebe o RIR da semana.
+ const semRir = ex.rir === undefined && (ex.semRir || plan.ex[original]?.semRir) && plan.ex[original]?.rir === undefined;
+ const rirNow = semRir ? '' : ex.rir ?? plan.ex[original]?.rir ?? rirSequence(plan)[week] ?? '';
  const answers = state.settings.onboarding?.answers;
  const note = ((state.settings.exerciseNotes ?? {}) as Record<string, string>)[exId];
  const hasWarm = list.some(s => s.kind === 'warm');
@@ -442,7 +418,6 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
  const barbell = BARBELL_EXERCISES.includes(exerciseSourceId(exId)) && weighted(ex);
  // Série ativa: a primeira série de trabalho ainda não concluída (recebe o botão de anilhas).
  const activeIdx = list.findIndex(s => !s.done && s.kind !== 'warm');
- const antesText = (s: SetEntry | null | undefined) => !s ? '—' : kgCol && s.kg !== '' ? `${s.kg.replace('.', ',')}×${s.reps}` : s.reps || '—';
  const doSwap = async (to: string | null) => {
   setOpen(null);
   const target = to ?? original;
@@ -465,111 +440,193 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
    ...(exIds.length > 1 ? [{ label: 'Remover do treino', danger: true, onClick: removeEx }] : []),
   ] : []),
  ];
- // Série ativa = primeira linha ainda não feita (destaque, aria-current e rolagem depois de marcar).
- const nextOpen = list.findIndex(s => !s.done);
- const exDone = list.length > 0 && nextOpen < 0;
- const nextEx = idx < exIds.length - 1 ? plan.ex[exIds[idx + 1]!] : undefined;
- const restNext = nextOpen >= 0 ? `Próxima: ${list[nextOpen]!.kind === 'warm' ? `aquecimento ${nextOpen - workIdx(nextOpen) + 1}` : `série ${workIdx(nextOpen) + 1}`}.` : nextEx ? `Próximo exercício: ${nextEx.n}.` : 'Pode concluir o treino.';
- const goTo = (j: number) => {
-  if (j < 0 || j >= exIds.length) return;
-  setProblem(''); setIdx(j);
-  setAnnounce(`${plan.ex[exIds[j]!]?.n ?? 'Exercício'}, ${j + 1}º de ${exIds.length} exercícios`);
+
+ const ordered = queue(exIds, flow);
+ const completed = progress(exIds, rows, flow);
+ const workOpen = pending(exIds, rows, flow);
+ const active = currentSetIndex(list);
+ const nextId = nextPending(exIds, rows, flow, exId);
+ const position = ordered.indexOf(exId) + 1;
+ const time = elapsed((pausedAt ?? now) - startedRef.current - pausedMs);
+ const canSwap = !list.some(s => s.done);
+ const goTo = (id: string, leaveRest = true) => {
+  const j = exIds.indexOf(id);
+  if (j < 0) return;
+  if (leaveRest) closeRest();
+  setProblem(''); setIdx(j); setShowList(false);
+  setAnnounce(plan.ex[id]?.n ?? 'Exercício');
   window.scrollTo({ top: 0 });
  };
+ const changeRow = (i: number, skip: boolean) => {
+  const apply = skip ? skipSet : unskipSet;
+  const next = { ...rows, [exId]: apply(list, i) };
+  setRows(next); void persist(next, false);
+  if (skip) {
+   setAnnounce('Série pulada.');
+   showToast('Série pulada.', () => {
+    const current = latest.current ?? next;
+    const back = { ...current, [exId]: unskipSet(current[exId] ?? [], i) };
+    setRows(back); void persist(back, false); setAnnounce('Pulo desfeito.');
+   }, { silent: true });
+   if (currentSetIndex(next[exId]!) === null) {
+    const further = nextPending(exIds, next, flow, exId);
+    if (further) goTo(further);
+   }
+  }
+ };
+ const changeFlow = (action: 'skip' | 'later' | 'undo', e = exId) => {
+  const transform = action === 'skip' ? skipExercise : action === 'later' ? moveLater : unskipExercise;
+  const next = transform(flow, e);
+  setFlow(next); void persist(rows, false, next);
+  if (action === 'undo') return;
+  const message = action === 'skip' ? 'Exercício pulado.' : 'Vai para o fim do treino.';
+  const further = nextPending(exIds, rows, next, e);
+  if (further) goTo(further);
+  else if (canFinish(rows)) tryFinish(rows, next);
+  setAnnounce(message);
+  showToast(message, () => {
+   setFlow(flow); void persist(latest.current ?? rows, false, flow); goTo(e); setAnnounce('Alteração desfeita.');
+  }, { silent: true });
+ };
+ const menuForSet = (i: number): MenuItem[] => {
+  const entry = list[i]!;
+  return [
+   ...(entry.kind === 'warm' ? [{ label: 'Marcar como série de trabalho', onClick: () => setWarm(i, false) }]
+    : [{ label: 'Marcar como aquecimento', onClick: () => setWarm(i, true) }]),
+   ...(entry.skip ? [{ label: 'Desfazer pulo', onClick: () => changeRow(i, false) }] : entry.done || entry.kind === 'warm' ? [] : [{ label: 'Pular esta série', onClick: () => changeRow(i, true) }]),
+   { label: 'Adicionar série', onClick: addSet },
+   ...(!entry.done && list.length > 1 ? [{ label: 'Apagar série', onClick: () => dismissWarm(i), danger: true }] : []),
+   ...(entry.kind === 'warm' && !entry.done ? [{ label: 'Dispensar aquecimento', onClick: () => dismissWarm(i), danger: true }] : []),
+   ...menu,
+  ];
+ };
+ const options: MenuItem[] = [
+  { label: pausedAt === null ? 'Pausar cronômetro' : 'Retomar cronômetro', onClick: togglePause },
+  ...menu,
+  ...(free ? [{ label: 'Adicionar exercício', onClick: () => { setShowList(false); setAddQ(''); setOpen('add'); } }] : []),
+  ...(day === todayIso() && doneSets === 0 ? [{ label: 'Cancelar treino de hoje', danger: true, onClick: () => { setShowList(false); setAskCancel(true); } }] : []),
+ ].map(item => item.label === 'Pausar cronômetro' || item.label === 'Retomar cronômetro' ? item : {
+  ...item, onClick: () => { setShowList(false); item.onClick?.(); },
+ });
+ const openList = () => setShowList(true);
+ const minimize = async () => {
+  flushDraft.current();
+  if (!workout && !(await commit(d => {
+   const record = d.history.days[day];
+   if (!getWorkout(record, id)) d.history.days[day] = upsertWorkout(record, { sessionId: id, startedAt: startedRef.current, status: 'partial', sets: 0, volume: 0 });
+   return d;
+  }))) { setSaveError(true); return; }
+  window.location.hash = hrefFor({ tab: 'inicio' });
+ };
+ const status = exerciseStatus(rows, exId, flow);
+ const workTotal = list.filter(s => s.kind !== 'warm').length;
+ const finalSet = active !== null && list[active]?.kind !== 'warm'
+  && !list.slice(active + 1).some(s => !s.done && !s.skip) && (nextId === exId || nextId === null);
+ const recent = (active === null ? ctx.previous.at(-1) : ctx.previous[workIdx(active)]) ?? ctx.previous[0];
+ const previous = recent ? setLabel(recent) : 'sem registro';
+ const { reason, kg: suggestedKg, reps: suggestedReps } = ctx.suggestion;
+ const weight = weighted(ex) && suggestedKg !== null ? `${formatKg(suggestedKg)} kg` : null;
+ const suggestion = !recent || reason === 'sem-historico' ? null
+  : reason === 'reduzir' ? 'reduzir a carga' + (weight ? ` (${weight})` : '') + ` e manter ${formatarRepeticoes(suggestedReps)}`
+  : weight ? `${reason === 'subir' ? 'subir para' : 'manter'} ${weight}` : formatarRepeticoes(suggestedReps);
+ const restFrom = rest?.exId ?? exId;
+ const restRows = rows[restFrom] ?? [];
+ const restIndex = currentSetIndex(restRows);
+ const restNextId = restIndex !== null && !flow.skipped.includes(restFrom) ? restFrom : nextPending(exIds, rows, flow, restFrom);
+ const listActive = (rest && restNextId) || exId;
+ const canSwapFromList = !(rows[listActive] ?? []).some(s => s.done);
+ const restNextRows = restNextId ? rows[restNextId] ?? [] : [];
+ const restNextIndex = currentSetIndex(restNextRows);
+ const restNextEx = restNextId ? plan.ex[restNextId] : undefined;
+ const restCtx = restNextId && restNextEx ? exContext(state, exIds, restNextId, day, week) : null;
+ const restWorkIdx = restNextRows.slice(0, restNextIndex ?? 0).filter(s => s.kind !== 'warm').length;
+ const nextPh = restCtx && restNextEx ? placeholderFor({ ex: restNextEx, week, suggestion: restCtx.suggestion, previous: restCtx.previous, today: restNextRows, index: restWorkIdx }) : null;
+ const restNext = restNextId && restNextEx && restNextIndex !== null ? {
+  id: restNextId, ex: restNextEx, index: restWorkIdx + 1,
+  sets: restNextRows.filter(s => s.kind !== 'warm').length,
+  suggestion: [nextPh?.kg ? nextPh.kg.replace('.', ',') + ' kg' : '', nextPh?.reps ?? ''].filter(Boolean).join(' × '),
+ } : null;
+ const afterId = restNextId ? nextPending(exIds, rows, flow, restNextId) : null;
+ const after = afterId && afterId !== restNextId ? 'Depois: ' + plan.ex[afterId]?.n + ' · ' + plannedSets(state, day, afterId, week) + (plannedSets(state, day, afterId, week) === 1 ? ' série' : ' séries') : '';
+ const restDoneCount = restRows.filter(s => s.done && s.kind !== 'warm').length;
  const platesRow = platesFor !== null ? list[platesFor] : list[activeIdx];
  const platesInitial = !platesRow ? '' : platesRow.kg !== '' ? platesRow.kg : platesFor !== null ? (phOf(platesFor).kg ?? '').replace('.', ',') : '';
  const addQuery = normalize(addQ);
  const addRows = open === 'add' ? Object.keys(plan.ex).filter(e => !exIds.includes(e) && (!addQuery || normalize(plan.ex[e]!.n).includes(addQuery))).sort((a, b) => plan.ex[a]!.n.localeCompare(plan.ex[b]!.n, 'pt-BR')) : [];
+ const advance = () => { if (restNextId) goTo(restNextId); else closeRest(); };
+ const detail = time + ' · exercício ' + position + ' de ' + ordered.length;
 
- return <div className="ex-wrap tone-treino">
-  <div className="ex-top">
-   {backIcon}
-   <span className="ex-elapsed num"><span className="visually-hidden">Tempo de treino </span>{elapsed((pausedAt ?? now) - startedRef.current - pausedMs)}</span>
-   <button type="button" className="ex-pause" aria-label="Pausar cronômetro do treino" aria-pressed={pausedAt !== null} onClick={togglePause}>
-    {pausedAt === null ? <Glyph name="pausa" size={22} /> : <Icon name="play" size={20} />}
-   </button>
-  </div>
-  <p className="ex-sess">{sess.name}</p>
-  {overlap.length > 0 ? <p className="ex-overlap" role="note"><strong>Estes exercícios já têm séries registradas hoje:</strong> {overlap.join(', ')}. As séries continuam salvas e nada é apagado; o que você registrar aqui as atualiza.</p> : null}
-  <div className="ex-name">
-   <span className="ex-count">Exercício {idx + 1} de {exIds.length}</span>
-   <h2><button type="button" className="ex-title-btn" aria-haspopup="dialog" onClick={() => setOpen('guide')}>{ex.n}<Icon name="info" size={18} className="ex-title-ico" /></button></h2>
-   {group ? <span className="ex-group">{GROUP_LABEL[group]}{original !== exId ? ` · no lugar de ${plan.ex[original]?.n ?? ''}` : ''}</span> : null}
-   {note ? <span className="muted ex-tip">{note}</span> : null}
-   <AvisoEstagnacao exId={exId} day={day} onSwap={list.some(s => s.done) ? undefined : () => setOpen('swap')} />
-   <Menu className="ex-more" label={`Mais opções de ${ex.n}`} trigger={<Icon name="mais" size={22} weight={2} />} items={menu} />
-  </div>
-  <div className="ex-stage">
-   <button type="button" className="icon-button ex-arrow" aria-label="Exercício anterior" disabled={idx === 0} onClick={() => goTo(idx - 1)}><Glyph name="esq" size={26} weight={2.4} /></button>
-   <div className="ex-art"><Thumb kind="exercise" id={exId} group={group ?? undefined} size={144} className="ex-thumb" label={ex.n} /></div>
-   <button type="button" className="icon-button ex-arrow" aria-label="Próximo exercício" disabled={idx >= exIds.length - 1} onClick={() => goTo(idx + 1)}><Glyph name="dir" size={26} weight={2.4} /></button>
-  </div>
-  <div className="ex-info">
-   <p className="ex-plan"><strong className="num">{plannedNow.sets} {plannedNow.sets === 1 ? 'série' : 'séries'}</strong> · <span className="num">{plannedNow.reps}</span></p>
-   {firstTime ? <p className="ex-tip ex-guide">Primeira vez neste exercício: escolha uma carga que dê para fazer {plannedNow.reps} repetições com boa técnica, parando com {rirNow} ainda sobrando.</p>
-    : rirNow ? <p className="muted ex-tip">Pare com {rirNow} {rirNow === '1' ? 'repetição' : 'repetições'} ainda sobrando</p> : null}
-   {ex.t || idx === 0 ? <details className="ex-dicas">
-    <summary>Dicas do exercício<Icon name="chevron" size={18} /></summary>
-    {ex.t ? <p className="muted ex-tip">{ex.t}</p> : null}
-    {idx === 0 ? <p className="muted ex-tip">{GENERAL_WARMUP_TEXT}</p> : null}
-   </details> : null}
-   {sugText ? <p className="tr-sug"><span className="tr-sug-k">Sugestão:</span> {sugText} <span className="muted tr-sug-note">(sugestão; você decide a carga)</span></p> : null}
-  </div>
-
-  <section className="ex-card" aria-label={`Séries de ${ex.n}`}>
-   {neverLogged ? <p className="ex-first-hint">Os números em cinza são a sugestão. Toque na caixa da série para registrar assim, ou digite o que fez.</p> : null}
-   <div className={`ex-row ex-head has-antes${kgCol ? '' : ' no-kg'}`} aria-hidden="true"><span>Série</span><span>Anterior</span><span>{repsLabel(ex)}</span>{kgCol ? <span>{kgLabel(ex)}</span> : null}<span /></div>
-   {list.map((s, i) => {
-    const warm = s.kind === 'warm', n = warm ? i - workIdx(i) + 1 : workIdx(i) + 1;
-    const name = warm ? `aquecimento ${n}` : `série ${n}`;
-    const ph = s.done ? null : phOf(i);
-    const prev = warm ? null : ctx.previous[workIdx(i)];
-    const pr = recOf(i, s);
-    const isActive = i === nextOpen;
-    return <div key={i} className={`ex-set${isActive ? ' is-active' : ''}`} aria-current={isActive ? 'step' : undefined}>
-     <div className={`ex-row has-antes${kgCol ? '' : ' no-kg'}${s.done ? ' is-done' : ''}`}>
-      <Menu className="ex-n" buttonClassName="ex-n-btn num" align="left" label={`Opções ${warm ? 'do aquecimento' : 'da série'} ${n}`} trigger={warm ? 'A' : n} items={warm
-       ? [{ label: 'Marcar como série de trabalho', onClick: () => setWarm(i, false) }, ...(s.done ? [] : [{ label: 'Dispensar aquecimento', danger: true, onClick: () => dismissWarm(i) }])]
-       : [{ label: 'Marcar como aquecimento', onClick: () => setWarm(i, true) }]} />
-      <span className="ex-antes num" aria-label={prev ? `Última vez: ${kgCol && prev.kg !== '' ? `${prev.kg.replace('.', ',')} kg, ` : ''}${prev.reps} ${ex.m === 's' ? 'segundos' : 'repetições'}` : 'Última vez: sem registro'}>{antesText(prev)}</span>
-      <input className="ex-input num" inputMode="numeric" enterKeyHint="next" autoComplete="off" aria-label={`${repsLabel(ex)}, ${name}`} value={s.reps} placeholder={ph ? ph.reps ?? ph.dica.reps : undefined} aria-invalid={problem !== '' && !s.done && s.reps === '' && !ph?.reps} onChange={e => setField(i, 'reps', e.target.value)} />
-      {kgCol ? <input className="ex-input num" inputMode="decimal" enterKeyHint="done" autoComplete="off" aria-label={`${kgLabel(ex)}, ${name}`} value={s.kg} placeholder={ph ? (ph.kg ?? ph.dica.kg).replace('.', ',') : undefined} onChange={e => setField(i, 'kg', e.target.value)} /> : null}
-      <button type="button" className={`ex-check${s.done ? ' on' : ''}`} aria-label={`${warm ? 'Aquecimento' : 'Série'} ${n} concluída`} aria-pressed={s.done} onClick={() => toggle(i)}>
-       <SetCheck key={exId} done={s.done} />
-      </button>
-     </div>
-     {barbell && i === activeIdx ? <PlatesButton kg={s.kg !== '' ? s.kg : (ph?.kg ?? '').replace('.', ',')} name={name} onClick={() => { setPlatesFor(i); setOpen('plates'); }} /> : null}
-     {pr ? <p className="ex-pr"><Glyph name="trofeu" size={16} />{recordLine(pr)}</p> : null}
-    </div>;
-   })}
-   {hasWarm ? <p className="muted ex-tip">{WARMUP_TEXT}</p> : null}
-   {problem ? <p className="ex-problem" role="alert">{problem}</p> : null}
-   <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announce}</p>
-  </section>
-  <button type="button" className="ex-add" onClick={addSet}><Icon name="plus" size={20} />Adicionar série</button>
-  {free ? <button type="button" className="ex-add ex-add-ex" onClick={() => { setAddQ(''); setOpen('add'); }}><Icon name="plus" size={20} />Adicionar exercício</button> : null}
-  {saveError ? <p className="ex-problem" role="alert">Não foi possível salvar agora. O que você digitou continua na tela; conclua uma série ou o treino para tentar de novo.</p> : null}
-
-  <div className="ex-spacer" aria-hidden="true" />
-  <div className="ex-footer" ref={footerRef}>
-   {rest ? <RestPanel rest={rest} nextText={restNext} now={now} ended={ended} onAdjust={adjust} onClose={closeRest} /> : null}
-   {!rest && askRest ? <section className="ex-sheet compact" aria-label="Descanso">
-    <label htmlFor="rest-sec" className="ex-ask-label"><strong>Descanso (segundos)</strong> <span className="tr-meta">Este exercício não tem tempo de descanso definido.</span></label>
-    <div className="ex-sheet-actions two">
-     <input id="rest-sec" className="ex-input num" inputMode="numeric" value={askValue} onChange={e => setAskValue(e.target.value.replace(/\D/g, ''))} />
-     <button type="button" className="button secondary" onClick={() => { const n = Number(askValue); if (n > 0) beginRest(askRest, n); }}>Iniciar</button>
-     <button type="button" className="button secondary" onClick={() => setAskRest(null)}>Pular</button>
+ return <>
+  {rest ? <Descanso rest={rest} now={now} doneText={(plan.ex[restFrom]?.n ?? '') + ' · série ' + restDoneCount + ' feita'}
+   editable={!plan.ex[restFrom]?.rest} editValue={askValue} next={restNext} after={after}
+   list={openList} minimize={() => void minimize()} adjust={adjust} advance={advance} restart={sec => { setAskValue(String(sec)); beginRest(restFrom, sec); }} /> : <div className="r1-screen r1-execution">
+   <TopoExecucao title={sess.name} detail={detail} onList={openList} minimize={() => void minimize()} />
+   <div className="r1-segments" role="img" aria-label={'Exercício ' + position + ' de ' + ordered.length}>
+    {ordered.map(e => <span key={e} data-exercise={e} data-state={exerciseStatus(rows, e, flow)} className={e === exId ? 'r1-segment-current' : ''} />)}
+   </div>
+   <div className="r1-art"><FotoExercicio id={exId} ex={ex} size={176} />
+    <button type="button" className="r1-how r1-button-label" aria-haspopup="dialog" onClick={() => setOpen('guide')}><Icon name="info" size={14} />Como fazer</button>
+   </div>
+   <header className="r1-exercise-name">
+    <h2>{ex.n}</h2>
+    <p>{[group ? GROUP_LABEL[group] : '', plannedNow.sets + (plannedNow.sets === 1 ? ' série' : ' séries'), formatarRepeticoes(plannedNow.reps)].filter(Boolean).join(' · ')}</p>
+    {original !== exId ? <p>no lugar de {plan.ex[original]?.n}</p> : null}
+    {note ? <p>{note}</p> : null}
+    {(ex.nota ?? plan.ex[original]?.nota) ? <p className="r1-nota">{ex.nota ?? plan.ex[original]?.nota}</p> : null}
+   </header>
+   {overlap.length > 0 ? <p className="ex-overlap" role="note"><strong>Estes exercícios já têm séries registradas hoje:</strong> {overlap.join(', ')}. As séries continuam salvas e nada é apagado; o que você registrar aqui as atualiza.</p> : null}
+   <Series rows={list} active={status === 'pulado' ? null : active} exercise={ex.n} kg={kgCol ? kgLabel(ex) : null} reps={repsLabel(ex)}
+    hint={null}
+    problem={problem} placeholder={phOf} menu={menuForSet} field={setField} toggle={toggle} extra={i => {
+     const r = recOf(i, list[i]!);
+     const ph = phOf(i);
+     return <>
+      {barbell && i === activeIdx ? <PlatesButton kg={list[i]!.kg || (ph.kg ?? '').replace('.', ',')} name={'série ' + (workIdx(i) + 1)} onClick={() => { setPlatesFor(i); setOpen('plates'); }} /> : null}
+      {r ? <p className="ex-pr"><Glyph name="trofeu" size={16} />{recordLine(r)}</p> : null}
+     </>;
+    }} />
+   <p className="r1-previous r1-muted">Última vez: {previous}{suggestion ? ` · Hoje: ${suggestion}` : null}</p>
+   {notice?.exId === exId ? <span className="visually-hidden">{notice.text}</span> : null}
+   {hasWarm ? <p className="r1-information r1-muted">{WARMUP_TEXT}</p> : null}
+   <AvisoEstagnacao exId={exId} day={day} onSwap={canSwap ? () => setOpen('swap') : undefined} />
+   <div className="r1-bottom">
+    <div className="r1-secondary-actions">
+     <button type="button" className="r1-action r1-outline" onClick={() => changeFlow(status === 'pulado' ? 'undo' : 'skip')}>{status === 'pulado' ? 'Desfazer pulo' : 'Pular exercício'}</button>
+     {canSwap && status !== 'pulado' ? <button type="button" className="r1-action r1-outline" onClick={() => setOpen('swap')}>Trocar só hoje</button> : null}
     </div>
-   </section> : null}
-   {exDone && nextEx ? <button type="button" className="button secondary block ex-next" onClick={() => goTo(idx + 1)}><span>Próximo: {nextEx.n}</span><Icon name="seta" size={20} /></button> : null}
-   {doneSets === 0 ? <p id="ex-hint" className="ex-finish-hint">Conclua ao menos uma série para concluir o treino.</p> : null}
-   <button type="button" className="button block ex-finish" disabled={doneSets === 0 || busy} aria-describedby={doneSets === 0 ? 'ex-hint' : undefined} onClick={tryFinish}>Concluir treino</button>
-  </div>
-  {askFinish ? <ConfirmSheet title="Concluir o treino?" destructive={false} icon="marca" confirmLabel="Concluir" cancelLabel="Continuar treinando" onCancel={() => setAskFinish(false)} onConfirm={() => { void finish(); }}>
-   <p>Você registrou {touched} de {exIds.length} exercícios. Concluir mesmo assim?</p>
-  </ConfirmSheet> : null}
+    {active !== null && status !== 'pulado' ? <button type="button" className="r1-action r1-lime" onClick={() => toggle(active)}>
+     <Icon name="marca" size={20} />{list[active]?.kind === 'warm' ? 'Concluir aquecimento' : 'Concluir série ' + (workIdx(active) + 1) + (finalSet ? ' e terminar' : '')}
+    </button> : nextId && nextId !== exId ? <button type="button" className="r1-action r1-outline" onClick={() => goTo(nextId)}>Próximo: {plan.ex[nextId]?.n}</button> : null}
+   </div>
+  </div>}
+  <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announce}</p>
+  {saveError ? <p className="ex-problem" role="alert">Não foi possível salvar agora. O que você digitou continua na tela; conclua uma série ou o treino para tentar de novo.</p> : null}
+  {showList ? <ListaTreino name={sess.name} summary={completed.done + ' de ' + completed.total + ' feitos · ' + Math.floor(((pausedAt ?? now) - startedRef.current - pausedMs) / 60000) + ' min'}
+   active={listActive} options={options} finish={doneSets > 0} close={() => setShowList(false)} select={goTo} unskip={e => changeFlow('undo', e)}
+   skip={() => changeFlow('skip', listActive)} later={() => changeFlow('later', listActive)} swap={canSwapFromList ? () => { goTo(listActive); setOpen('swap'); } : undefined}
+   onFinish={() => tryFinish()} items={ordered.map(e => {
+    const ex = plan.ex[e]!;
+    const s = exerciseStatus(rows, e, flow);
+    const entries = (rows[e] ?? []).filter(r => r.kind !== 'warm');
+    const done = entries.filter(r => r.done);
+    const max = Math.max(0, ...done.map(r => parseNumber(r.kg) ?? 0));
+    const planned = entries.length || plannedSets(state, day, e, week);
+    const actual = e === exId || e === restNextId && !!rest || s === 'feito';
+    const summary = s === 'pulado' ? 'Pulado' : s === 'depois' && !actual ? 'Ficou para o fim' : actual
+     ? done.length + ' de ' + planned + (planned === 1 ? ' série' : ' séries') + (max && s === 'feito' ? ' · ' + formatKg(max) + ' kg' : '')
+     : planned + (planned === 1 ? ' série · ' : ' séries · ') + formatarRepeticoes(setsForWeek(ex, week).reps);
+    return { id: e, ex, status: s, summary };
+   })} /> : null}
+  {askFinish ? <ConcluirTreino done={completed.done} total={completed.total}
+   entries={workOpen.map(r => ({ ...r, name: plan.ex[r.exId]?.n ?? r.exId }))}
+   back={() => setAskFinish(false)} finish={() => void finish()} /> : null}
+  {askCancel ? <CancelarTreino back={() => setAskCancel(false)} cancel={() => void cancel()} /> : null}
   {open === 'ex' ? <ExercicioSheet exId={exId} className="ex-tap" onClose={() => setOpen(null)} /> : null}
-  {open === 'guide' ? <ComoFazerSheet exId={exId} name={ex.n} group={group ?? undefined} className="ex-tap" onClose={() => setOpen(null)} /> : null}
+  {open === 'guide' ? <ComoFazerSheet exId={exId} name={ex.n} group={group ?? undefined} className="ex-tap" onClose={() => setOpen(null)}
+   registrar={COMO_REGISTRAR} dicas={[
+    firstTime ? `Primeira vez neste exercício: escolha uma carga que dê para fazer ${plannedNow.reps} repetições com boa técnica, parando com ${rirNow} ainda sobrando.` : rirNow ? `Pare com ${rirNow} ${rirNow === '1' ? 'repetição' : 'repetições'} ainda sobrando` : '',
+    ex.t ?? '', idx === 0 ? GENERAL_WARMUP_TEXT : '',
+   ].filter(Boolean)} /> : null}
   {open === 'hist' ? <HistoricoRapido exId={exId} day={day} onClose={() => setOpen(null)} onMore={() => { setOpen(null); setTimeout(() => setOpen('ex'), 0); }} /> : null}
   {open === 'plates' ? <AnilhasSheet className="ex-tap" initial={platesInitial} onUse={platesFor !== null ? kg => setField(platesFor, 'kg', kg) : undefined} onClose={() => { setOpen(null); setPlatesFor(null); }} /> : null}
   {open === 'add' ? <Sheet title="Adicionar exercício" className="ex-tap" initialFocus="#ex-add-q" onClose={() => setOpen(null)}>
@@ -588,9 +645,9 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
   </Sheet> : null}
   {open === 'swap' ? <TrocarExercicio
    title={`Trocar ${plan.ex[original]?.n ?? ''} só hoje`} catalog={plan.ex}
-   options={swapOptions(original, answers?.place, answers?.experience, exIds).filter(o => plan.ex[o])}
+   options={[...new Set([...(plan.ex[original]?.alt ?? []), ...swapOptions(original, answers?.place, answers?.experience, exIds)])].filter(o => plan.ex[o] && o !== original && !exIds.includes(o))}
    extras={extraSwapOptions(original, plan.ex, answers?.place, answers?.experience, exIds)}
    swapped={original !== exId} onSwap={to => void doSwap(to)} onClose={() => setOpen(null)}
   /> : null}
- </div>;
+ </>;
 }

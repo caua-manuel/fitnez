@@ -5,6 +5,8 @@ import { showToast } from '../../ui/UndoToast';
 import { mondayOf } from '../../domain/calendar';
 import type { DayIso } from '../../domain/calendar';
 import type { StateV3 } from '../../application/repository';
+import { gravarInicio } from '../../domain/planStart';
+import { todayIso } from '../treino/util';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const ddmm = (day: DayIso) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
@@ -25,9 +27,10 @@ export function useSetPlanStart() {
  return async (day: DayIso): Promise<boolean> => {
   if (!state) return false;
   const monday = mondayOf(day);
-  const before = state.settings.start;
-  const ok = await commit((s: StateV3) => { s.settings.start = monday; s.settings.startConfirmed = true; return s; });
-  if (ok) showToast(`Plano começa em ${ddmm(monday)}`, () => void commit((s: StateV3) => { s.settings.start = before; return s; }));
+  const before = state.settings.start, beforeFirst = state.settings.firstDay;
+  // T5.5: começando na semana de hoje, os dias antes de hoje não contam como falta (firstDay).
+  const ok = await commit((s: StateV3) => { gravarInicio(s.settings, monday, todayIso()); return s; });
+  if (ok) showToast(`Plano começa em ${ddmm(monday)}`, () => void commit((s: StateV3) => { s.settings.start = before; if (beforeFirst) s.settings.firstDay = beforeFirst; else delete s.settings.firstDay; return s; }));
   return ok;
  };
 }
@@ -46,7 +49,8 @@ export function DataInicioSheet({ today, onClose, title = 'Data de início do pl
  const monday = valid ? mondayOf(value) : null;
 
  const keep = async () => {
-  const ok = await commit((s: StateV3) => { s.settings.startConfirmed = true; return s; });
+  // T5.5: confirmar a data sugerida conta como escolher agora (não "o mesmo início já confirmado"): hoje vira o primeiro dia.
+  const ok = await commit((s: StateV3) => { s.settings.startConfirmed = false; gravarInicio(s.settings, s.settings.start, today); return s; });
   if (ok) { showToast(`Plano começa em ${ddmm(current)}`); onClose(); }
  };
 

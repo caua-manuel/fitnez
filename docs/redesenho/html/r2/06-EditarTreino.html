@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Editar treino</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#6155F5;text-decoration:none}a:hover{color:#3B2FD0}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: #F7F6FD; font-family: Nunito, system-ui, sans-serif; color: #212529; overflow: hidden">
+<div style="padding: 52px 16px 0; display: flex; flex-direction: column; gap: 10px">
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <a href="../r2/05-DetalheTreino.html" style="height: 40px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; display: flex; align-items: center; font-size: 14px; font-weight: 800; color: #5C636B; box-shadow: 0 6px 24px rgba(97,85,245,0.08)">Cancelar</a>
+    <span style="font-size: 16px; font-weight: 800">Editar treino</span>
+    <span style="width: 82px"></span>
+  </div>
+  <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: #5C636B">Nome do treino
+    <span style="height: 48px; padding: 0 16px; border-radius: 14px; background: #FFFFFF; border: 2px solid #E4E2F0; display: flex; align-items: center; font-size: 17px; font-weight: 800; color: #212529">Pernas A</span>
+  </label>
+  <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: #FFFFFF; border-radius: 24px; box-shadow: 0 6px 24px rgba(97,85,245,0.08); border-radius: 20px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#B4B8C0" aria-label="Arrastar para mudar a ordem" role="img"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+        <span style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; background: #FFEBDC; overflow: hidden; display: flex; align-items: center; justify-content: center"><img src="../../../../public/img/exercise/agach-1.webp" alt="" style="height: 36px"></span>
+        <span style="flex: 1; font-size: 15px; font-weight: 800">Agachamento com barra</span>
+        <button aria-label="Remover Agachamento com barra" style="width: 32px; height: 32px; border-radius: 999px; border: 0; background: transparent; color: #5C636B; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: space-between; padding-left: 28px">
+        <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 12px; font-weight: 700; color: #5C636B">Séries</span><span style="display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 4px; border-radius: 999px; background: #EFEEF7">
+          <button aria-label="Menos séries" style="width: 28px; height: 28px; border-radius: 999px; border: 0; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #212529">−</button>
+          <span style="min-width: 40px; text-align: center; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums">4</span>
+          <button aria-label="Mais séries" style="width: 28px; height: 28px; border-radius: 999px; border: 0; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #212529">+</button>
+        </span></span>
+        <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 12px; font-weight: 700; color: #5C636B">Reps</span><span style="display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 4px; border-radius: 999px; background: #EFEEF7">
+          <button aria-label="Menos repetições" style="width: 28px; height: 28px; border-radius: 999px; border: 0; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #212529">−</button>
+          <span style="min-width: 40px; text-align: center; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums">6–8</span>
+          <button aria-label="Mais repetições" style="width: 28px; height: 28px; border-radius: 999px; border: 0; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #212529">+</button>
+        </span></span>
+      </div>
+    </div><div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: #FFFFFF; border-radius: 24px; box-shadow: 0 6px 24px rgba(97,85,245,0.08); border-radius: 20px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#B4B8C0" aria-label="Arrastar para mudar a ordem" role="img"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+        <span style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; background: #FFEBDC; overflow: hidden; display: flex; align-items: center; justify-content: center"><img src="../../../../public/img/exercise/leg-1.webp" alt="" style="height: 36px"></span>
+        <span style="flex: 1; font-size: 15px; font-weight: 800">Leg press</span>
+        <button aria-label="Remover Leg press" style="width: 32px; height: 32px; border-radius: 999px; border: 0; background: transparent; color: #5C636B; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: space-between; padding-left: 28px">
+        <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 12px; font-weight: 700; color: #5C636B">Séries</span><span style="display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 4px; border-radius: 999px; background: #EFEEF7">
+          <button aria-label="Menos séries" style="width: 28px; height: 28px; border-radius: 999px; border: 0; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #212529">−</button>
+          <span style="min-width: 40px; text-align: center; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums">3</span>
+          <button aria-label="Mais séries" style="width: 28px; height: 28px; border-radius: 999px; border: 0; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #212529">+</button>
+        </span></span>
+        <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 12px; font-weight: 700; color: #5C636B">Reps</span><span style="display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 4px; border-radius: 999px; background: #EFEEF7">
+          <button aria-label="Menos repetições" style="width: 28px; height: 28px; border-radius: 999px; border: 0; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #212529">−</button>
+          <span style="min-width: 40px; text-align: center; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums">10–12</span>
+          <button aria-label="Mais repetições" style="width: 28px; height: 28px; border-radius: 999px; border: 0; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #212529">+</button>
+        </span></span>
+      </div>
+    </div><div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: #FFFFFF; border-radius: 24px; box-shadow: 0 6px 24px rgba(97,85,245,0.08); border-radius: 20px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#B4B8C0" aria-label="Arrastar para mudar a ordem" role="img"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+        <span style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; background: #FFEBDC; overflow: hidden; display: flex; align-items: center; justify-content: center"><img src="../../../../public/img/exercise/bulg-1.webp" alt="" style="height: 36px"></span>
+        <span style="flex: 1; font-size: 15px; font-weight: 800">Agachamento búlgaro</span>
+        <button aria-label="Remover Agachamento búlgaro" style="width: 32px; height: 32px; border-radius: 999px; border: 0; background: transparent; color: #5C636B; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: space-between; padding-left: 28px">
+        <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 12px; font-weight: 700; color: #5C636B">Séries</span><span style="display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 4px; border-radius: 999px; background: #EFEEF7">
+          <button aria-label="Menos séries" style="width: 28px; height: 28px; border-radius: 999px; border: 0; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #212529">−</button>
+          <span style="min-width: 40px; text-align: center; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums">4</span>
+          <button aria-label="Mais séries" style="width: 28px; height: 28px; border-radius: 999px; border: 0; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #212529">+</button>
+        </span></span>
+        <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 12px; font-weight: 700; color: #5C636B">Reps</span><span style="display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 4px; border-radius: 999px; background: #EFEEF7">
+          <button aria-label="Menos repetições" style="width: 28px; height: 28px; border-radius: 999px; border: 0; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #212529">−</button>
+          <span style="min-width: 40px; text-align: center; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums">8–10</span>
+          <button aria-label="Mais repetições" style="width: 28px; height: 28px; border-radius: 999px; border: 0; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #212529">+</button>
+        </span></span>
+      </div>
+    </div><div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: #FFFFFF; border-radius: 24px; box-shadow: 0 6px 24px rgba(97,85,245,0.08); border-radius: 20px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#B4B8C0" aria-label="Arrastar para mudar a ordem" role="img"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+        <span style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; background: #FFEBDC; overflow: hidden; display: flex; align-items: center; justify-content: center"><img src="../../../../public/img/exercise/stiff-1.webp" alt="" style="height: 36px"></span>
+        <span style="flex: 1; font-size: 15px; font-weight: 800">Stiff com barra</span>
+        <button aria-label="Remover Stiff com barra" style="width: 32px; height: 32px; border-radius: 999px; border: 0; background: transparent; color: #5C636B; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: space-between; padding-left: 28px">
+        <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 12px; font-weight: 700; color: #5C636B">Séries</span><span style="display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 4px; border-radius: 999px; background: #EFEEF7">
+          <button aria-label="Menos séries" style="width: 28px; height: 28px; border-radius: 999px; border: 0; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #212529">−</button>
+          <span style="min-width: 40px; text-align: center; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums">4</span>
+          <button aria-label="Mais séries" style="width: 28px; height: 28px; border-radius: 999px; border: 0; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #212529">+</button>
+        </span></span>
+        <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 12px; font-weight: 700; color: #5C636B">Reps</span><span style="display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 4px; border-radius: 999px; background: #EFEEF7">
+          <button aria-label="Menos repetições" style="width: 28px; height: 28px; border-radius: 999px; border: 0; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #212529">−</button>
+          <span style="min-width: 40px; text-align: center; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums">6–10</span>
+          <button aria-label="Mais repetições" style="width: 28px; height: 28px; border-radius: 999px; border: 0; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 800; color: #212529">+</button>
+        </span></span>
+      </div>
+    </div><button style="height: 48px; border-radius: 20px; border: 2px dashed #D2CFFC; background: transparent; color: #6155F5; font-family: inherit; font-size: 14px; font-weight: 800">+ Adicionar exercício</button>
+  <button style="display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 16px; border-radius: 14px; border: 0; background: #EFEEF7; font-family: inherit; color: #212529"><span style="font-size: 14px; font-weight: 800">Avançado: descanso e semanas</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 28px; background: #F7F6FD">
+  <a href="../r2/05-DetalheTreino.html" style="height: 56px; border-radius: 999px; background: #6155F5; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800">Salvar</a>
+</div>
+</div>
+</x-dc>
+</body>
+</html>

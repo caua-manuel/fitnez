@@ -1,0 +1,15 @@
+/* Barra de abas flutuante (T2, html/r2/01-Inicio). Valores copiados do HTML; cores do R0. */
+.abas{position:fixed;z-index:5;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;padding:8px;border-radius:32px;background:var(--fz-card);box-shadow:0 12px 32px rgba(33,37,41,0.14);font-family:'Nunito',system-ui,sans-serif}
+.abas a{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:60px;padding:8px 6px;border-radius:24px;font-size:11px;line-height:15px;color:var(--fz-ink-muted);font-weight:700;text-decoration:none}
+.abas a[aria-current=page]{background:var(--fz-brand-soft);color:var(--fz-on-brand-soft);font-weight:800}
+.abas svg{flex-shrink:0}
+@media(hover:hover) and (pointer:fine){.abas a:not([aria-current=page]):hover{color:var(--fz-ink)}}
+@media(min-width:48rem){.abas{left:50%;right:auto;width:calc(var(--sheet-width) - 32px);transform:translateX(-50%)}}
+
+/* R2 seção 0.1: a página termina acima da barra de abas e, com treino aberto, acima da barra do treino também.
+   T5.2: espaço embaixo = distância da barra ao fim da tela + altura da barra + respiro. */
+:root{--abas-fundo:24px;--abas-altura:72px;--abas-respiro:32px}
+body:has(.abas) main#conteudo{padding-bottom:calc(var(--abas-fundo) + var(--abas-altura) + var(--abas-respiro) + env(safe-area-inset-bottom))}
+body:has(.r1-open-workout) main#conteudo{padding-bottom:calc(224px + env(safe-area-inset-bottom))}
+html:has(.abas){scroll-padding-bottom:calc(var(--abas-fundo) + var(--abas-altura) + var(--abas-respiro))}
+html:has(.r1-open-workout){scroll-padding-bottom:224px}

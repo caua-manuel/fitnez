@@ -25,7 +25,8 @@ export interface ManualFeedback { volume: VolumeRow[]; warnings: { kind: Warning
 export function manualFeedback(draft: ManualDraft, catalog: ExerciseCatalog, sched: readonly Payload[] = manualSchedule(draft)): ManualFeedback {
  const warnings: ManualFeedback['warnings'] = [];
  const warn = (kind: WarningKind, variables: Record<string, string | number>) => {
-  const text = MANUAL_FEEDBACK_TEXT[kind].replace(/\{([^}]+)\}/g, (_, key: string) => String(variables[key]));
+  // T5.5: "1 série", nunca "1 séries" (n, min-n ou n-max podem dar 1).
+  const text = MANUAL_FEEDBACK_TEXT[kind].replace(/\{([^}]+)\}/g, (_, key: string) => String(variables[key])).replace(/(^|[^\d,.])1 séries/g, '$11 série');
   warnings.push({ kind, text });
  };
  const ex: Record<string, Exercise> = {};

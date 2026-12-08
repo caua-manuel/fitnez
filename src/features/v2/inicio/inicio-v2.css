@@ -1,0 +1,113 @@
+/* Início e Boas-vindas do redesenho v2 (T2). Valores copiados de html/r2/01, 02 e 03; só as cores viram variáveis do R0. */
+.ini-pagina{position:relative;overflow-x:clip;min-height:100vh;background:var(--fz-page);font-family:'Nunito',system-ui,sans-serif;color:var(--fz-ink)}
+.ini-brilho{position:absolute;width:320px;height:320px;right:-100px;top:150px;border-radius:50%;background:var(--fz-glow-lilac);filter:blur(50px);pointer-events:none}
+.ini{position:relative;padding:56px 16px 0;display:flex;flex-direction:column;gap:16px}
+.ini a{text-decoration:none;color:inherit}
+.ini p,.ini h1,.ini h2{margin:0;max-width:none}
+.ini h1,.ini h2{font-family:inherit}
+.ini button{font-family:inherit;min-height:0;min-width:0}
+
+.ini-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ini-topo-texto{display:flex;flex-direction:column;min-width:0}
+.ini-data{font-size:14px;line-height:19px;font-weight:700;color:var(--fz-ink-muted)}
+.ini-h1{font-size:34px;line-height:40px;font-weight:800;letter-spacing:-.4px;overflow-wrap:anywhere}
+.ini-chama{display:flex;align-items:center;gap:4px;height:40px;padding:0 12px;border-radius:24px;background:var(--fz-card);box-shadow:0 6px 24px rgba(97,85,245,0.08);font-size:16px;font-weight:800;flex-shrink:0}
+.ini-chama-icone{display:flex;color:var(--fz-flame)}
+
+.ini-atualizar{display:flex;align-items:center;gap:12px;padding:10px 10px 10px 14px;border-radius:20px;background:var(--fz-brand);color:var(--fz-on-brand)}
+.ini-atualizar svg{flex-shrink:0}
+.ini-atualizar-texto{flex:1;display:flex;flex-direction:column;min-width:0}
+.ini-atualizar-t{font-size:15px;line-height:20px;font-weight:800}
+.ini-atualizar-s{font-size:12px;line-height:16px;font-weight:700;opacity:.88}
+.ini-atualizar button{height:40px;padding:0 16px;border-radius:999px;border:0;background:var(--fz-card);color:var(--fz-on-brand-soft);font-size:14px;font-weight:800;flex-shrink:0}
+.ini-atualizar button:disabled{background:var(--fz-card);color:var(--fz-on-brand-soft);opacity:.6}
+
+.ini-semana{display:flex;justify-content:space-between;list-style:none;margin:0;padding:0}
+.ini-semana li{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;line-height:16px;color:var(--fz-ink-muted);font-weight:700}
+.ini-semana li.is-hoje{color:var(--fz-ink);font-weight:800}
+.ini-bola{width:34px;height:34px;border-radius:50%;border:3px solid var(--fz-field);box-sizing:border-box;display:flex;align-items:center;justify-content:center}
+.ini-bola.e-feito{border-color:var(--fz-brand);background:var(--fz-brand-soft)}
+.ini-semana li.is-hoje .ini-bola.e-feito{background:var(--fz-brand)} /* T5.5: dia de hoje feito preenchido, igual ao Concluído */
+.ini-bola.e-livre{border:3px dashed var(--fz-lavender)}
+.ini-bola.e-hoje{border-color:var(--fz-flame)}
+.ini-bola.e-planejado{border-color:var(--fz-field)}
+.ini-bola.e-perdido{border-color:var(--fz-ink-muted)}
+.ini-bola.e-protegido{border-color:var(--fz-lavender);color:var(--fz-brand)}
+
+.ini-card{position:relative;background:var(--fz-card);border-radius:24px;box-shadow:0 6px 24px rgba(97,85,245,0.08)}
+.ini-hoje{border-radius:32px;padding:20px;display:flex;gap:8px;overflow:hidden}
+.ini-hoje-texto{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.ini-chip{align-self:flex-start;height:26px;padding:0 10px;border-radius:999px;background:var(--fz-brand-soft);color:var(--fz-on-brand-soft);display:flex;align-items:center;font-size:12px;font-weight:800}
+.ini-hoje-nome{font-size:26px;line-height:32px;font-weight:800;overflow-wrap:anywhere}
+.ini-linha{font-size:13px;line-height:18px;font-weight:600;color:var(--fz-ink-muted)}
+.ini-botao{align-self:flex-start;margin-top:8px;height:48px;padding:0 22px;border-radius:999px;border:0;background:var(--fz-brand);color:var(--fz-on-brand);display:flex;align-items:center;font-size:16px;font-weight:800;cursor:pointer}
+.ini a.ini-botao{color:var(--fz-on-brand)}
+.ini-arte{width:118px;flex-shrink:0;border-radius:24px;background:var(--fz-peach);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.ini-arte img{display:block}
+.ini-miniaturas{align-self:center;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0}
+.ini-link{align-self:flex-start;margin-top:4px;padding:8px 0;border:0;background:none;color:var(--fz-brand);font-size:14px;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ini a.ini-link{color:var(--fz-brand)}
+.ini-ok{font-size:14px;font-weight:800;color:var(--fz-on-lime-soft)}
+.ini-sensacao{display:flex;flex-direction:column;gap:6px}
+.ini-sensacao-botoes{display:flex;gap:6px;flex-wrap:wrap}
+.ini-sensacao-botoes button{width:40px;height:40px;padding:0;border-radius:999px;border:2px solid var(--fz-lavender);background:transparent;color:var(--fz-brand);font-size:15px;font-weight:800}
+.ini-sensacao-botoes button[aria-pressed=true]{background:var(--fz-brand);border-color:var(--fz-brand);color:var(--fz-on-brand)}
+
+.ini-resumos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ini-resumo{padding:16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.ini-resumo svg{color:var(--fz-brand)}
+.ini-resumo-k{font-size:13px;line-height:18px;font-weight:700;color:var(--fz-ink-muted)}
+.ini-resumo-v{font-size:26px;line-height:35px;font-weight:800;font-variant-numeric:tabular-nums}
+.ini-resumo-s{font-size:13px;line-height:18px;font-weight:600;color:var(--fz-ink-muted)}
+.ini-agua-topo{display:flex;justify-content:space-between;align-items:center}
+.ini-agua-mais{width:32px;height:32px;padding:0;border-radius:999px;border:0;background:var(--fz-pink);color:var(--fz-on-pink);font-size:18px;font-weight:800;line-height:1}
+.ini-agua-mais:disabled{background:var(--fz-field);color:var(--fz-ink-muted)}
+.ini-agua-barra{height:8px;border-radius:999px;background:var(--fz-field);overflow:hidden}
+.ini-agua-barra div{height:8px;border-radius:999px;background:var(--fz-pink)}
+.ini-calorias{grid-column:span 2;padding:16px;display:flex;align-items:center;gap:14px}
+.ini-calorias svg:first-child{flex-shrink:0}
+.ini-calorias>svg:last-child{color:var(--fz-ink-muted);flex-shrink:0}
+.ini-calorias-texto{flex:1;display:flex;flex-direction:column;min-width:0}
+.ini-calorias-v{font-size:20px;line-height:27px;font-weight:800;font-variant-numeric:tabular-nums}
+
+.ini-descanso{border-radius:32px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.ini-descanso-arte{width:100%;height:150px;border-radius:24px;background:var(--fz-peach);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.ini-descanso-arte img{height:150px;width:auto}
+.ini-descanso h2{font-size:22px;line-height:28px;font-weight:800}
+.ini-descanso p{font-size:14px;line-height:19px;font-weight:600;color:var(--fz-ink-muted);max-width:280px}
+.ini-contorno{margin-top:6px;height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--fz-lavender);background:transparent;color:var(--fz-brand);font-size:14px;font-weight:800;cursor:pointer}
+.ini-proximo{padding:14px 16px;display:flex;align-items:center;gap:12px}
+.ini-proximo>svg{color:var(--fz-ink-muted);flex-shrink:0}
+.ini-proximo-arte{width:44px;height:44px;flex-shrink:0;border-radius:14px;background:var(--fz-peach);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.ini-proximo-texto{flex:1;display:flex;flex-direction:column;min-width:0}
+.ini-proximo-nome{font-size:16px;line-height:22px;font-weight:800;overflow-wrap:anywhere}
+
+.ini-escolha{display:flex;flex-direction:column;gap:10px}
+.ini-escolha-item{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:20px;background:var(--fz-field);color:var(--fz-ink);text-decoration:none;font-family:'Nunito',system-ui,sans-serif}
+.ini-escolha-item>svg{color:var(--fz-ink-muted);flex-shrink:0}
+
+/* ---------- Boas-vindas (html/r2/03-BoasVindas) ---------- */
+.bv{position:relative;min-height:100dvh;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;gap:14px;padding:56px 16px 28px;background:var(--fz-page);color:var(--fz-ink);font-family:'Nunito',system-ui,sans-serif}
+.bv-brilho{position:absolute;width:340px;height:320px;left:50%;margin-left:-170px;top:60px;border-radius:50%;background:var(--fz-glow-lilac);filter:blur(60px);pointer-events:none}
+.bv-topo{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.bv-frango{width:auto;height:196px}
+.bv h1{margin:0;font-family:inherit;font-size:32px;line-height:38px;font-weight:800;letter-spacing:-.4px}
+.bv-topo p{margin:0;font-size:16px;line-height:23px;font-weight:600;color:var(--fz-ink-muted);max-width:300px}
+.bv-espaco{flex-grow:1}
+.bv button{font-family:inherit;min-height:0;line-height:normal;overflow-wrap:normal}
+.bv-principal{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:16px 20px;border:0;border-radius:24px;background:var(--fz-brand);color:var(--fz-on-brand);text-align:left;cursor:pointer}
+.bv-principal .bv-t{font-size:18px;line-height:25px;font-weight:800}
+.bv-principal .bv-s{font-size:13px;line-height:18px;font-weight:600;opacity:.88}
+.bv-opcoes{position:relative;display:flex;flex-direction:column;gap:10px}
+.bv-opcao{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:14px 16px;border:0;border-radius:24px;background:var(--fz-card);color:var(--fz-ink);box-shadow:0 6px 24px rgba(97,85,245,0.08);text-align:left;cursor:pointer}
+.bv-opcao:disabled{background:var(--fz-card);color:var(--fz-ink);opacity:.7}
+.bv-opcao>svg{color:var(--fz-ink-muted);flex-shrink:0}
+.bv-icone{width:44px;height:44px;border-radius:14px;background:var(--fz-brand-soft);color:var(--fz-on-brand-soft);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.bv-textos{flex:1;display:flex;flex-direction:column;min-width:0}
+.bv-opcao .bv-t{font-size:16px;line-height:22px;font-weight:800}
+.bv-opcao .bv-s{font-size:13px;line-height:18px;font-weight:600;color:var(--fz-ink-muted)}
+.bv-erro{position:relative;margin:0;font-size:13px;font-weight:700;color:var(--fz-danger)}
+.bv-rodape{position:relative;margin:0;max-width:none;text-align:center;font-size:12px;line-height:16px;font-weight:700;color:var(--fz-ink-muted)}
+.bv-iphone{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin:0 0 8px;padding:12px 16px;border-radius:16px;background:var(--fz-card);font-size:13px;line-height:18px;font-weight:700;color:var(--fz-ink)}.bv-iphone p{margin:0;flex:1 1 12rem}.bv-iphone-ver{min-height:44px;padding:0;border:0;background:transparent;color:var(--fz-brand);font:inherit;font-weight:800;text-decoration:underline}
+.bv-backup{min-height:44px;padding:0 4px;border:0;background:transparent;color:var(--fz-brand);font:inherit;font-weight:800;text-decoration:underline} /* T5.6 */
+.bv-topo .bv-aviso{margin:10px 0 0;max-width:320px;text-align:center;font-size:12px;line-height:16px;font-weight:600;color:var(--fz-ink-muted)}

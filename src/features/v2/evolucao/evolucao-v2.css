@@ -1,0 +1,89 @@
+/* Evolução do redesenho v2 (T5). Valores copiados de html/r4/01 a 03; as cores viram variáveis do R0. */
+.ev2{--ev2-verde:#2E7D32;line-height:normal}
+[data-theme="dark"] .ev2{--ev2-verde:#7CC67F}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-theme="dark"]) .ev2{--ev2-verde:#7CC67F}}
+.ev2 button{font-family:inherit;min-height:0;line-height:normal}
+.ev2-tela{gap:12px}
+.ev2-brilho{position:absolute;width:300px;height:280px;right:-90px;top:80px;border-radius:50%;background:var(--fz-glow-lilac);filter:blur(50px);pointer-events:none}
+.ev2-brilho-pessego{right:auto;left:45px;top:40px;height:260px;background:var(--fz-glow-peach)}
+.ev2-card{background:var(--fz-card);border-radius:24px;box-shadow:var(--shadow-card);color:var(--fz-ink)}
+.ev2-col{display:flex;flex-direction:column}
+.ev2-cresce{flex:1;min-width:0}
+.ev2-gap2{gap:2px}
+.ev2-mudo{color:var(--fz-ink-muted)}
+.ev2-12{font-size:12px;font-weight:700}
+.ev2-13{font-size:13px;font-weight:700}
+.ev2-14{font-size:14px;font-weight:600}
+.ev2-15{font-size:15px;font-weight:800}
+.ev2-16{font-size:16px;font-weight:800;margin:0}
+.ev2-forte{font-weight:800}
+.ev2 .num{font-variant-numeric:tabular-nums}
+.ev2-vazio{margin:0;font-size:13px;font-weight:700;color:var(--fz-ink-muted)}
+
+/* 01 · Evolução */
+.ev2-topo{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ev2-periodo{display:flex;padding:4px;gap:2px;background:var(--fz-field);border-radius:999px}
+.ev2-periodo button{height:32px;padding:0 10px;border:0;border-radius:999px;background:transparent;color:var(--fz-ink-muted);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.ev2-periodo button[aria-pressed=true]{background:var(--fz-card);color:var(--fz-ink);font-weight:800}
+.ev2-peso{padding:16px;display:flex;flex-direction:column;gap:8px}
+.ev2-peso-topo{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.ev2-peso-v{font-size:30px;line-height:34px;font-weight:800}
+.ev2-variacao{color:var(--ev2-verde)}
+.ev2-registrar{height:36px;padding:0 14px;border-radius:999px;border:0;background:var(--fz-brand-soft);color:var(--fz-on-brand-soft);font-size:13px;font-weight:800;cursor:pointer;flex-shrink:0}
+.ev2-grafico{display:block;overflow:visible}
+.ev2-area{fill:var(--fz-brand-soft)}
+.ev2-linha{stroke:var(--fz-brand)}
+.ev2-ponto{fill:var(--fz-brand);stroke:var(--fz-card)}
+.ev2-datas{display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:var(--fz-ink-muted)}
+.ev2-frango{padding:12px 14px;display:flex;align-items:center;gap:12px;text-decoration:none}
+.ev2-frango-img,.ev2-estagio-img{width:64px;height:64px;border-radius:20px;background:var(--fz-peach);overflow:hidden;display:flex;align-items:flex-end;justify-content:center;flex-shrink:0}
+.ev2-frango-img img,.ev2-estagio-img img{height:64px;width:auto}
+.ev2-frango-txt{flex:1;min-width:0;gap:6px}
+.ev2-barra{display:block;height:8px;border-radius:999px;background:var(--fz-field);overflow:hidden}
+.ev2-barra span{display:block;height:8px;border-radius:999px;background:var(--fz-brand)}
+.ev2-series{padding:16px;display:flex;flex-direction:column;gap:10px}
+.ev2-series-topo{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ev2-grupos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.ev2-grupo{display:flex;align-items:center;gap:10px;min-height:18px}
+.ev2-grupo-nome{width:84px;font-size:13px;font-weight:700;flex-shrink:0}
+.ev2-trilho{position:relative;flex:1;height:10px;border-radius:999px;background:var(--fz-field)}
+.ev2-faixa{position:absolute;top:-3px;height:16px;border-radius:999px;background:var(--fz-brand-soft)}
+.ev2-feito{position:absolute;left:0;top:0;height:10px;border-radius:999px;background:var(--fz-brand)}
+.ev2-feito.abaixo{background:var(--fz-flame)}
+.ev2-grupo-n{width:70px;text-align:right;font-size:12px;font-weight:800;flex-shrink:0}
+.ev2-grupo-n .ev2-mudo{font-weight:700}
+.ev2-ajuda{margin:0}
+.ev2-recordes{border-radius:20px;padding:12px 16px;display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--fz-ink)}
+.ev2-recordes svg{color:var(--fz-ink-muted)}
+
+/* 02 · Evolução do Frango */
+.ev2-numeros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
+.ev2-numero{border-radius:20px;padding:12px;display:flex;flex-direction:column-reverse;justify-content:flex-end;align-items:center;gap:2px;margin:0}
+.ev2-numero dt{text-align:center}
+.ev2-numero dd{margin:0;font-size:22px;font-weight:800}
+.ev2-trilha{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ev2-estagio{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:20px}
+.ev2-estagio.aqui{border:2px solid var(--fz-brand)}
+.ev2-estagio-img{border-radius:18px}
+.ev2-estagio-img img.bloqueado{opacity:.35}
+.ev2-selo{height:26px;padding:0 10px;border-radius:999px;background:var(--fz-lime);color:var(--fz-on-lime);display:flex;align-items:center;font-size:12px;font-weight:800;flex-shrink:0}
+.ev2-selo.aqui{background:var(--fz-brand);color:var(--fz-on-brand)}
+.ev2-nota{margin:0;padding:12px 14px;border-radius:16px;background:var(--fz-brand-soft);color:var(--fz-on-brand-soft);font-size:13px;line-height:18px;font-weight:700}
+
+/* 03 · Recordes */
+.ev2-recordes-tela{gap:10px}
+.ev2-recordes-tela h1.v2-topo-titulo{margin:0;line-height:normal}
+.ev2-heroi{display:flex;align-items:center;gap:12px}
+.ev2-heroi img{width:110px;height:110px;object-fit:contain;flex-shrink:0}
+.ev2-heroi p{margin:0}
+.ev2-heroi-n{font-size:40px;line-height:44px;font-weight:800}
+.ev2-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.ev2-recorde{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:20px}
+.ev2-recorde-nome{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:800}
+.ev2-novo{flex-shrink:0}
+.ev2-novo{height:24px;padding:0 8px;border-radius:999px;background:var(--fz-lime);color:var(--fz-on-lime);display:flex;align-items:center;font-size:11px;font-weight:800}
+.ev2-direita{align-items:flex-end;flex-shrink:0}
+.ev2-recorde-kg{font-size:17px;font-weight:800}
+.ev2-ganho{font-size:12px;font-weight:800;color:var(--ev2-verde)}
+.ev2-vazio-card{margin:0;padding:16px;font-size:14px;font-weight:700;color:var(--fz-ink-muted)}
+.ev2-rodape-nota{margin:4px 4px 0}

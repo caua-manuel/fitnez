@@ -128,12 +128,12 @@ export function EditarTreino({ id }: { id: string }) {
   {picker ? <Picker sessionId={id} onClose={() => setPicker(false)} /> : null}
   {removing ? <ConfirmSheet title={`Remover ${plan.ex[removing]?.n ?? 'exercício'} do treino?`} confirmLabel="Remover do treino" onCancel={() => setRemoving(null)}
    onConfirm={() => { const exId = removing; setRemoving(null); void removeExercise(id, exId); }}>
-   <p>O exercício sai só deste treino. O histórico fica guardado e você poderá desfazer por 6 segundos.</p>
+   <p>O exercício sai só deste treino. O histórico fica guardado e você poderá desfazer por 5 segundos.</p>
   </ConfirmSheet> : null}
   {confirm ? <ConfirmSheet title={`Excluir ${s.name}?`} confirmLabel="Excluir treino" onCancel={() => setConfirm(false)}
    onConfirm={() => { setConfirm(false); void remove(id).then(ok => { if (ok) window.location.hash = hrefFor({ tab: 'treino', view: 'lista' }); }); }}>
    <p>O treino sai do seu plano. O histórico dos treinos já feitos continua salvo, e os exercícios continuam salvos.</p>
-   <p>Você poderá desfazer por 6 segundos.</p>
+   <p>Você poderá desfazer por 5 segundos.</p>
   </ConfirmSheet> : null}
  </div>;
 }

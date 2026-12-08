@@ -6,8 +6,11 @@ const mockConfigured = process.env.VITE_PUSH_URL === worker;
 
 test('sem URL, os lembretes ficam ocultos e a CSP não ganha outra origem', async ({ page }) => {
  test.skip(!!process.env.VITE_PUSH_URL, 'Requer build sem configuração de push.');
+ // T5.6: o Perfil só abre com plano (sem plano, o app fica nas Boas-vindas).
+ await importBackup(page, backupFile());
  await page.goto('#perfil');
- await expect(page.getByRole('switch', { name: 'Notificações' })).toBeVisible();
+ // T5: o interruptor de avisos do descanso é a linha "Fim do descanso" do card Lembretes (html/r4/04).
+ await expect(page.getByRole('switch', { name: 'Fim do descanso' })).toBeVisible();
  await expect(page.getByRole('group', { name: 'Lembretes diários' })).toHaveCount(0);
  const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
  expect(csp?.split(';').map(part => part.trim()).find(part => part.startsWith('connect-src'))).toBe("connect-src 'self'");
@@ -49,7 +52,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     calls.push({ method: request.method(), route: new URL(request.url()).pathname, body: request.postDataJSON(), bearer: (await request.allHeaders()).authorization });
     await route.fulfill({ status: fail ? 503 : 204, headers: { 'Access-Control-Allow-Origin': '*' } });
    });
-   await page.goto('#perfil');
+   // T5.6: o Perfil só abre com plano (sem plano, o app fica nas Boas-vindas); antes, um plano sintético.
+   await importBackup(page, backupFile());
+   // Abertura limpa no Perfil (sem o foco do título da troca de tela, que vem depois de restaurar).
+   await page.goto('#perfil'); await page.reload();
    const treino = page.getByRole('switch', { name: 'Treino do dia' });
    const dieta = page.getByRole('switch', { name: 'Anotar a comida' });
    const horario = page.getByRole('combobox', { name: 'Horário de Treino do dia' });
@@ -78,7 +84,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
    await expect.poll(() => calls.at(-1)?.route).toBe('/v1/teste');
    const section = page.getByRole('group', { name: 'Lembretes diários' });
    await section.scrollIntoViewIfNeeded();
-   await page.getByRole('combobox', { name: 'Horário de Anotar a comida' }).focus();
+   // Perfil v2 (T5): cada linha tem horário e depois o interruptor; o Tab chega em "Enviar teste" a partir do interruptor
+   // de "Anotar a comida" (antes, a partir do horário). Achado na publicação: localmente este teste fica pulado.
+   await dieta.focus();
    await page.keyboard.press('Tab');
    await expect(sendTest).toBeFocused();
    await expect(sendTest).toHaveCSS('outline-style', 'solid');
@@ -107,6 +115,8 @@ test('service worker lê o resumo local atualizado e mostra o lembrete', async (
   'Access-Control-Allow-Headers': 'Authorization, Content-Type',
   'Access-Control-Allow-Methods': 'PUT, DELETE, POST, OPTIONS',
  } }));
+ // T5.6: o Perfil só abre com plano (sem plano, o app fica nas Boas-vindas); antes, um plano sintético.
+ await importBackup(page, backupFile());
  await page.goto('#perfil');
  const dieta = page.getByRole('switch', { name: 'Anotar a comida' });
  await dieta.click();
@@ -150,7 +160,7 @@ test('service worker lê o resumo local atualizado e mostra o lembrete', async (
  expect(notification).toMatchObject({
   body: 'Faltam 3 refeições para anotar hoje.',
   tag: 'lembrete-dieta',
-  data: { url: new URL(page.url()).pathname + '#dieta' },
+  data: { url: new URL(page.url()).pathname + '#dieta/fim-do-dia' },
  });
  await dieta.click();
  await expect(dieta).toHaveAttribute('aria-checked', 'false');

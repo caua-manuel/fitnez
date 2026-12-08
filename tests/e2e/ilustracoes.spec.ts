@@ -6,12 +6,18 @@ test.use({ viewport: { width: 390, height: 844 } });
 
 const guia: typeof import('../../data/exercise-guide.json') =
  JSON.parse(readFileSync(new URL('../../data/exercise-guide.json', import.meta.url), 'utf8'));
+// T1.1: o Detalhe v2 (r2/05) não abre a folha; ela abre pelo botão "Como fazer" da execução (R1).
 const examples = [
- { id: 'hip_l', route: '#treino/LW', name: 'Hip thrust com barra', count: 2 },
- { id: 'pescoco', route: '#treino/UB', name: 'Isometria de pescoço, 4 direções', count: 1 },
+ { id: 'hip_l', route: '#treino/livre/executar?ex=hip_l', name: 'Hip thrust com barra', count: 2 },
+ { id: 'pescoco', route: '#treino/livre/executar?ex=pescoco', name: 'Isometria de pescoço, 4 direções', count: 1 },
  { id: 'ytw', route: '#treino/livre/executar?ex=ytw', name: 'Y, T e W deitado de bruços', count: 3 },
 ] as const;
 
+/** O botão "Como fazer" do exercício aberto, depois de conferir que a execução mostra esse exercício. */
+async function comoFazer(page: Page, name: string) {
+ await expect(page.getByRole('heading', { name, exact: true, level: 2 })).toBeVisible();
+ return page.getByRole('button', { name: 'Como fazer', exact: true });
+}
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Como fazer' });
 const frame = (page: Page) => sheet(page).locator('img[aria-hidden="false"]');
 const fromImages = (url: string) => url.includes('/img/exercise/') && url.endsWith('.webp');
@@ -20,15 +26,18 @@ const waitForImage = (image: ReturnType<Page['locator']>) =>
 
 test.describe('folha de exercícios', () => {
  test.use({ serviceWorkers: 'block' });
+ // T5.6: sem plano, o app fica nas Boas-vindas em qualquer rota (inclusive o treino livre); antes, um plano sintético.
+ test.beforeEach(async ({ page }) => { await importBackup(page, backupFile()); });
 
  test('carrega sob demanda, alterna os três quadros e pausa por toque', async ({ page }) => {
   await page.clock.install();
   const resources: string[] = [];
   page.on('request', request => resources.push(request.url()));
   await page.goto(examples[2].route);
-  const trigger = page.getByRole('button', { name: examples[2].name, exact: true });
+  const trigger = await comoFazer(page, examples[2].name);
   await expect(trigger).toBeVisible();
-  expect(resources.some(url => fromImages(url) || url.includes('/ComoFazer-'))).toBe(false);
+  // A execução (R1) já mostra o 1º quadro; a folha (chunk ComoFazer) e os quadros 2 e 3 só chegam ao abrir "Como fazer".
+  expect(resources.some(url => url.includes('/ComoFazer-') || /\/ytw-[23]\.webp$/.test(url))).toBe(false);
   await trigger.press('Enter');
   await expect(sheet(page)).toContainText(guia.itens.ytw.erro);
   await expect(sheet(page).getByRole('button', { name: 'Fechar' })).toBeFocused();
@@ -46,14 +55,14 @@ test.describe('folha de exercícios', () => {
 
  test('mostra o ícone quando falta imagem e quando o servidor devolve 404', async ({ page }) => {
   await page.goto('#treino/livre/executar?ex=rosca_elastico');
-  await page.getByRole('button', { name: 'Rosca com elástico', exact: true }).click();
+  await (await comoFazer(page, 'Rosca com elástico')).click();
   await expect(sheet(page).getByRole('img', { name: 'Rosca com elástico' })).toBeVisible();
   await expect(sheet(page)).toContainText(guia.itens.rosca_elastico.erro);
   await page.keyboard.press('Escape');
 
   await page.route('**/hip_l-2.webp', route => route.fulfill({ status: 404 }));
-  await page.goto('#treino/LB');
-  await page.getByRole('button', { name: examples[0].name, exact: true }).click();
+  await page.goto(examples[0].route);
+  await (await comoFazer(page, examples[0].name)).click();
   await expect(sheet(page).locator('.thumb-fallback')).toBeVisible();
   await expect(sheet(page).locator('img')).toHaveCount(0);
  });
@@ -63,7 +72,7 @@ test.describe('folha de exercícios', () => {
    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
    for (const example of examples) {
     await page.goto(example.route);
-    const trigger = page.getByRole('button', { name: example.name, exact: true });
+    const trigger = await comoFazer(page, example.name);
     await trigger.click();
     await expect(sheet(page)).toContainText(guia.itens[example.id].erro);
     await expect(frame(page)).toHaveCount(example.count);
@@ -84,7 +93,7 @@ test.describe('folha de exercícios', () => {
    }
    await page.emulateMedia({ reducedMotion: 'no-preference' });
    await page.goto(examples[1].route);
-   await page.getByRole('button', { name: examples[1].name, exact: true }).click();
+   await (await comoFazer(page, examples[1].name)).click();
    await waitForImage(frame(page));
    await expect(sheet(page).locator('img')).toHaveCount(1);
    await expect(sheet(page).getByRole('button', { name: 'Pausar animação' })).toHaveCount(0);
@@ -126,8 +135,8 @@ test('prepara só os exercícios do plano, para no limite e abre a folha offline
  await page.reload();
  await expect.poll(() => cachedImages(page)).toEqual(expected);
  await context.setOffline(true);
- await page.goto('#treino/LW');
- await page.getByRole('button', { name: examples[0].name, exact: true }).click();
+ await page.goto('#treino/livre/executar?ex=hip_b');
+ await (await comoFazer(page, examples[0].name)).click();
  await waitForImage(frame(page));
  await expect(sheet(page)).toContainText(guia.itens.hip_b.erro);
 });

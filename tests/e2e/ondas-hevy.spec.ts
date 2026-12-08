@@ -1,5 +1,7 @@
+import { abrirExercicio, abrirOpcoes, concluir, lista, pedirConclusao, saltarDescanso } from './acoes-execucao-r1';
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { abrirImportacao } from './support/importacao';
 
 // Dados inteiramente sintéticos; não representam backup real do usuário.
 const json = (f: string) => JSON.parse(readFileSync(new URL(`../../data/${f}`, import.meta.url), 'utf8'));
@@ -21,13 +23,12 @@ function backup(days: Record<string, any> = {}) {
 }
 async function seed(page: Page, days: Record<string, any> = {}) {
  await page.goto('#perfil'); await page.waitForLoadState('networkidle');
- await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeVisible();
- await page.locator('#backup-cabeca').click(); // seção de backup do Perfil começa recolhida
+ await abrirImportacao(page);
  await page.locator('#backup-file').setInputFiles({ name: 'fixture-SINTETICO.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup(days))) });
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText('Backup importado.', { exact: false })).toBeVisible();
  await page.goto('#treino/UA');
- await expect(page.getByRole('heading', { name: 'Upper A', level: 2 })).toBeVisible();
+ await expect(page.getByRole('heading', { name: 'Upper A', level: 1 })).toBeVisible();
 }
 const noHScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 const dayRecord = (page: Page) => page.evaluate(async (day) => {
@@ -37,6 +38,14 @@ const dayRecord = (page: Page) => page.evaluate(async (day) => {
  db.close();
  return state?.history?.days?.[day] ?? null;
 }, today());
+/** Id do exercício do plano com este nome (o exercício criado na Biblioteca v2 recebe um id gerado). */
+const idDoExercicio = (page: Page, nome: string) => page.evaluate(async (n) => {
+ const name = (await indexedDB.databases()).find(d => d.name?.startsWith('treino12'))!.name!;
+ const db: IDBDatabase = await new Promise((res, rej) => { const r = indexedDB.open(name); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+ const state: any = await new Promise((res, rej) => { const r = db.transaction('state').objectStore('state').get('active'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+ db.close();
+ return Object.keys(state.catalog.plan.ex).find(id => state.catalog.plan.ex[id].n === n) ?? null;
+}, nome);
 
 test.use({ viewport: { width: 360, height: 800 } });
 test.beforeEach(async ({ page, context }) => {
@@ -59,22 +68,24 @@ const done = (page: Page, n: number) => page.getByRole('button', { name: `Série
 
 test('Ondas: placeholder com "Antes", ✓ sem digitar e Desfazer; aquecimento A fora do volume', async ({ page }) => {
  await open(page, histUA());
- await expect(page.getByLabel('Última vez: 30 kg, 8 repetições').first()).toBeVisible();
+ await expect(page.getByText(/^Última vez: 30 kg × 8\b/).first()).toBeVisible();
  const kg1 = page.getByLabel('Carga (kg), série 1');
  await expect(kg1).toHaveValue('');
  expect(await kg1.getAttribute('placeholder')).toMatch(/^\d/);
  await expect(page.getByRole('button', { name: 'Aquecimento 1 concluída' })).toBeVisible();
  await expect(page.getByText('Aquecimento sugerido: séries leves para preparar o movimento. Não contam no volume.')).toBeVisible();
  await done(page, 1).click();
- await expect(done(page, 1)).toHaveAttribute('aria-pressed', 'true');
  await expect(page.locator('.ui-toast')).toContainText(/Registrado [\d,]+ kg × \d+/);
+ await saltarDescanso(page);
+ await expect(done(page, 1)).toHaveAttribute('aria-pressed', 'true');
  await page.locator('.ui-toast').getByRole('button', { name: 'Desfazer' }).click();
  await expect(done(page, 1)).toHaveAttribute('aria-pressed', 'false');
  await expect.poll(async () => (await dayRecord(page))?.log?.supino?.filter((s: any) => s.done).length ?? 0).toBe(0);
  // Aquecimento: grava com kind 'warm' e não conta como série.
  await page.getByRole('button', { name: 'Aquecimento 1 concluída' }).click();
  await expect.poll(async () => (await dayRecord(page))?.log?.supino?.[0]?.kind).toBe('warm');
- await expect(page.getByRole('button', { name: 'Concluir treino' })).toBeDisabled();
+ await lista(page).click();
+ await expect(concluir(page)).toBeDisabled();
  expect(await noHScroll(page)).toBe(true);
 });
 
@@ -83,19 +94,21 @@ test('Ondas: recorde na hora e Concluído com recordes e comparação de volume'
  await page.getByLabel('Carga (kg), série 1').fill('40');
  await page.getByLabel('Repetições, série 1').fill('6');
  await done(page, 1).click();
+ await saltarDescanso(page);
  await expect(page.locator('.ex-pr')).toHaveText('Recorde de carga: 40 kg × 6');
- await page.getByRole('button', { name: 'Concluir treino' }).click();
- await page.getByRole('button', { name: 'Concluir', exact: true }).click();
+ await pedirConclusao(page);
+ await page.getByRole('button', { name: 'Concluir assim mesmo', exact: true }).click();
  await expect(page.getByRole('heading', { name: 'Treino concluído!' })).toBeVisible();
- await expect(page.getByText('Recordes de hoje:')).toBeVisible();
- await expect(page.locator('.ok-pr')).toContainText('Supino com halteres 40 kg');
+ await expect(page.getByRole('listitem', { name: /Recordes de hoje: Supino com halteres 40 kg/ })).toBeVisible();
+ await expect(page.locator('.r1-record')).toContainText('Supino com halteres');
+ await expect(page.locator('.r1-record')).toContainText('40 kg');
  await expect(page.getByText(/% em relação à última vez/)).toBeVisible();
 });
 
 test('Ondas: página do exercício com instruções, recordes, histórico e nota fixa', async ({ page }) => {
  await open(page, histUA());
  // ADR 011, 2.3: o nome abre o histórico rápido; a página completa fica no menu do exercício.
- await page.getByRole('button', { name: 'Mais opções de Supino com halteres' }).click();
+ await abrirOpcoes(page);
  await page.getByRole('menuitem', { name: 'Ver exercício' }).click();
  // A página do exercício é carregada sob demanda (Suspense); com o relógio parado, o React só revela o conteúdo
  // depois do próprio intervalo de espera, então o relógio anda 1 s (o usuário real não percebe a espera).
@@ -110,16 +123,17 @@ test('Ondas: página do exercício com instruções, recordes, histórico e nota
  await dlg.getByRole('button', { name: 'Salvar nota' }).click();
  await expect(dlg.getByText('Banco na posição 4')).toBeVisible();
  await dlg.getByRole('button', { name: 'Fechar' }).click();
- await expect(page.locator('.ex-name').getByText('Banco na posição 4')).toBeVisible();
+ await expect(page.locator('.r1-exercise-name').getByText('Banco na posição 4')).toBeVisible();
 });
 
 test('Ondas: calculadora de anilhas só em exercício com barra', async ({ page }) => {
  await open(page, {});
- await page.getByRole('button', { name: 'Mais opções de Supino com halteres' }).click();
+ await abrirOpcoes(page);
  await expect(page.getByRole('menuitem', { name: 'Calcular anilhas' })).toHaveCount(0);
  await page.keyboard.press('Escape');
- await page.getByRole('button', { name: 'Próximo exercício' }).click();
- await page.getByRole('button', { name: /^Mais opções de Remada/ }).click();
+ await page.keyboard.press('Escape');
+ await abrirExercicio(page, 2);
+ await abrirOpcoes(page);
  await page.getByRole('menuitem', { name: 'Calcular anilhas' }).click();
  const dlg = page.getByRole('dialog', { name: 'Anilhas' });
  await dlg.getByLabel('Carga total (kg)').fill('62,5');
@@ -132,7 +146,7 @@ test('Ondas: calculadora de anilhas só em exercício com barra', async ({ page 
 
 test('Ondas: trocar exercício só hoje', async ({ page }) => {
  await open(page, {});
- await page.getByRole('button', { name: 'Mais opções de Supino com halteres' }).click();
+ await abrirOpcoes(page);
  await page.getByRole('menuitem', { name: 'Trocar exercício só hoje' }).click();
  const dlg = page.getByRole('dialog', { name: /Trocar Supino com halteres só hoje/ });
  await expect(dlg.getByRole('button', { name: 'Ver mais do mesmo grupo' })).toHaveCount(0);
@@ -150,16 +164,21 @@ test.describe('mais trocas em 390 × 844', () => {
   test(`cria exercício, troca e desfaz no tema ${theme}`, async ({ page }) => {
    await page.emulateMedia({ colorScheme: theme });
    await seed(page);
+   // T1.1: o exercício é criado pela Biblioteca v2 (r5/05), a partir do Editar v2.
    await page.goto('#treino/LW/editar');
-   await page.getByRole('button', { name: 'Adicionar exercício' }).click();
-   await page.getByRole('link', { name: 'Criar exercício novo' }).click();
-   await page.getByLabel('Nome do exercício').fill('Meu supino');
-   await page.getByLabel('Grupo muscular').selectOption('peito');
-   await page.getByRole('button', { name: 'Adicionar ao treino' }).click();
-   await expect(page.getByRole('heading', { name: 'Meu supino', exact: true })).toBeVisible();
+   await page.getByRole('link', { name: '+ Adicionar exercício', exact: true }).click();
+   await page.getByRole('button', { name: 'Criar exercício', exact: true }).click();
+   const criar = page.getByRole('dialog', { name: 'Criar exercício' });
+   await criar.getByLabel('Nome do exercício').fill('Meu supino');
+   await criar.getByRole('radio', { name: 'Peito', exact: true }).click();
+   await criar.getByRole('button', { name: 'Criar e marcar', exact: true }).click();
+   await page.getByRole('button', { name: 'Adicionar 1', exact: true }).click();
+   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+   await expect(page.locator('.td-nome', { hasText: /^Meu supino$/ })).toBeVisible();
    await page.goto('#treino/UA/executar');
    const openSwap = async (name: string) => {
-    await page.getByRole('button', { name: `Mais opções de ${name}` }).click();
+    await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible();
+    await abrirOpcoes(page);
     await page.getByRole('menuitem', { name: 'Trocar exercício só hoje' }).click();
    };
    await openSwap('Supino com halteres');
@@ -180,7 +199,9 @@ test.describe('mais trocas em 390 × 844', () => {
    await more.click();
    await option.press('Enter');
    await expect(page.getByRole('heading', { name: 'Meu supino', level: 2 })).toBeVisible();
-   await expect.poll(async () => (await dayRecord(page))?.swaps?.supino).toBe('meu_supino');
+   const meuSupino = await idDoExercicio(page, 'Meu supino');
+   expect(meuSupino).toBeTruthy();
+   await expect.poll(async () => (await dayRecord(page))?.swaps?.supino).toBe(meuSupino);
    await openSwap('Meu supino');
    await sheet.getByRole('button', { name: 'Voltar ao original' }).click();
    await expect(page.getByRole('heading', { name: 'Supino com halteres', level: 2 })).toBeVisible();
@@ -191,7 +212,7 @@ test.describe('mais trocas em 390 × 844', () => {
 
 test('Ondas: séries por grupo na semana na Evolução', async ({ page }) => {
  await seed(page, { [today()]: { over: 'UA', workout: { sessionId: 'UA', startedAt: 1, finishedAt: 2, status: 'done', sets: 3, volume: 720 }, log: { supino: prev() } } });
- await page.goto('#evolucao');
+ await page.goto('#evolucao/mais'); /* T5: a Evolução antiga virou 'Mais dados da Evolução' (Perfil > Mais) */
  const card = page.locator('section', { has: page.getByRole('heading', { name: /Séries por grupo na semana 1/ }) });
  await expect(card).toBeVisible();
  await expect(card.getByText('Peito')).toBeVisible();

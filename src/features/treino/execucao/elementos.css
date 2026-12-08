@@ -1,0 +1,28 @@
+.r1-foto {
+  display: grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--fz-peach);
+}
+
+.r1-foto > .thumb {
+  background: transparent;
+  color: var(--fz-ink-muted);
+}
+
+.r1-art-image {
+  display: block;
+  object-fit: contain;
+}
+
+.r1-row {
+  display: flex;
+  align-items: center;
+}
+
+.r1-column {
+  display: flex;
+  flex-direction: column;
+}

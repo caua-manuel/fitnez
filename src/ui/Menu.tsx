@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { Icon } from './icons';
 import type { IconName } from './icons';
@@ -42,10 +42,21 @@ export function Menu({ label, trigger, items, className = '', buttonClassName = 
  const button = useRef<HTMLButtonElement>(null);
  const close = (restore: boolean) => { setOpen(false); if (restore) button.current?.focus(); };
  const { list, onKeyDown } = useRovingList(open, close, box, () => 0);
+ // T5.5 (375 × 667): sem espaço embaixo, o menu abre para cima; se ainda não couber, rola por dentro (nenhum item fica fora da tela).
+ const [lugar, setLugar] = useState<{ up: boolean; max?: number }>({ up: false });
+ useLayoutEffect(() => {
+  if (!open) { setLugar({ up: false }); return; }
+  const el = list.current, b = button.current?.getBoundingClientRect();
+  if (!el || !b) return;
+  const h = el.scrollHeight, abaixo = window.innerHeight - b.bottom - 12, acima = b.top - 12;
+  const up = h > abaixo && acima > abaixo;
+  const espaco = up ? acima : abaixo;
+  setLugar({ up, max: h > espaco ? Math.max(120, espaco) : undefined });
+ }, [open, list]);
  return <div className={`ui-menu-wrap ${className}`.trim()} ref={box}>
   <button type="button" ref={button} className={buttonClassName} aria-label={label} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}
    onClick={() => setOpen(o => !o)} onKeyDown={e => { if (e.key === 'ArrowDown' && !open) { e.preventDefault(); setOpen(true); } }}>{trigger}</button>
-  {open ? <div id={id} role="menu" aria-label={label} ref={list} className={`ui-menu${align === 'left' ? ' ui-menu-left' : ''}`} onKeyDown={onKeyDown}>
+  {open ? <div id={id} role="menu" aria-label={label} ref={list} className={`ui-menu${align === 'left' ? ' ui-menu-left' : ''}${lugar.up ? ' ui-menu-up' : ''}`} style={lugar.max ? { maxHeight: lugar.max, overflowY: 'auto' } : undefined} onKeyDown={onKeyDown}>
    {items.map(it => {
     const body = <>{it.icon || it.danger ? <Icon name={it.icon ?? 'lixeira'} size={20} /> : null}<span className="ui-menu-label">{it.label}</span></>;
     return it.href

@@ -59,7 +59,8 @@ describe('escala "Como terminou"', () => {
  });
 
  it('(e) Início usa feelLegend e feelAriaLabel e não repete a escala escrita à mão', () => {
-  const src = readFileSync(resolve(__dirname, '../../src/features/inicio/Inicio.tsx'), 'utf8');
+  // T5.2: o Início antigo (src/features/inicio/Inicio.tsx) foi apagado; a mesma conferência vale para o Início v2.
+  const src = readFileSync(resolve(__dirname, '../../src/features/v2/inicio/InicioV2.tsx'), 'utf8');
   const imp = src.match(/import\s*\{([^}]*)\}\s*from\s*'[^']*domain\/jiujitsu'/);
   expect(imp, 'import de domain/jiujitsu').not.toBeNull();
   const names = (imp as RegExpMatchArray)[1].split(',').map(s => s.trim());

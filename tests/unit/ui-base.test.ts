@@ -38,10 +38,14 @@ describe('ícones Phosphor e barra de abas', () => {
       expect(html, name).toContain('aria-hidden="true"');
     }
   });
-  it('barra de abas: um indicador deslizante e só uma aba ativa', async () => {
+  // T2: a barra flutuante do desenho (html/r2/01) não tem indicador deslizante; o item ativo ganha o fundo brand-soft no CSS.
+  it('barra de abas: cinco abas com ícone e só uma aba ativa', async () => {
     const { TabBar } = await import('../../src/ui/TabBar');
     const html = renderToStaticMarkup(h(TabBar, { current: 'dieta' }));
-    expect(html).toContain('translateX(200%)');
+    expect(html).toContain('class="abas"');
+    expect(html.match(/<a /g)).toHaveLength(5);
+    expect(html.match(/<svg/g)).toHaveLength(5);
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(html).toMatch(/<a href="#dieta" aria-current="page">/);
   });
 });

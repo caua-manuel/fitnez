@@ -16,3 +16,14 @@
 
 - Revisão profissional dos avisos, faixas e uso em perfis com início leve.
 - Decisão sobre ativar `VITE_MANUAL_PLAN=1` em produção após a revisão.
+
+## Revisão da T1 do redesenho v2 (05/12/2026)
+
+- O botão **Eu mesmo monto** do assistente agora fecha o assistente e abre a tela Divisão (`#treino/divisoes`). O fluxo antigo (perguntas de nível, dias e dados em `src/features/assistente/manual/`) deixou de ser usado; os arquivos ficam no repositório até o dono autorizar a remoção.
+- A chave `MANUAL_PLAN` continua com a mesma regra de ativação e passa a controlar só esse botão. As telas novas (Divisão, Prévia, Criar, Montar, Biblioteca, Semana e Revisão) ficam na aba Treino para todos.
+- A gravação segue o mesmo caminho: `applyManualPlan`, com a folha de segurança (mesmas opções e textos do assistente) e o mesmo desfazer. A dieta não é recalculada nesse caminho (`dietRequested: false`).
+
+## Revisão da T2 do redesenho v2 (05/12/2026)
+
+- A chave `MANUAL_PLAN` passa a ser ligada sempre (decisão do dono, R2 seção 4). O `VITE_MANUAL_PLAN` do build deixa de mudar o app; o workflow de publicação pode continuar com ele sem efeito.
+- A tela Boas-vindas nova (html/r2/03) mostra **Eu mesmo monto** como cartão de opção, ao lado de **Montar meu plano** e **Ver plano de exemplo**. Ele fecha o assistente e abre `#treino/divisoes`.

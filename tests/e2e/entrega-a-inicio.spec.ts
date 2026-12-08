@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { abrirImportacao } from './support/importacao';
 
 // Dados inteiramente sintéticos. O relógio do navegador é fixado em cada teste.
 const START_SEMANA_4 = '2026-10-19'; // segunda-feira; 2026-11-11 (quarta) cai na semana 04, deload
@@ -48,15 +49,22 @@ async function state(page: Page): Promise<any> {
 }
 async function seed(page: Page, start: string, full?: object) {
  await page.goto('#perfil');
- await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeVisible();
- await page.locator('#backup-cabeca').click(); // seção de backup do Perfil começa recolhida
+ await abrirImportacao(page);
  await page.locator('#backup-file').setInputFiles({ name: 'fixture-SINTETICO.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(full ?? backup(start))) });
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText('Backup importado.', { exact: false })).toBeVisible();
  await page.goto('#inicio'); await page.reload();
- await expect(page.getByRole('heading', { name: 'Início', level: 1 })).toBeVisible();
+ // T2: o h1 do Início v2 é a saudação ("Bora!"), "Dia de recarregar" ou "Plano concluído" (html/r2/01 e 02).
+ await expect(page.locator('main h1.ini-h1')).toBeVisible();
 }
 const noHScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+// T2 (RELATORIO-T2, "Funções sem lugar"): o menu do dia (Trocar treino, Registrar outro dia), a contagem antes do plano,
+// o checklist do condomínio, a linha da dieta, "Fazer outro treino" e o cartão da 3ª aula saíram do Início.
+// Cada teste abaixo mantém a verificação onde o comportamento continua e confere a ausência do que saiu.
+const semMenuAntigo = async (page: Page) => {
+ await expect(page.getByRole('button', { name: 'Mais opções do dia' })).toHaveCount(0);
+ await expect(page.getByRole('menuitem')).toHaveCount(0);
+};
 
 test.use({ viewport: { width: 360, height: 800 } });
 test.beforeEach(async ({ page }) => {
@@ -69,26 +77,29 @@ test.afterEach(async ({ page }) => { expect((page as any).__errors, 'Sem erros d
 test('Início: dia de academia mostra semana, treino da rotina e Começar treino', async ({ page }, info) => {
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
  await page.goto('./'); await seed(page, START_SEMANA_4);
- await expect(page.getByText('Semana 04 de 12', { exact: true })).toBeVisible();
- await expect(page.getByText('Qua, 11 nov', { exact: true })).toBeVisible();
- // Sem jargão no topo: o RIR vira frase e a semana leve vem por extenso.
- await expect(page.getByText('Semana leve: menos séries, sem subir carga · Pare com 4 repetições ainda sobrando', { exact: false })).toBeVisible();
+ await expect(page.getByText('Quarta, 11 de novembro', { exact: true })).toBeVisible();
+ // A semana do plano virou a faixa da ofensiva (sete dias, hoje marcado).
+ const semana = page.getByRole('list', { name: 'Semana' });
+ await expect(semana.getByRole('listitem')).toHaveCount(7);
+ await expect(semana.getByText('Quarta, hoje:', { exact: false })).toBeAttached();
+ // Sem jargão no topo.
  await expect(page.getByText('RIR', { exact: false })).toHaveCount(0);
- await expect(page.getByRole('img', { name: 'Semana 4 de 12 do plano' })).toBeVisible();
  await expect(page.getByRole('heading', { name: 'Upper A', level: 2 })).toBeVisible();
- await expect(page.getByText('10 exercícios')).toBeVisible();
+ await expect(page.getByRole('region', { name: 'Upper A' })).toContainText('10 exercícios');
  const start = page.getByRole('link', { name: 'Começar treino' });
  await expect(start).toBeVisible();
  await expect(start).toHaveAttribute('href', /#treino\/UA\/executar/);
- // Sem atalhos que repetem a barra inferior nem segmentado Treino/Dieta.
+ // Sem atalhos que repetem a barra de abas nem segmentado Treino/Dieta.
  await expect(page.locator('.in-atalho')).toHaveCount(0);
  await expect(page.getByRole('group', { name: 'O que mostrar no cartão principal' })).toHaveCount(0);
+ await semMenuAntigo(page);
  const body = await page.locator('main').innerText();
  expect(body).not.toContain('João'); expect(body).not.toContain('1.850');
- // A ação principal aparece sem rolar, acima da barra inferior.
- expect((await start.boundingBox())!.y + 52).toBeLessThan(800 - 64);
+ // A ação principal aparece sem rolar, acima da barra de abas flutuante.
+ const barra = (await page.getByRole('navigation', { name: 'Navegação principal' }).boundingBox())!;
+ expect((await start.boundingBox())!.y + 48).toBeLessThanOrEqual(barra.y);
  await expect(page.locator('.system-status')).toHaveCount(0);
- expect(await start.evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(10, 88, 240)');
+ expect(await start.evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(97, 85, 245)'); // a cor da marca (--fz-brand #6155F5)
  expect(await noHScroll(page)).toBe(true);
  await page.screenshot({ path: info.outputPath('inicio-academia-360.png'), fullPage: true });
 });
@@ -108,49 +119,47 @@ test('Início: dia de aula grava acts.bjj e feel', async ({ page }, info) => {
  await page.screenshot({ path: info.outputPath('inicio-bjj-360.png'), fullPage: true });
 });
 
-test('Início: trocar treino de hoje grava over e Registrar outro dia abre outra data', async ({ page }) => {
+test('Início: a troca de treino gravada (over) continua valendo; o menu Trocar/Registrar outro dia saiu', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
- await page.goto('./'); await seed(page, START_SEMANA_4);
- await page.getByRole('button', { name: 'Mais opções do dia' }).click();
- await page.getByRole('menuitem', { name: 'Trocar treino' }).click();
- await page.getByRole('button', { name: /^Lower\b/ }).first().click();
+ await page.goto('./');
+ await seed(page, START_SEMANA_4, backupFull(START_SEMANA_4, { '2026-11-11': { over: 'LW' } }));
  await expect(page.getByRole('heading', { name: 'Lower', level: 2 })).toBeVisible();
- await expect.poll(async () => (await state(page)).history.days['2026-11-11']?.over).toBe('LW');
- await page.getByRole('button', { name: 'Mais opções do dia' }).click();
- await page.getByRole('menuitem', { name: 'Registrar outro dia' }).click();
- await page.getByLabel('Dia do registro').fill('2026-11-09');
- await page.getByRole('button', { name: 'Usar este dia' }).click();
- await expect(page.getByRole('button', { name: 'Fiz a aula' })).toBeVisible();
+ await expect(page.getByRole('link', { name: 'Começar treino' })).toHaveAttribute('href', /#treino\/LW\/executar/);
+ await semMenuAntigo(page);
+ await expect(page.getByRole('dialog', { name: 'Registrar outro dia' })).toHaveCount(0);
 });
 
-test('Início: pré-semana mostra a contagem de dias', async ({ page }, info) => {
+test('Início: antes do plano mostra o primeiro treino e Começar treino grava a segunda-feira e abre o treino', async ({ page }, info) => {
  await page.clock.setFixedTime(new Date('2026-02-12T12:00:00'));
  await page.goto('./'); await seed(page, START_PRE);
- await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeVisible();
- await expect(page.getByText('Seu plano começa em 4 dias')).toBeVisible();
- await expect(page.getByText('Antes do plano')).toHaveCount(0);
- // Quinta-feira é dia de jiu-jitsu na rotina: cartão do dia e, abaixo, o primeiro treino de academia.
- await expect(page.getByText('Treino de hoje · quinta-feira')).toBeVisible();
- await expect(page.getByRole('heading', { name: 'Aula de jiu-jitsu', level: 2 })).toBeVisible();
- await expect(page.getByText('Primeiro treino do plano')).toBeVisible();
- await expect(page.getByRole('button', { name: 'Começar o plano hoje' })).toBeVisible();
- await expect(page.getByRole('link', { name: 'Treinar hoje sem começar o plano' })).toHaveAttribute('href', /#treino\/\w+\/executar/);
+ await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeAttached();
+ // Quinta-feira é dia de jiu-jitsu na rotina: o cartão mostra o primeiro treino de academia do plano.
+ const card = page.getByRole('region', { name: 'Lower' });
+ await expect(card.getByText('Primeiro treino', { exact: true })).toBeVisible();
+ await expect(card.getByRole('heading', { name: 'Lower', level: 2 })).toBeVisible();
+ await expect(page.getByText('Seu plano começa em 4 dias')).toHaveCount(0); // contagem saiu (Funções sem lugar)
  expect(await noHScroll(page)).toBe(true);
  await page.screenshot({ path: info.outputPath('inicio-pre-360.png'), fullPage: true });
- // Treinar agora não mexe na data de início.
+ // Abrir a folha não mexe na data de início. T5.1 f: o botão do dia de início diz "Começar treino" (era "Começar o
+ // plano hoje"); confirmar grava a segunda-feira e abre o primeiro treino.
+ await card.getByRole('button', { name: 'Começar treino' }).click();
+ const dlg = page.getByRole('dialog', { name: 'Começar o plano nesta semana?' });
+ await expect(dlg).toContainText('segunda-feira, 09/02');
  expect((await state(page)).settings.start).toBe(START_PRE);
- await page.getByRole('button', { name: 'Começar o plano hoje' }).click();
- await page.getByRole('button', { name: 'Começar o plano', exact: true }).click();
- await expect(page.getByText('Semana 01 de 12', { exact: true })).toBeVisible();
+ await dlg.getByRole('button', { name: 'Começar treino', exact: true }).click();
  await expect.poll(async () => (await state(page)).settings.start).toBe('2026-02-09');
- await expect(page.getByText("Plano começa em 09/02").first()).toBeVisible();
+ await expect(dlg).toHaveCount(0);
+ await expect(page).toHaveURL(/#treino\/LW\/executar\?dia=2026-02-12$/);
+ await page.goto('#inicio');
+ // Semana 1, quinta: o cartão do dia passa a ser a aula.
+ await expect(page.getByRole('button', { name: 'Fiz a aula' })).toBeVisible();
 });
 
 test('Perfil: mudar a data de início grava a segunda-feira, desfaz e vale após recarregar', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-02-12T12:00:00')); // quinta-feira
  await page.goto('./'); await seed(page, START_PRE);
- await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeVisible();
- await expect(page.getByText('Seu plano começa em 4 dias')).toBeVisible();
+ await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeAttached();
+ await expect(page.getByRole('region', { name: 'Lower' }).getByRole('button', { name: 'Começar treino' })).toBeVisible(); // T5.1 f
  await page.goto('#perfil');
  await page.getByRole('button', { name: /Meu plano/ }).click();
  const dlg = page.getByRole('dialog', { name: 'Data de início do plano' });
@@ -163,99 +172,86 @@ test('Perfil: mudar a data de início grava a segunda-feira, desfaz e vale após
  await dlg.getByRole('button', { name: 'Salvar', exact: true }).click();
  await expect(page.getByText("Plano começa em 23/02").first()).toBeVisible();
  await expect.poll(async () => (await state(page)).settings.start).toBe('2026-02-23');
- await page.getByRole('button', { name: 'Desfazer' }).click();
+ // T5: exato, porque a linha "Apagar todos os dados · Não dá para desfazer" do Perfil v2 também contém "desfazer".
+ await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
  await expect.poll(async () => (await state(page)).settings.start).toBe(START_PRE);
  await page.getByRole('button', { name: /Meu plano/ }).click();
  await page.getByRole('button', { name: 'Começar esta semana' }).click();
  await expect.poll(async () => (await state(page)).settings.start).toBe('2026-02-09');
  await page.goto('#inicio'); await page.reload();
- await expect(page.getByText('Semana 01 de 12', { exact: true })).toBeVisible();
+ // Semana 1, quinta: dia de aula.
+ await expect(page.getByRole('button', { name: 'Fiz a aula' })).toBeVisible();
 });
 
-test('Início: descanso mostra o checklist do condomínio e grava', async ({ page }) => {
+test('Início: descanso mostra o cartão de descanso e o próximo treino; o checklist do condomínio saiu', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-11-15T12:00:00')); // domingo
  await page.goto('./'); await seed(page, START_SEMANA_4);
- await expect(page.getByText('Amanhã:', { exact: false })).toBeVisible();
- await expect(page.getByRole('list', { name: 'Sua semana' })).toBeVisible();
- const first = page.getByRole('button', { name: /^Mobilidade: 90\/90/ });
- await expect(first).toBeHidden();
- await page.getByText('Opcional: treino do condomínio').click();
- await first.click();
- await expect(first).toHaveAttribute('aria-pressed', 'true');
- await expect.poll(async () => (await state(page)).history.days['2026-11-15']?.cond?.['0']).toBe(true);
+ await expect(page.getByRole('heading', { name: 'Dia de recarregar', level: 1 })).toBeVisible();
+ await expect(page.getByRole('list', { name: 'Semana' })).toBeVisible();
+ await expect(page.getByRole('region', { name: 'Hoje é dia de descanso' })).toBeVisible();
+ // Próximo treino: terça, Lower (segunda é aula).
+ const prox = page.locator('a.ini-proximo');
+ await expect(prox).toContainText('Terça');
+ await expect(prox).toContainText('Lower');
+ await expect(prox).toHaveAttribute('href', /#treino\/LW$/);
+ await expect(page.getByText('Opcional: treino do condomínio')).toHaveCount(0);
+ await expect(page.getByRole('button', { name: /^Mobilidade: 90\/90/ })).toHaveCount(0);
 });
 
-test('Início: Trocar treino abre uma folha acessível, confirma a troca e devolve o foco', async ({ page }) => {
- await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
+test('Início: Treinar hoje abre uma folha acessível e devolve o foco', async ({ page }) => {
+ // Substitui "Trocar treino" (saiu): a folha do dia de descanso tem o mesmo comportamento de acessibilidade.
+ await page.clock.setFixedTime(new Date('2026-11-15T12:00:00')); // domingo
  await page.goto('./'); await seed(page, START_SEMANA_4);
- const trigger = page.getByRole('button', { name: 'Mais opções do dia' });
- const openSwap = async () => { await trigger.click(); await page.getByRole('menuitem', { name: 'Trocar treino' }).click(); };
- await openSwap();
- const dlg = page.getByRole('dialog', { name: 'Escolha o treino do dia' });
+ const trigger = page.getByRole('button', { name: 'Treinar hoje' });
+ await trigger.click();
+ const dlg = page.getByRole('dialog', { name: 'Treinar hoje' });
  await expect(dlg).toBeVisible();
  await expect.poll(async () => { const b = (await dlg.boundingBox())!; return b.y >= 0 && b.y + b.height <= 801; }).toBe(true); // espera a animação de subida
  const box = (await dlg.boundingBox())!;
- // acima da barra inferior: o ponto sobre a folha é da folha
+ // por cima da barra de abas: o ponto sobre a folha é da folha
  expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('[role=dialog]'), [box.x + 20, 800 - 20])).toBe(true);
- await expect(dlg.getByRole('button').first()).toBeFocused();
- await expect(dlg.getByText('Atual')).toBeVisible();
+ await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[role=dialog]'))).toBe(true);
  // Escape fecha e devolve o foco
  await page.keyboard.press('Escape');
  await expect(dlg).toHaveCount(0);
  await expect(trigger).toBeFocused();
- await openSwap();
- await dlg.getByRole('button', { name: /^Upper B\b/ }).click();
- await expect(dlg).toHaveCount(0);
- await expect(page.locator('.ui-toast')).toContainText('Treino de hoje: Upper B');
- await expect(page.getByRole('heading', { name: 'Upper B', level: 2 })).toBeVisible();
- await expect(trigger).toBeFocused();
- expect((await state(page)).history.days['2026-11-11'].over).toBe('UB');
+ await trigger.click();
+ await expect(dlg.getByRole('link', { name: /^Upper B\b/ })).toHaveAttribute('href', /#treino\/UB\/executar/);
+ await semMenuAntigo(page);
 });
 
-test('Início: Registrar outro dia abre folha, recusa data futura e usa o dia escolhido', async ({ page }) => {
+test('Início: Registrar outro dia saiu do Início; o dia de hoje segue como padrão', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
  await page.goto('./'); await seed(page, START_SEMANA_4);
- await page.getByRole('button', { name: 'Mais opções do dia' }).click();
- await page.getByRole('menuitem', { name: 'Registrar outro dia' }).click();
- const dlg = page.getByRole('dialog', { name: 'Registrar outro dia' });
- await expect(dlg.getByLabel('Dia do registro')).toBeFocused();
- await dlg.getByLabel('Dia do registro').fill('2026-11-12');
- await expect(dlg.getByRole('alert')).toContainText('Escolha hoje ou um dia anterior');
- await dlg.getByLabel('Dia do registro').fill('2026-11-09');
- await dlg.getByRole('button', { name: 'Usar este dia' }).click();
- await expect(dlg).toHaveCount(0);
- await expect(page.getByText('Registrando:', { exact: false }).first()).toBeVisible();
+ await semMenuAntigo(page);
+ await expect(page.getByText('Registrando:', { exact: false })).toHaveCount(0);
+ await expect(page.getByRole('link', { name: 'Começar treino' })).toHaveAttribute('href', /#treino\/UA\/executar/);
 });
 
-test('Início: treino previsto concluído mostra Concluído hoje, Ver resultado e Fazer outro treino; lista os demais treinos do dia', async ({ page }, info) => {
+test('Início: treino previsto concluído mostra Feito e Ver resultado; lista os demais treinos do dia', async ({ page }, info) => {
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
  await page.goto('./');
  const days = { '2026-11-11': { acts: { gym: true }, workouts: {
   UA: { sessionId: 'UA', startedAt: 1, finishedAt: 5, status: 'done', sets: 3, volume: 900 },
   UB: { sessionId: 'UB', startedAt: 10, status: 'partial', sets: 1, volume: 100 } } } };
  await seed(page, START_SEMANA_6, backupFull(START_SEMANA_6, days));
- await expect(page.getByText('Concluído hoje', { exact: true })).toBeVisible();
- await expect(page.getByRole('heading', { name: 'Upper A', level: 2 })).toBeVisible();
- await expect(page.getByRole('link', { name: 'Ver resultado' })).toHaveAttribute('href', /#treino\/UA\/concluido/);
- await expect(page.getByRole('link', { name: 'Começar treino' })).toHaveCount(0);
- await expect(page.getByText('Outros treinos de hoje')).toBeVisible();
- await expect(page.locator('.in-others').getByText('Em andamento')).toBeVisible();
- await expect(page.locator('.in-others').getByRole('link', { name: 'Continuar treino' })).toHaveAttribute('href', /#treino\/UB\/executar/);
+ const ua = page.getByRole('region', { name: 'Upper A' });
+ await expect(ua.getByText('Feito', { exact: true })).toBeVisible();
+ await expect(ua.getByRole('heading', { name: 'Upper A', level: 2 })).toBeVisible();
+ await expect(ua.getByRole('link', { name: 'Ver resultado' })).toHaveAttribute('href', /#treino\/UA\/concluido/);
+ await expect(ua.getByRole('link', { name: 'Começar treino' })).toHaveCount(0);
+ const ub = page.getByRole('region', { name: 'Upper B' });
+ await expect(ub.getByRole('link', { name: 'Continuar treino' })).toHaveAttribute('href', /#treino\/UB\/executar/);
  await page.screenshot({ path: info.outputPath('inicio-varios-360.png'), fullPage: true });
- await page.getByRole('button', { name: 'Fazer outro treino' }).click();
- const dlg = page.getByRole('dialog', { name: 'Fazer outro treino' });
- await expect(dlg.getByRole('link', { name: /^Lower\b/ }).first()).toHaveAttribute('href', /#treino\/LW\/executar/);
- await expect(dlg.getByRole('link', { name: 'Upper A' })).toHaveCount(0);
- await page.keyboard.press('Escape');
- await expect(dlg).toHaveCount(0);
+ await expect(page.getByRole('button', { name: 'Fazer outro treino' })).toHaveCount(0); // saiu (Funções sem lugar)
 });
 
-test('Início: treino concluído gravado só no campo legado também aparece como Concluído hoje', async ({ page }) => {
+test('Início: treino concluído gravado só no campo legado também aparece como Feito', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
  await page.goto('./');
  const days = { '2026-11-11': { acts: { gym: true }, workout: { sessionId: 'UA', startedAt: 1, finishedAt: 5, status: 'done', sets: 3, volume: 900 } } };
  await seed(page, START_SEMANA_6, backupFull(START_SEMANA_6, days));
- await expect(page.getByText('Concluído hoje', { exact: true })).toBeVisible();
+ await expect(page.getByRole('region', { name: 'Upper A' }).getByText('Feito', { exact: true })).toBeVisible();
  await expect(page.getByRole('link', { name: 'Ver resultado' })).toBeVisible();
 });
 
@@ -272,68 +268,57 @@ test('Início: Desmarcar aula oferece Desfazer e devolve a aula e a nota', async
  await expect.poll(async () => { const d = (await state(page)).history.days['2026-11-12']; return [d?.acts?.bjj, d?.feel]; }).toEqual([true, 4]);
 });
 
-test('Início: uma linha da dieta mostra a próxima refeição e as kcal restantes', async ({ page }) => {
+test('Início: o cartão de calorias mostra o consumido, a meta e as refeições que faltam', async ({ page }) => {
+ // Substitui a linha da dieta (próxima refeição e kcal restantes) pelo cartão de calorias do desenho (html/r2/01).
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
  await page.goto('./'); await seed(page, START_SEMANA_4);
- const line = page.locator('a.in-dieta');
- await expect(line).toContainText('Café da manhã');
- await expect(line).toContainText(/\d kcal restantes/);
- await expect(line).toHaveAttribute('href', /#dieta\/cafe/);
+ const cal = page.locator('a.ini-calorias');
+ await expect(cal).toContainText('Calorias de hoje');
+ await expect(cal).toContainText(/0 de \d/);
+ await expect(cal).toContainText(/Falta/);
+ await expect(cal).toHaveAttribute('href', /#dieta$/);
+ await expect(page.locator('a.in-dieta')).toHaveCount(0);
  await expect(page.getByRole('link', { name: 'Começar treino' })).toBeVisible();
 });
 
-test('Início: a 3ª aula só aparece a partir da semana 6', async ({ page }) => {
+test('Início: a 3ª aula não aparece no Início antes da semana 6', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
  await page.goto('./'); await seed(page, START_SEMANA_4);
  await expect(page.getByRole('heading', { name: '3ª aula de jiu-jitsu' })).toHaveCount(0);
 });
 
-test('Início: 3ª aula com 3 semanas sintéticas mostra critérios, "sem dados" de sono e grava a declaração de sono', async ({ page }, info) => {
+test('Início: com 3 semanas de dados a 3ª aula também não aparece; o sono declarado continua guardado', async ({ page }, info) => {
+ // O cartão da 3ª aula saiu do Início (Funções sem lugar). Os critérios seguem cobertos em tests/unit (jiujitsu).
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
  await page.goto('./');
- await seed(page, START_SEMANA_6, backupFull(START_SEMANA_6, tresSemanas()));
- const card = page.getByRole('region', { name: '3ª aula de jiu-jitsu' });
- await card.getByRole('heading', { name: '3ª aula de jiu-jitsu' }).click(); // recolhido por padrão
- await expect(card).toBeVisible();
- await expect(card.getByText('Aulas: atende')).toBeVisible();
- await expect(card.getByText('Cargas: atende')).toBeVisible();
- await expect(card.getByText('Sono: sem dados')).toBeVisible();
- await expect(card.getByText('Ainda não: falta sono (sem dados).')).toBeVisible();
- await expect(card.getByText('É só uma sugestão', { exact: false })).toBeVisible();
- const sw = card.getByRole('switch', { name: 'Dormi 7 h ou mais nesta semana' });
- await expect(sw).toHaveAttribute('aria-checked', 'false');
- await expect(card.getByText('Desligado', { exact: true })).toBeVisible();
+ await seed(page, START_SEMANA_6, backupFull(START_SEMANA_6, tresSemanas(), { sleepOk: { '2': true } }));
+ await expect(page.getByRole('region', { name: '3ª aula de jiu-jitsu' })).toHaveCount(0);
+ await expect(page.getByRole('switch', { name: 'Dormi 7 h ou mais nesta semana' })).toHaveCount(0);
  await page.screenshot({ path: info.outputPath('inicio-3a-aula-360.png'), fullPage: true });
- await sw.click();
- await expect(sw).toHaveAttribute('aria-checked', 'true');
- await expect(card.getByText('Ligado', { exact: true })).toBeVisible();
- await expect.poll(async () => (await state(page)).settings.sleepOk?.['5']).toBe(true);
- await page.reload();
- await page.getByRole('heading', { name: '3ª aula de jiu-jitsu' }).click();
- await expect(page.getByRole('switch', { name: 'Dormi 7 h ou mais nesta semana' })).toHaveAttribute('aria-checked', 'true');
- await page.getByRole('switch', { name: 'Dormi 7 h ou mais nesta semana' }).click();
- await expect.poll(async () => (await state(page)).settings.sleepOk?.['5']).toBeUndefined();
+ expect((await state(page)).settings.sleepOk).toEqual({ '2': true });
 });
 
-test('Início: 3ª aula elegível quando o sono das 3 semanas foi declarado', async ({ page }) => {
+test('Início: 3ª aula elegível não aparece no Início e os dados não mudam', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
  await page.goto('./');
  await seed(page, START_SEMANA_6, backupFull(START_SEMANA_6, tresSemanas(), { sleepOk: { '2': true, '3': true, '4': true } }));
- const card = page.getByRole('region', { name: '3ª aula de jiu-jitsu' });
- await card.getByRole('heading', { name: '3ª aula de jiu-jitsu' }).click(); // recolhido por padrão
- await expect(card.getByText('Sono: atende')).toBeVisible();
- await expect(card.getByText('Você pode considerar uma 3ª aula', { exact: false })).toBeVisible();
+ await expect(page.getByText('Você pode considerar uma 3ª aula', { exact: false })).toHaveCount(0);
+ expect((await state(page)).settings.sleepOk).toEqual({ '2': true, '3': true, '4': true });
 });
 
 test.describe('320 x 640', () => {
  test.use({ viewport: { width: 320, height: 640 } });
- test('Início: botões quebram linha, sem rolagem horizontal nem corte', async ({ page }, info) => {
+ test('Início: botões sem rolagem horizontal nem corte', async ({ page }, info) => {
   await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
   await page.goto('./');
   await seed(page, START_SEMANA_6, backupFull(START_SEMANA_6, tresSemanas()));
   expect(await noHScroll(page)).toBe(true);
-  for (const b of await page.locator('.in-hoje .button').all()) expect(await b.evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
- expect((await page.getByRole('button', { name: 'Mais opções do dia' }).boundingBox())!.width).toBeGreaterThanOrEqual(44);
+  const botoes = await page.locator('.ini-hoje .ini-botao').all();
+  expect(botoes.length).toBeGreaterThan(0);
+  for (const b of botoes) {
+   expect(await b.evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+   expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
   await page.screenshot({ path: info.outputPath('inicio-320.png'), fullPage: true });
  });
 });

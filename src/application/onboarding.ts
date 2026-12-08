@@ -6,6 +6,7 @@ export type { OnboardingUndoRecord } from './onboardingUndo';
 import type { Exercise, Payload, Repository, StateV3 } from './repository';
 import { RepositoryError } from './repository';
 import type { DayIso } from '../domain/calendar';
+import { gravarInicio } from '../domain/planStart';
 import { isExampleTarget, restoreDefaultVersion, withDietTargetsVersion } from '../domain/dietTargets';
 import { buildOnboardingPreview, mergeGeneratedPlan, storedAnswersOf, validateOnboardingAnswers } from '../domain/onboarding';
 import type { OnboardingPreview, OnboardingSetting } from '../domain/onboarding';
@@ -72,8 +73,7 @@ export function applyOnboardingToState(state: StateV3, preview: OnboardingPrevie
 
  next.catalog = { ...next.catalog, plan: mergeGeneratedPlan(next.catalog.plan, generated.plan), ...(dropDiet ? { diet: dietWithoutGenerated(state) } : {}), revision: (next.catalog.revision ?? 0) + 1 };
  next.settings.sched = clone(generated.sched);
- next.settings.start = opts.start;
- next.settings.startConfirmed = true;
+ gravarInicio(next.settings, opts.start, opts.today); // T5.5: na semana de hoje, o plano começa hoje (firstDay)
  if (fresh.diet.kind === 'targets') next.settings.dietTargets = withDietTargetsVersion(next.settings.dietTargets, opts.today, fresh.diet.targets);
  else if (fresh.diet.reason === 'seguranca' && !isExampleTarget(next.settings)) next.settings.dietTargets = restoreDefaultVersion(next.settings.dietTargets, opts.today);
 

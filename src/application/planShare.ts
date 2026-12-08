@@ -1,6 +1,7 @@
 import type { Exercise, Payload, Plan, Repository, Session, StateV3 } from './repository';
 import { RepositoryError } from './repository';
 import type { DayIso } from '../domain/calendar';
+import { gravarInicio } from '../domain/planStart';
 import { checkPlanShare, planShareDiff } from '../domain/planShare';
 import type { PlanShareFile } from '../domain/planShare';
 
@@ -82,7 +83,7 @@ export function applyPlanShareToState(state: StateV3, file: PlanShareFile, opts:
   for (const r of diff.schedRemap) sched[r.day] = { ...sched[r.day], s: r.to };
   next.settings.sched = sched;
  }
- next.settings.start = opts.start;
+ gravarInicio(next.settings, opts.start, opts.today); // T5.5
  next.settings.startConfirmed = true;
  next.settings.planImport = { v: 1, appliedOn: opts.today, name: shared.name, undoKey };
  return next;

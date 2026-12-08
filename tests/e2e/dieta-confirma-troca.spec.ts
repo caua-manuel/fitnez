@@ -5,6 +5,7 @@ import type { GeneratedOption } from '../../src/domain/mealPlan';
 import { buildDietTargetsFromAnswers, storedAnswersOf } from '../../src/domain/onboarding';
 import type { OnboardingAnswers } from '../../src/domain/onboarding';
 import type { StateV3 } from '../../src/application/repository';
+import { abrirImportacao } from './support/importacao';
 
 const day = '2026-11-23';
 const now = new Date(2026, 10, 23, 12).getTime();
@@ -32,7 +33,7 @@ async function seed(page: Page) {
   meta: { initializedAt: now, updatedAt: now, migrationCompleted: true, migrationStatus: 'none', migrationWarnings: [], lastBackupGeneratedAt: null, lastBackupConfirmedAt: null },
  };
  await page.goto('#perfil');
- await page.getByRole('button', { name: /Backup e restauração/ }).click();
+ await abrirImportacao(page);
  await page.locator('#backup-file').setInputFiles({
   name: 'cardapio-sintetico.json', mimeType: 'application/json',
   buffer: Buffer.from(JSON.stringify({ v: 3, app: 'treino12', exportedAt: now, state })),
@@ -60,9 +61,22 @@ const storedOptions = (page: Page) => page.evaluate(async () => {
  }
 });
 
+// T4 do redesenho v2: o menu "Mais ações" saiu; "Editar" e "Duplicar" ficam na folha Editar opção
+// (#dieta/almoco/gerenciar?opcao=A) e a troca fica na opção aberta da refeição (#dieta/almoco).
 const menuAction = async (page: Page, name: string) => {
- await page.getByRole('button', { name: /^Mais ações da opção 1,/ }).click();
- await page.getByRole('menuitem', { name }).click();
+ if (!page.url().endsWith('/gerenciar?opcao=A')) await page.goto('#dieta/almoco/gerenciar?opcao=A');
+ await expect(page.getByRole('heading', { name: 'Editar opção', level: 1 })).toBeVisible();
+ if (name === 'Duplicar') await page.getByRole('button', { name: 'Duplicar' }).click();
+};
+/** Volta para a refeição com a opção 1 aberta (era o link "Opções do dia"). T5.2: com uma opção só, ela já vem aberta, sem seletor. */
+const opcoesDoDia = async (page: Page) => {
+ await page.goto('#dieta/almoco');
+ await expect(page.locator('.dv2-op').first()).toBeVisible();
+ const grupo = page.getByRole('radiogroup', { name: 'Escolha uma opção' });
+ if (!await grupo.count()) { await expect(page.locator('.dv2-op.on')).toHaveCount(1); return; }
+ const op1 = grupo.getByRole('radio').first();
+ if (await op1.getAttribute('aria-checked') !== 'true') await op1.click();
+ await expect(op1).toHaveAttribute('aria-checked', 'true');
 };
 const firstSwap = (page: Page) => page.getByRole('button', { name: /^Trocar este alimento/ }).first();
 
@@ -70,12 +84,12 @@ test('salvar sem mudanças mantém a opção e permite trocar direto', async ({ 
  await seed(page);
  const before = (await storedOptions(page))[0];
  await menuAction(page, 'Editar');
- await page.getByRole('button', { name: 'Salvar opção' }).click();
+ await page.getByRole('button', { name: 'Salvar', exact: true }).click();
  await expect(page.getByRole('dialog')).toHaveCount(0);
  expect((await storedOptions(page))[0]).toEqual(before);
  expect(before).not.toHaveProperty('edited');
 
- await page.getByRole('link', { name: 'Opções do dia' }).click();
+ await opcoesDoDia(page);
  await firstSwap(page).tap();
  await expect(page.getByRole('status').filter({ hasText: 'Alimento trocado' })).toHaveCount(1);
  await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -88,8 +102,8 @@ for (const [theme, colorScheme] of [['claro', 'light'], ['escuro', 'dark']] as c
   await seed(page);
   const original = (await storedOptions(page))[0];
   await menuAction(page, 'Editar');
-  await page.getByLabel('Itens (um por linha)', { exact: true }).fill([manual, ...original.items.slice(1)].join('\n'));
-  await page.getByRole('button', { name: 'Salvar opção' }).click();
+  await page.getByLabel('Itens, um por linha', { exact: true }).fill([manual, ...original.items.slice(1)].join('\n'));
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect.poll(async () => (await storedOptions(page))[0].items[0]).toBe(manual);
   const edited = (await storedOptions(page))[0];
   expect.soft(edited.edited).toBe(true);
@@ -99,7 +113,7 @@ for (const [theme, colorScheme] of [['claro', 'light'], ['escuro', 'dark']] as c
   const copy = (await storedOptions(page))[1];
   expect.soft(copy.edited).toBe(true);
 
-  await page.getByRole('link', { name: 'Opções do dia' }).click();
+  await opcoesDoDia(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
   const swap = firstSwap(page);
   const dialog = page.getByRole('dialog', { name: 'Trocar alimento?' });

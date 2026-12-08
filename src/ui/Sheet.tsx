@@ -37,6 +37,8 @@ function isolate(host: HTMLElement) {
 
 export interface SheetProps {
  title: string;
+ subtitle?: string;
+ titleActions?: ReactNode;
  onClose: () => void;
  children: ReactNode;
  /** Seletor CSS (dentro da folha) do elemento que recebe o foco ao abrir. Padrão: primeiro foco seguro (não destrutivo). */
@@ -48,7 +50,7 @@ export interface SheetProps {
  * Folha de rodapé modal. Renderizada em portal no body: o restante do app fica inert, a rolagem do corpo é travada,
  * o foco é preso, Escape e o fundo escurecido fecham, e o foco volta ao elemento de origem.
  */
-export function Sheet({ title, onClose, children, initialFocus, className = '' }: SheetProps) {
+export function Sheet({ title, subtitle, titleActions, onClose, children, initialFocus, className = '' }: SheetProps) {
  const id = useId();
  const ref = useRef<HTMLDivElement>(null);
  const closeRef = useRef(onClose);
@@ -87,10 +89,14 @@ export function Sheet({ title, onClose, children, initialFocus, className = '' }
  // eslint-disable-next-line react-hooks/exhaustive-deps
  }, []);
  useEffect(() => { ref.current?.scrollTo?.(0, 0); }, []);
+ const heading = <h2 className="sheet-title" id={`${id}-title`}>{title}</h2>;
  return createPortal(<>
   <div className="sheet-backdrop" onClick={() => closeRef.current()} />
   <div className={`sheet ${className}`.trim()} role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} tabIndex={-1} ref={ref}>
-   <h2 className="sheet-title" id={`${id}-title`}>{title}</h2>
+   {subtitle !== undefined || titleActions ? <header className="sheet-header">
+    <div>{heading}{subtitle !== undefined ? <p className="sheet-subtitle">{subtitle}</p> : null}</div>
+    {titleActions}
+   </header> : heading}
    {children}
   </div>
  </>, host);

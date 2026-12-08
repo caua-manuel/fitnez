@@ -301,10 +301,11 @@ describe('prévia e privacidade das respostas guardadas', () => {
   expect(checkStoredOnboarding({ ...ok, v: 2 }, 200, 60)).toMatch(/versão/);
   expect(checkStoredOnboarding({ ...ok, answers: { ...ok.answers, daysPerWeek: 9 } }, 200, 60)).not.toBeNull();
  });
- it('início padrão: próxima segunda (hoje, se for segunda)', () => {
-  expect(defaultOnboardingStart('2026-11-19')).toBe('2026-11-23');
+ // T5.3 (resposta 4 do dono): o plano começa hoje, em qualquer dia; grava a segunda-feira desta semana (era a próxima).
+ it('início padrão: hoje (a segunda-feira desta semana), em qualquer dia', () => {
+  expect(defaultOnboardingStart('2026-11-19')).toBe('2026-11-16');
   expect(defaultOnboardingStart('2026-11-23')).toBe('2026-11-23');
-  expect(defaultOnboardingStart('2026-11-22')).toBe('2026-11-23');
+  expect(defaultOnboardingStart('2026-11-22')).toBe('2026-11-16');
  });
 });
 
