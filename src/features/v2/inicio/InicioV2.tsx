@@ -5,6 +5,7 @@ import { hrefFor } from '../../../app/router';
 import type { DayRecord, StateV3 } from '../../../application/repository';
 import { addDays, mondayOf, phaseOf, rirSequence, type DayIso } from '../../../domain/calendar';
 import { activityFor } from '../../../domain/dayActivity';
+import { treinoDaRotina } from '../../../domain/divisoes';
 import { visibleMeals } from '../../../domain/diet';
 import { parseMeasure } from '../../../domain/evolution';
 import { isStartConfirmed } from '../../../domain/planStart';
@@ -166,7 +167,7 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
  const sequencia = ofensiva({ days: state.history.days, sched: state.settings.sched, start: inicioOfensiva, today: hoje });
  const nome = (state.settings.profile?.name as string | undefined) ?? null;
  const treinosHoje = listWorkouts(rec).filter(w => w.sessionId === FREE_SESSION_ID || plan.sess[w.sessionId]);
- const gymAt = (i: number) => { const a = activityFor({ sched: state.settings.sched, weekday: i, alt: plan.alt }); return a.kind === 'gym' && plan.sess[a.sessionId] ? a.sessionId : null; };
+ const gymAt = (i: number) => { const id = treinoDaRotina(state.settings.sched, i); return id && plan.sess[id] ? id : null; }; // fonte única (T5.2)
 
  const edit = (fn: (r: DayRecord) => void) => void commit((s: StateV3) => { fn(s.history.days[hoje] ?? (s.history.days[hoje] = {})); return s; });
  const marcar = (key: 'bjj' | 'volei' | 'esporte', on: boolean) => edit(r => {

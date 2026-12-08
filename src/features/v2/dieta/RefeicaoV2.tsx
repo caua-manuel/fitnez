@@ -3,7 +3,7 @@ import { useData } from '../../../app/DataProvider';
 import { hrefFor } from '../../../app/router';
 import type { DayIso } from '../../../domain/calendar';
 import { applyAdjustments, editDietOption, type DietOption, type DietOptionFields, type MealKey } from '../../../domain/diet';
-import { HORARIO, comiOutraCoisa, nomeDaOpcao, opcoesDoDia, resumoDasOpcoes } from '../../../domain/dietaV2';
+import { HORARIO, comiOutraCoisa, nomeDaOpcao, opcaoParaRegistrar, opcoesDoDia, porcaoTexto, resumoDasOpcoes } from '../../../domain/dietaV2';
 import { showToast } from '../../../ui/UndoToast';
 import { BotaoVoltar, Confirmar, Folha, IconeV2 } from '../../../ui/v2/v2';
 import { LABEL_NOTE, MENU_NOTE, catalogOf, fmt, hasAllergy, nextKey, parseDecimal, showDecimal } from '../../dieta/dietData';
@@ -42,7 +42,7 @@ function Itens({ meal, op, nome, hoje }: { meal: MealKey; op: OpcaoGerada; nome:
  return <>
   <ul className="dv2-itens" aria-label={`Alimentos de ${nome}`}>
    {op.items.map((t, j) => <li key={j} className="dv2-item">
-    <span>{semVerificar(t)}</span>
+    <span>{porcaoTexto(semVerificar(t))}</span>
     {foods[j] ? <button type="button" className="dv2-trocar" aria-disabled={busy} aria-label={`Trocar este alimento: ${semVerificar(t)}`} onClick={() => {
      if (busy || !state) return;
      if (op.edited) setPendente({ i: j, revision: state.revision }); else void trocar(j, state.revision);
@@ -84,9 +84,11 @@ export function RefeicaoV2({ meal, dia, hoje }: { meal: MealKey; dia: DayIso; ho
  const esconder = state.settings.onboarding?.hideDietNumbers === true;
  // T5.1 a: só as opções do tipo de dia de hoje, com o nome de cada uma (ou "Opção A/B/C").
  const ops = opcoesDoDia(catalog[meal], type) as OpcaoGerada[];
- const nomeDe = (o: DietOption) => nomeDaOpcao(o, Math.max(0, ops.findIndex(x => x.key === o.key)));
+ const nomeDe = (o: DietOption) => nomeDaOpcao(o, Math.max(0, ops.findIndex(x => x.key === o.key)), ops.length);
  const gerado = ops.some(o => Array.isArray(o.foods));
- const escolhida = ops.find(o => o.key === dd.pick[meal]);
+ // T5.2: com uma opção só, ela já vale (sem seletor); com mais de uma, a escolhida.
+ const escolhida = opcaoParaRegistrar(ops, dd.pick[meal]);
+ const uma = ops.length === 1;
  const comida = Boolean(dd.eaten[meal]);
  const diaQ = dia === hoje ? undefined : dia;
  const voltar = hrefFor({ tab: 'dieta', day: diaQ });
@@ -120,16 +122,16 @@ export function RefeicaoV2({ meal, dia, hoje }: { meal: MealKey; dia: DayIso; ho
    {nota ? <p className="dv2-aviso" role="note">{nota}</p> : null}
    {registroOutra ? <p className="dv2-aviso" role="status">Registrado: {registroOutra.name}{registroOutra.kcal ? ` · ${fmt(registroOutra.kcal)} kcal` : ''}.</p> : null}
    {ops.length === 0 ? <p className="dv2-aviso">Esta refeição não tem opções. Use "Comi outra coisa" para registrar o que comeu.</p> : <>
-    <span className="dv2-rotulo" id="dv2-escolha">Escolha uma opção</span>
-    <div className="dv2-opcoes" role="radiogroup" aria-labelledby="dv2-escolha">
+    {uma ? null : <span className="dv2-rotulo" id="dv2-escolha">Escolha uma opção</span>}
+    <div className="dv2-opcoes" {...(uma ? {} : { role: 'radiogroup', 'aria-labelledby': 'dv2-escolha' })}>
      {ops.map(o => {
-      const on = o.key === dd.pick[meal];
+      const on = uma || o.key === dd.pick[meal];
       const macros = `${fmt(o.kcal)} kcal · ${fmt(o.p)} g proteína`;
       return <div key={o.key} className={`dv2-card dv2-op${on ? ' on' : ''}`}>
-       <button type="button" role="radio" aria-checked={on} className="dv2-op-cabeca" onClick={() => escolher(o)}>
+       {uma ? <h2 className="dv2-op-cabeca dv2-op-nome">{nomeDe(o)}</h2> : <button type="button" role="radio" aria-checked={on} className="dv2-op-cabeca" onClick={() => escolher(o)}>
         <span className="dv2-op-textos"><span className="dv2-op-nome">{nomeDe(o)}</span>{on || esconder ? null : <span className="dv2-mudo dv2-p num">{macros}</span>}</span>
         <span className="dv2-radio" aria-hidden="true" />
-       </button>
+       </button>}
        {on ? <>
         {esconder ? null : <span className="dv2-mudo dv2-p num">{macros} · {fmt(o.c)} g carbo · {fmt(o.g)} g gordura</span>}
         {gerado ? <Itens meal={meal} op={o} nome={nomeDe(o)} hoje={hoje} /> : <ul className="dv2-itens" aria-label={`Itens de ${nomeDe(o)}`}>{o.items.map((t, j) => <li key={j} className="dv2-item"><span>{t}</span></li>)}</ul>}

@@ -11,11 +11,12 @@ export const HORARIO: Readonly<Record<MealKey, string>> = { cafe: '7h', almoco: 
 const nf = new Intl.NumberFormat('pt-BR');
 const cerca = (n: number) => Math.round(n / 10) * 10;
 
-/** "2 opções · cerca de 350 kcal" (média das opções, de 10 em 10). */
+/** "2 opções · cerca de 350 kcal" (média das opções, de 10 em 10); com uma opção só, "cerca de 240 kcal" (T5.2). */
 export function resumoDasOpcoes(options: readonly DietOption[]): string {
  if (!options.length) return 'Sem opções';
  const media = options.reduce((s, o) => s + (Number(o.kcal) || 0), 0) / options.length;
- return `${options.length} ${options.length === 1 ? 'opção' : 'opções'} · cerca de ${nf.format(cerca(media))} kcal`;
+ const kcal = `cerca de ${nf.format(cerca(media))} kcal`;
+ return options.length === 1 ? kcal : `${options.length} opções · ${kcal}`;
 }
 
 const minuscula = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -41,10 +42,66 @@ export function opcoesDoDia(options: readonly DietOption[], type: AnyDayType): D
 }
 
 const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-/** Nome da opção na tela: o nome dela, ou "Opção A/B/C" (pela posição) quando não tem nome ou o nome é o do tipo de dia. */
-export function nomeDaOpcao(option: Pick<DietOption, 'name'>, indice: number): string {
+
+// ---------- nome do prato e porções (T5.2) ----------
+/** Palavras de preparo que saem do nome curto ("Peito de frango grelhado" → "Peito de frango"). */
+const PREPARO = new Set(['cozido', 'cozida', 'grelhado', 'grelhada', 'assado', 'assada', 'refogado', 'refogada', 'drenado', 'drenada', 'moído', 'moída', 'fatiado', 'fatiada', 'torrado', 'torrada', 'desnatado', 'semidesnatado', 'natural', 'concentrado', 'texturizada', 'firme']);
+/** Acompanhamentos que não dão nome ao prato. */
+const ACOMPANHAMENTO = /^(azeite|mel|salada)\b/i;
+/** Nome do alimento sem a medida, sem o preparo e sem "em lata" ou "sem pele": "Sardinha em lata drenada (1 lata = 85 g): 85 g" → "Sardinha". */
+export function nomeCurto(item: string): string {
+ const nome = item.split(':')[0].replace(/\s*\([^)]*\)/g, '').replace(/\s+(em|sem)\s.*$/i, '').trim();
+ const palavras = nome.split(/\s+/);
+ while (palavras.length > 1 && PREPARO.has(palavras[palavras.length - 1].toLowerCase())) palavras.pop();
+ return palavras.join(' ');
+}
+/** Nome do prato pelos 2 alimentos principais da opção: "Sardinha com aveia". Sem itens: "". */
+export function nomeDoPrato(option: Pick<DietOption, 'items'>): string {
+ const nomes = [...new Set(option.items.map(nomeCurto).filter(n => n && !ACOMPANHAMENTO.test(n)))].slice(0, 2);
+ return nomes.length === 2 ? `${nomes[0]} com ${minuscula(nomes[1])}` : nomes[0] ?? '';
+}
+
+/**
+ * Nome da opção na tela (T5.2): o nome que a pessoa deu; sem nome (ou com o nome do tipo de dia do cardápio gerado),
+ * com uma opção só, o nome do prato; com mais de uma, "Opção A/B/C" pela posição.
+ */
+export function nomeDaOpcao(option: Pick<DietOption, 'name'> & { items?: readonly string[] }, indice: number, total: number): string {
  const nome = option.name?.trim();
- return nome && !NOMES_DO_DIA.includes(nome) ? nome : `Opção ${LETRAS[indice] ?? indice + 1}`;
+ if (nome && !NOMES_DO_DIA.includes(nome)) return nome;
+ const letra = `Opção ${LETRAS[indice] ?? indice + 1}`;
+ return total === 1 ? nomeDoPrato({ items: [...(option.items ?? [])] }) || letra : letra;
+}
+
+/** Opção que "Registrar" e "Comi esta opção" usam: a escolhida, ou a única que existe. */
+export function opcaoParaRegistrar<T extends DietOption>(options: readonly T[], pick: string | undefined): T | undefined {
+ return options.find(o => o.key === pick) ?? (options.length === 1 ? options[0] : undefined);
+}
+
+const UNIDADE_PLURAL: Readonly<Record<string, string>> = { lata: 'latas', concha: 'conchas', fatia: 'fatias' };
+const numeroBr = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+/**
+ * Porção sem repetir a medida (T5.2): "Sardinha em lata drenada (1 lata = 85 g): 85 g" → "Sardinha em lata drenada: 1 lata
+ * (85 g)"; "Aveia em flocos (30 g = 3 col. sopa): 20 g" → "Aveia em flocos: 2 col. sopa (20 g)"; "Leite desnatado (ml):
+ * 200 ml" → "Leite desnatado: 200 ml". Quando a medida caseira não dá número redondo, fica só "85 g". Só o texto muda.
+ */
+export function porcaoTexto(item: string): string {
+ const m = /^(.*?)(?: \(([^()=]+?) = ([^()]+?)\)| \((ml)\))?: (\d+(?:[.,]\d+)?) (g|ml)(.*)$/.exec(item);
+ if (!m) return item;
+ const [, nome, esq, dir, , qtdTexto, unidade, resto] = m;
+ const qtd = Number(qtdTexto.replace(',', '.'));
+ const simples = `${nome}: ${qtdTexto} ${unidade}${resto}`;
+ if (!esq || !dir) return simples;
+ const gramas = (t: string) => { const g = /^(\d+(?:[.,]\d+)?) (g|ml)$/.exec(t.trim()); return g && g[2] === unidade ? Number(g[1].replace(',', '.')) : null; };
+ const [base, caseira] = gramas(dir) !== null ? [gramas(dir)!, esq.trim()] : gramas(esq) !== null ? [gramas(esq)!, dir.trim()] : [null, ''];
+ const c = /^(\d+(?:\/\d+)?)\s+(.+)$/.exec(caseira);
+ if (base === null || !c) return simples;
+ const [n, d] = c[1].split('/').map(Number);
+ const k = (qtd / base) * (d ? n / d : n);
+ if (k <= 0 || Math.abs(k * 2 - Math.round(k * 2)) > 1e-9) return simples;
+ const singular = c[2].replace(/^(lata|concha|fatia)s$/, '$1');
+ const un = k > 1 ? UNIDADE_PLURAL[singular] ?? singular : singular;
+ const qtdCaseira = k === n / (d || 1) && k !== Math.round(k) ? c[1] : numeroBr(k);
+ return `${nome}: ${qtdCaseira} ${un} (${qtdTexto} ${unidade})${resto}`;
 }
 
 export interface LinhaDaRefeicao { titulo: string; detalhe: string; registrada: boolean; escolhida: DietOption | null }
@@ -60,10 +117,13 @@ export function linhaDaRefeicao(options: readonly DietOption[], day: DietDay, me
  if (comida) {
   const outra = registrada && day.consumed?.[meal]?.key === 'outra';
   const i = options.findIndex(o => o.key === comida.key);
-  const titulo = outra ? comida.name : nomeDaOpcao(comida, Math.max(0, i));
+  // Registrada: vale o nome do que foi comido (editar a opção depois não muda o dia registrado). Só quando esse nome é o
+  // do tipo de dia (cardápio gerado), o nome vem da opção do cardápio, que tem os itens (a cópia registrada não tem).
+  const nomeComido = comida.name?.trim();
+  const titulo = outra || (registrada && nomeComido && !NOMES_DO_DIA.includes(nomeComido)) ? comida.name : nomeDaOpcao(i >= 0 ? options[i] : comida, Math.max(0, i), options.length);
   return { titulo, detalhe: `${nf.format(Math.round(comida.kcal))} kcal · ${nf.format(Math.round(comida.p))} g proteína`, registrada, escolhida: outra ? null : options.find(o => o.key === comida.key) ?? escolhida };
  }
- const titulo = options.length === 2 ? `${nomeDaOpcao(options[0], 0)} ou ${minuscula(nomeDaOpcao(options[1], 1))}` : options.length === 1 ? nomeDaOpcao(options[0], 0) : 'Opção do dia ainda não escolhida';
+ const titulo = options.length === 2 ? `${nomeDaOpcao(options[0], 0, 2)} ou ${minuscula(nomeDaOpcao(options[1], 1, 2))}` : options.length === 1 ? nomeDaOpcao(options[0], 0, 1) : 'Opção do dia ainda não escolhida';
  return { titulo, detalhe: resumoDasOpcoes(options), registrada, escolhida: null };
 }
 

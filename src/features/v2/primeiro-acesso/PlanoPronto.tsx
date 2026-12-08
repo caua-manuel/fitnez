@@ -203,7 +203,7 @@ export function PlanoPronto({ answers, aparelhos, refazer, titulo, onVoltar, onF
    </section>
    {metas ? <div className="pa-metas">
     <div className="v2-card pa-meta"><span className="pa-meta-r">Calorias por dia</span><span className="pa-meta-v">{nf.format(cal!.kcal)}</span><span className="pa-meta-r">{cal!.variaPorDia ? VARIA_POR_DIA : 'todos os dias'}</span></div>
-    <div className="v2-card pa-meta"><span className="pa-meta-r">Proteína</span><span className="pa-meta-v">{s.proteinG} g</span><span className="pa-meta-r">{menu.kind === 'menu' ? `${menu.meals} refeições, A, B e C` : 'por dia'}</span></div>
+    <div className="v2-card pa-meta"><span className="pa-meta-r">Proteína</span><span className="pa-meta-v">{s.proteinG} g</span><span className="pa-meta-r">{menu.kind === 'menu' ? `${menu.meals} refeições por dia` : 'por dia'}</span></div>
    </div> : null}
    <button type="button" className="v2-card pa-data" aria-haspopup="dialog" onClick={() => setDatas(true)}>
     <span className="pa-data-textos"><span className="pa-meta-r">Começa em</span><span className="pa-data-v">{dataTexto}</span></span>

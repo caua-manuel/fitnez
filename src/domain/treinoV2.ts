@@ -4,7 +4,7 @@ import { exerciseSourceId } from './exerciseImages';
 import { manualPrescription, manualRole, manualSchedule, maxExercises, type ExerciseCatalog, type ManualDay, type ManualDraft, type ManualExercise } from './manualPlan';
 import { muscleGroupOf, type MuscleGroup } from './muscleGroups';
 import { estimateMinutes, restFor, type Role } from './planEngine';
-import { itemDoJson, tipoDoTreino, type TreinoJson } from './divisoes';
+import { itemDoJson, tipoDoTreino, treinoDaRotina, type TreinoJson } from './divisoes';
 import { LIMITS } from './limits';
 import { manualFeedback } from './manualFeedback';
 import { FIXED_KINDS, type FixedActivity } from './onboardingAnswers';
@@ -381,11 +381,8 @@ export function minutosDoTreino(plan: Plan, sessionId: string): number | null {
  return estimateMinutes(ids, {}, roles, plan.ex, 'intermediario', 'medio', 'academia', 'normal', ids.map(id => plan.ex[id]));
 }
 
-/** Treino da rotina salva num dia (segunda = 0), ou null. */
-export function sessaoDoDia(sched: readonly Payload[], dia: number): string | null {
- const d = sched[dia] as { k?: string; s?: unknown } | undefined;
- return d?.k === 'gym' && typeof d.s === 'string' ? d.s : null;
-}
+/** Treino da rotina salva num dia (segunda = 0), ou null. Lê da fonte única (divisoes.ts, T5.2). */
+export function sessaoDoDia(sched: readonly Payload[], dia: number): string | null { return treinoDaRotina(sched, dia); }
 
 // ---------- Editar treino salvo ----------
 export interface ItemEdicao { key: number; id: string | null; sourceId: string; ex: Exercise }

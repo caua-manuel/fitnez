@@ -51,5 +51,7 @@ export function faltamRefeicoes(faltam: readonly MealKey[]): string {
  return `${faltam.length === 1 ? 'Falta' : 'Faltam'} ${emLista(faltam.map(m => REFEICAO[m]))}`;
 }
 
-/** Litros com uma casa: "1,5 L". */
-export const litros = (l: number): string => `${l.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} L`;
+/** Água no mesmo formato em todo o app (T5.2): litros com vírgula, até uma casa, sem ",0": "2,5", "2", "0". */
+export const litrosTexto = (l: number): string => (Math.round(l * 10) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+/** "2,5 L". */
+export const litros = (l: number): string => `${litrosTexto(l)} L`;

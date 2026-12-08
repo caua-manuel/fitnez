@@ -3,7 +3,7 @@ import { hrefFor, type Route } from '../../../app/router';
 import { addDays, type DayIso } from '../../../domain/calendar';
 import type { MealKey } from '../../../domain/diet';
 import { isExampleTarget } from '../../../domain/dietTargets';
-import { HORARIO, linhaDaRefeicao, opcoesDoDia, tipoDoDiaTexto } from '../../../domain/dietaV2';
+import { HORARIO, linhaDaRefeicao, opcaoParaRegistrar, opcoesDoDia, tipoDoDiaTexto } from '../../../domain/dietaV2';
 import { showToast } from '../../../ui/UndoToast';
 import { IconeV2 } from '../../../ui/v2/v2';
 import { LABEL_NOTE, fmt, hasAllergy, isGeneratedDiet, visibleMeals } from '../../dieta/dietData';
@@ -65,9 +65,9 @@ function DietaDia({ dia, hoje }: { dia: DayIso; hoje: DayIso }) {
  const irPara = (d: DayIso) => { window.location.hash = hrefFor({ tab: 'dieta', day: d === hoje ? undefined : d }); };
  const link = (m: MealKey) => hrefFor({ tab: 'dieta', meal: m, day: ehHoje ? undefined : dia });
  const maisAgua = () => { const antes = dd.water; update(d => ({ ...d, water: d.water + 1 })); showToast('Água: + 500 ml', () => update(d => ({ ...d, water: antes }))); };
- // "Registrar": com a opção já escolhida, registra na hora (com Desfazer); sem escolha, abre a refeição.
+ // "Registrar": com a opção já escolhida (ou a única, T5.2), registra na hora (com Desfazer); sem escolha, abre a refeição.
  const registrar = (m: MealKey) => {
-  const op = opcoesDoDia(catalog[m], type).find(o => o.key === dd.pick[m]);
+  const op = opcaoParaRegistrar(opcoesDoDia(catalog[m], type), dd.pick[m]);
   if (!op) { window.location.hash = link(m); return; }
   const foto = snapshotMeal(m);
   mark(m, op);

@@ -1,5 +1,6 @@
 import type { Payload, StateV3 } from '../../application/repository';
 import { activityFor, anyDayTypeOf } from '../../domain/dayActivity';
+import { treinoDaRotina, treinoDoDia } from '../../domain/divisoes';
 import type { AnyDayType } from '../../domain/dayActivity';
 import { addDays, mondayOf } from '../../domain/calendar';
 import type { DayIso } from '../../domain/calendar';
@@ -30,7 +31,11 @@ export function dayTypeFor(state: StateV3, day: DayIso): AnyDayType {
  const weekday = (new Date(y, m - 1, d).getDay() + 6) % 7;
  const rec = state.history.days[day];
  const plan = state.catalog.plan;
- const act = activityFor({ sched: state.settings.sched, weekday, override: rec?.over, alt: plan.alt });
+ // T5.2: o tipo do dia (e a dica da refeição) segue o treino do dia da fonte única: a troca gravada ou o treino que a
+ // pessoa fez ou começou nesse dia vale por cima da rotina (fez Upper A num dia de perna: não é dia de perna).
+ const doDia = treinoDoDia(state.settings.sched, weekday, rec);
+ const override = doDia && doDia !== treinoDaRotina(state.settings.sched, weekday) && plan.sess[doDia] ? doDia : rec?.over;
+ const act = activityFor({ sched: state.settings.sched, weekday, override, alt: plan.alt });
  const sessionId = act.kind === 'gym' ? act.sessionId : act.kind === 'volei' ? act.altSessionId : undefined;
  return anyDayTypeOf(act, sessionId ? plan.sess[sessionId]?.name : undefined);
 }

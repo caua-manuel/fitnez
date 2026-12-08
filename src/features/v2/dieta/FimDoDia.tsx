@@ -10,7 +10,7 @@ import { BotaoVoltar } from '../../../ui/v2/v2';
 import { visibleMeals } from '../../dieta/dietData';
 import { useDietDay } from '../../dieta/useDietDay';
 import { OutraCoisa } from './RefeicaoV2';
-import { AnelAgua, NOME, litrosTexto } from './comum';
+import { AnelAgua, NOME, litros as litrosL, litrosTexto } from './comum';
 
 // Fim do dia (html/r3/05): aberto pelo lembrete das 20h30 (#dieta/fim-do-dia). Um toque registra a refeição com a
 // opção tocada; "Outra coisa" abre o registro livre. A lista é a das refeições sem registro quando a tela abriu.
@@ -43,13 +43,13 @@ export function FimDoDia({ dia }: { dia: DayIso }) {
    {lista.map(m => <section key={m} className="dv2-card dv2-fim-ref" aria-label={NOME[m]}>
     <h2 className="dv2-fim-nome">{NOME[m]} · {HORARIO[m]}</h2>
     <div className="dv2-chips">
-     {opcoesDoDia(catalog[m], type).map((o, i) => <button key={o.key} type="button" className="dv2-chip" aria-pressed={Boolean(dd.eaten[m]) && dd.consumed?.[m]?.key === o.key} onClick={() => tocar(m, o, nomeDaOpcao(o, i))}>{nomeDaOpcao(o, i)}</button>)}
+     {opcoesDoDia(catalog[m], type).map((o, i, l) => <button key={o.key} type="button" className="dv2-chip" aria-pressed={Boolean(dd.eaten[m]) && dd.consumed?.[m]?.key === o.key} onClick={() => tocar(m, o, nomeDaOpcao(o, i, l.length))}>{nomeDaOpcao(o, i, l.length)}</button>)}
      <button type="button" className="dv2-chip" aria-pressed={Boolean(dd.eaten[m]) && dd.consumed?.[m]?.key === 'outra'} aria-haspopup="dialog" onClick={() => setOutra(m)}>Outra coisa</button>
     </div>
    </section>)}
    <section className="dv2-card dv2-agua" aria-label="Água">
     <AnelAgua litros={litros} meta={target.waterL} size={40} />
-    <span className="dv2-agua-texto"><span className="dv2-agua-v">{falta > 0 ? `Faltam ${falta} ml de água` : 'Meta de água batida'}</span><span className="dv2-mudo dv2-p num">{litrosTexto(litros)} de {litrosTexto(target.waterL)} L</span></span>
+    <span className="dv2-agua-texto"><span className="dv2-agua-v">{falta > 0 ? `Faltam ${litrosL(falta / 1000)} de água` : 'Meta de água batida'}</span><span className="dv2-mudo dv2-p num">{litrosTexto(litros)} de {litrosTexto(target.waterL)} L</span></span>
     <button type="button" className="dv2-btn-agua" onClick={maisAgua}>+ 500 ml</button>
    </section>
   </div>

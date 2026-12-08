@@ -1,6 +1,6 @@
 import type { Exercise, Payload } from '../application/repository';
 import { activityFor, anyDayTypeOf, type AnyDayType } from './dayActivity';
-import { DIAS_SEMANA, exercicioDoCatalogo, rascunhoDaDivisao, recomendarDivisao, tipoDoTreino, type DivisaoJson } from './divisoes';
+import { DIAS_SEMANA, exercicioDoCatalogo, rascunhoDaDivisao, recomendarDivisao, semanaNaOrdem, tipoDoTreino, type DivisaoJson } from './divisoes';
 import { exerciseSourceId } from './exerciseImages';
 import type { ManualDraft } from './manualPlan';
 import { distributeTrainingWeek, fixedWeek, isMinor, isOlder, planBlockedReason, safetyFlagsOf } from './onboarding';
@@ -44,15 +44,20 @@ export function semanaComAtividades(div: DivisaoJson, a: Pick<OnboardingAnswers,
  const seq = Array.from({ length: a.daysPerWeek }, (_, i) => (i < ordem.length ? ordem[i] : obrigatorios[i % obrigatorios.length]));
  const ids = seq.map(String);
  const tipo = (id: string) => tipoDoTreino(div.treinos[Number(id)].nome);
- const { sched } = distributeTrainingWeek(fixedWeek(a), ids, id => tipo(id) === 'pernas', id => tipo(id) === 'pernas' || tipo(id) === 'inteiro');
+ const fixos = fixedWeek(a);
+ const { sched } = distributeTrainingWeek(fixos, ids, id => tipo(id) === 'pernas', id => tipo(id) === 'pernas' || tipo(id) === 'inteiro');
  // A troca de dias pode deixar o B antes do A: dentro de cada tipo (pernas ou não), os treinos seguem a ordem do JSON.
  const week = sched.map(d => (d.k === 'gym' ? Number(d.s) : null));
  for (const pernas of [true, false]) {
   const dias = week.map((t, d) => (t !== null && (tipo(String(t)) === 'pernas') === pernas ? d : -1)).filter(d => d >= 0);
   const ordemTipo = seq.filter(t => (tipo(String(t)) === 'pernas') === pernas);
-  dias.forEach((d, i) => { week[d] = ordemTipo[i]; sched[d] = { k: 'gym', s: String(ordemTipo[i]) }; });
+  dias.forEach((d, i) => { week[d] = ordemTipo[i]; });
  }
- return { week, sched };
+ // T5.2: a semana começa pelo treino A da divisão (Upper A antes de Lower A), com as mesmas regras de pernas.
+ const t = (i: number) => tipo(String(i));
+ const naOrdem = semanaNaOrdem(week, seq, fixos.map(x => x !== null), i => t(i) === 'pernas', i => t(i) === 'pernas' || t(i) === 'inteiro');
+ const rotina: Payload[] = fixos.map((x, d) => (x ? { ...x } : naOrdem[d] !== null ? { k: 'gym', s: String(naOrdem[d]) } : { k: 'rest' }));
+ return { week: naOrdem, sched: rotina };
 }
 
 /** Ids de origem que o plano deve evitar: aparelhos marcados em Q4 e regiões com dor em Q7 (mesma lista do motor). */

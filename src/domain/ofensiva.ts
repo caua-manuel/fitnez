@@ -21,6 +21,8 @@ function cumprido(rec: DayRecord | undefined, kind: unknown): boolean {
  * Ofensiva calculada do histórico, sem nada guardado. Dia planejado = academia ou atividade fixa da rotina, a partir do
  * início do plano. Cada semana (segunda a domingo) tem 1 escudo: a 1ª falta não quebra nem soma; a 2ª zera.
  * Hoje ainda não cumprido não quebra. Descanso e dias livres não contam.
+ * T5.2: um treino concluído antes da data de início também conta (concluiu hoje, a ofensiva já mostra 1); antes do
+ * início, dia sem treino não quebra nem gasta escudo.
  */
 export function ofensiva({ days, sched, start, today }: { days: Record<DayIso, DayRecord>; sched: readonly Payload[]; start: DayIso; today: DayIso }): Ofensiva {
  const segunda = mondayOf(today);
@@ -35,7 +37,8 @@ export function ofensiva({ days, sched, start, today }: { days: Record<DayIso, D
    const kind: unknown = sched[i]?.k;
    const valido = dia >= start;
    let estado: EstadoDia = 'livre';
-   if (valido && dia <= today && cumprido(days[dia], kind)) {
+   const conta = dia <= today && (valido ? cumprido(days[dia], kind) : listWorkouts(days[dia]).some(w => w.status === 'done'));
+   if (conta) {
     atual += 1; maior = Math.max(maior, atual);
     if (dia === today) hojeConta = true;
     estado = 'feito';

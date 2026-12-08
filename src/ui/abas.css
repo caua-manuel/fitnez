@@ -6,8 +6,10 @@
 @media(hover:hover) and (pointer:fine){.abas a:not([aria-current=page]):hover{color:var(--fz-ink)}}
 @media(min-width:48rem){.abas{left:50%;right:auto;width:calc(var(--sheet-width) - 32px);transform:translateX(-50%)}}
 
-/* R2 seção 0.1: a página termina acima da barra de abas (24 + 71 px) e, com treino aberto, acima da barra do treino também. */
-body:has(.abas) main#conteudo{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+/* R2 seção 0.1: a página termina acima da barra de abas e, com treino aberto, acima da barra do treino também.
+   T5.2: espaço embaixo = distância da barra ao fim da tela + altura da barra + respiro. */
+:root{--abas-fundo:24px;--abas-altura:72px;--abas-respiro:32px}
+body:has(.abas) main#conteudo{padding-bottom:calc(var(--abas-fundo) + var(--abas-altura) + var(--abas-respiro) + env(safe-area-inset-bottom))}
 body:has(.r1-open-workout) main#conteudo{padding-bottom:calc(224px + env(safe-area-inset-bottom))}
-html:has(.abas){scroll-padding-bottom:120px}
+html:has(.abas){scroll-padding-bottom:calc(var(--abas-fundo) + var(--abas-altura) + var(--abas-respiro))}
 html:has(.r1-open-workout){scroll-padding-bottom:224px}

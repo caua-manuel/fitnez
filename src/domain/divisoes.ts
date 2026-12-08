@@ -1,9 +1,10 @@
 import seed from '../../data/plan.json';
-import type { Exercise } from '../application/repository';
+import type { DayRecord, Exercise, Payload } from '../application/repository';
 import { ilustracaoId } from './exerciseImages';
 import type { ManualDayType, ManualDraft, ManualExercise } from './manualPlan';
 import { muscleGroupOf, type MuscleGroup } from './muscleGroups';
 import type { Duration, Experience, OnboardingAnswers, Place } from './onboarding';
+import { listWorkouts } from './workoutRecord';
 
 // As 6 divisões do dono (docs/redesenho/assets/divisoes-padrao.json, copiado em src/data/divisoes-padrao.json).
 // Os números entram exatamente como estão no JSON: nada é arredondado nem "melhorado".
@@ -143,6 +144,69 @@ export function semanaDaDivisao(div: DivisaoJson): (number | null)[] {
   const i = id ? div.treinos.findIndex(t => t.id === id) : -1;
   return i < 0 ? null : i;
  });
+}
+
+// ---------- Qual treino cai em cada dia (T5.2: fonte única) ----------
+// A rotina gravada (settings.sched) diz o treino de cada dia da semana; a troca do dia (over) e o treino que a pessoa
+// realmente fez ou começou valem por cima dela. Início, aba Treino, Dieta (tipo do dia e dica da refeição) e Plano pronto
+// leem daqui, para nenhuma tela dizer um treino e outra tela outro.
+
+/** Treino da rotina num dia da semana (segunda = 0), ou null. */
+export function treinoDaRotina(sched: readonly Payload[], dia: number): string | null {
+ const d = sched[dia] as { k?: string; s?: unknown } | undefined;
+ return d?.k === 'gym' && typeof d.s === 'string' ? d.s : null;
+}
+
+/**
+ * Treino do dia: o da rotina, ou a troca gravada (over); se a pessoa fez ou começou outro treino nesse dia, vale o que
+ * ela fez (concluído antes de começado). Sem treino: null.
+ */
+export function treinoDoDia(sched: readonly Payload[], dia: number, registro?: DayRecord | null): string | null {
+ const over = typeof registro?.over === 'string' && registro.over ? registro.over : null;
+ const previsto = over ?? treinoDaRotina(sched, dia);
+ const feitos = listWorkouts(registro);
+ if (!feitos.length || (previsto && feitos.some(w => w.sessionId === previsto))) return previsto;
+ return (feitos.find(w => w.status === 'done') ?? feitos[0]).sessionId;
+}
+
+/**
+ * Semana na ordem da divisão (T5.2): o primeiro dia de treino recebe o treino A, depois B... (Upper A antes de Lower A).
+ * Base: a semana que o distribuidor montou. Se ela já está na ordem, fica. Senão, procura nos dias livres a semana na ordem
+ * que respeita as mesmas regras de segurança (ADR 012): pernas nunca no dia nem na véspera de atividade fixa, e treinos
+ * com pernas nunca em dias seguidos. Prefere manter os dias da base, depois começar mais cedo, depois menos dias
+ * seguidos de treino. Sem semana assim, fica a base.
+ */
+export function semanaNaOrdem(base: readonly (number | null)[], seq: readonly number[], ocupado: readonly boolean[], ehPerna: (t: number) => boolean, temPerna: (t: number) => boolean): (number | null)[] {
+ const dias = (w: readonly (number | null)[]) => w.map((t, d) => (t === null ? -1 : d)).filter(d => d >= 0);
+ const emOrdem = (w: readonly (number | null)[]) => { const ds = dias(w); return ds.length === seq.length && ds.every((d, i) => w[d] === seq[i]); };
+ if (emOrdem(base)) return [...base];
+ const valida = (w: readonly (number | null)[]) => w.every((t, d) => {
+  if (t === null) return true;
+  if (ocupado[d]) return false;
+  if (ehPerna(t) && ocupado[(d + 1) % 7]) return false;
+  const prox = w[(d + 1) % 7];
+  return !(temPerna(t) && prox !== null && prox !== undefined && temPerna(prox));
+ });
+ const livres = [0, 1, 2, 3, 4, 5, 6].filter(d => !ocupado[d]);
+ const naBase = new Set(dias(base));
+ /** Comparação em ordem: o primeiro critério diferente decide. */
+ const menor = (a: number[], b: number[]) => { const i = a.findIndex((x, j) => x !== b[j]); return i >= 0 && a[i] < b[i]; };
+ let melhor: (number | null)[] | null = null;
+ let nota: number[] = [];
+ const combinar = (ini: number, escolhidos: number[]) => {
+  if (escolhidos.length === seq.length) {
+   const w: (number | null)[] = Array(7).fill(null);
+   escolhidos.forEach((d, i) => { w[d] = seq[i]; });
+   if (!valida(w)) return;
+   const seguidos = escolhidos.filter(d => w[(d + 1) % 7] !== null).length;
+   const n = [-escolhidos.filter(d => naBase.has(d)).length, escolhidos[0], seguidos];
+   if (!melhor || menor(n, nota)) { melhor = w; nota = n; }
+   return;
+  }
+  for (let k = ini; k < livres.length; k++) combinar(k + 1, [...escolhidos, livres[k]]);
+ };
+ if (seq.length <= livres.length) combinar(0, []);
+ return melhor ?? [...base];
 }
 
 /** Rascunho editável a partir de uma divisão do dono (Montar → Semana → Revisão). */
