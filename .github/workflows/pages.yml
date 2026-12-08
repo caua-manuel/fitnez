@@ -16,7 +16,8 @@ concurrency:
 jobs:
   verificar-e-construir:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 30 (antes 20): o check agora roda o test:v2 (112 testes) antes da suíte inteira do Playwright.
+    timeout-minutes: 30
     env:
       # Base real do repositório (nome: fitnez); build, e2e e artefato usam a mesma.
       VITE_BASE_PATH: /fitnez/
@@ -40,10 +41,11 @@ jobs:
         run: npm ci
       - name: Verificar dependências conhecidas
         run: npm audit --audit-level=moderate
-      - name: Verificar tipos, testes e artefato
-        run: npm run check
+      # O check inclui o test:v2 (Playwright, desde a T1 do redesenho v2): o Chromium precisa estar instalado antes.
       - name: Instalar Chromium de teste
         run: npx playwright install --with-deps chromium
+      - name: Verificar tipos, testes e artefato
+        run: npm run check
       - name: Testar fluxos e modo offline no navegador
         run: npm run test:e2e
       - name: Guardar relatório e traces do Playwright
