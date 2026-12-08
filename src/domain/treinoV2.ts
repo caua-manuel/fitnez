@@ -4,7 +4,7 @@ import { exerciseSourceId } from './exerciseImages';
 import { manualPrescription, manualRole, manualSchedule, maxExercises, type ExerciseCatalog, type ManualDay, type ManualDraft, type ManualExercise } from './manualPlan';
 import { muscleGroupOf, type MuscleGroup } from './muscleGroups';
 import { estimateMinutes, restFor, type Role } from './planEngine';
-import { itemDoJson, tipoDoTreino, treinoDaRotina, type TreinoJson } from './divisoes';
+import { itemDoJson, rirPorExercicio, tipoDoTreino, treinoDaRotina, type TreinoJson } from './divisoes';
 import { LIMITS } from './limits';
 import { manualFeedback } from './manualFeedback';
 import { FIXED_KINDS, type FixedActivity } from './onboardingAnswers';
@@ -197,7 +197,7 @@ export function trocarItem(draft: ManualDraft, dia: number, key: number, novo: s
   const lista = [antigo, ...pares];
   return {
    key: item.key, sourceId: novo, prescription: { sets: [...atual.s], reps: [...atual.r] },
-   ...(item.setsMin !== undefined ? { setsMin: item.setsMin } : {}), ...(item.rir ? { rir: item.rir } : {}),
+   ...(item.setsMin !== undefined ? { setsMin: item.setsMin } : {}), ...(item.rir ? { rir: item.rir } : {}), ...(item.semRir ? { semRir: true as const } : {}),
    alt: lista.map(([a]) => a), altNames: lista.map(([, n]) => n),
   };
  });
@@ -253,7 +253,9 @@ export function novoTreinoEmBranco(draft: ManualDraft): ManualDraft {
 export function adicionarTreinoPronto(draft: ManualDraft, treino: TreinoJson): ManualDraft {
  if (draft.days.length >= tetoTreinos(draft)) return draft;
  let key = draft.nextExercise;
- const exercises = treino.ex.map(ex => itemDoJson(ex, key++));
+ // T5.4: o chip Core e os treinos com RIR por exercício marcam os exercícios sem RIR (não recebem o RIR da semana).
+ const porExercicio = treino.id === 'core' || rirPorExercicio([treino]);
+ const exercises = treino.ex.map(ex => itemDoJson(ex, key++, porExercicio));
  return { ...draft, nextExercise: key, days: [...draft.days, { name: nomeLivre(draft, treino.nome), type: tipoDoTreino(treino.nome), ...(treino.foco ? { focus: treino.foco } : {}), exercises }] };
 }
 

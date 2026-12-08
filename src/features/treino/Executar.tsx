@@ -408,7 +408,9 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
  const swaps = (state.history.days[day]?.swaps ?? {}) as Record<string, string>;
  const original = Object.keys(swaps).find(k => swaps[k] === exId) ?? exId;
  // RIR do exercício (divisões do dono, ADR 021) vale no lugar do RIR da semana; numa troca só de hoje vale o do original.
- const rirNow = ex.rir ?? plan.ex[original]?.rir ?? rirSequence(plan)[week] ?? '';
+ // T5.4: exercício sem RIR na divisão (semRir) não recebe o RIR da semana.
+ const semRir = ex.rir === undefined && (ex.semRir || plan.ex[original]?.semRir) && plan.ex[original]?.rir === undefined;
+ const rirNow = semRir ? '' : ex.rir ?? plan.ex[original]?.rir ?? rirSequence(plan)[week] ?? '';
  const answers = state.settings.onboarding?.answers;
  const note = ((state.settings.exerciseNotes ?? {}) as Record<string, string>)[exId];
  const hasWarm = list.some(s => s.kind === 'warm');

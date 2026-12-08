@@ -49,9 +49,10 @@ export function Editar({ id }: { id: string | null }) {
  const trocar = (key: number, novo: string) => {
   const atual = edicao.itens[indice(key)]!, base = catalogo[novo]!;
   const ex: Exercise = { ...structuredClone(base), s: [...atual.ex.s], r: [...atual.ex.r] };
-  delete ex.alt; delete ex.nota; delete ex.smin; delete ex.rir;
+  delete ex.alt; delete ex.nota; delete ex.smin; delete ex.rir; delete ex.semRir;
   if (atual.ex.rest !== undefined) ex.rest = atual.ex.rest;
   if (atual.ex.rir !== undefined) ex.rir = atual.ex.rir;
+  if (atual.ex.semRir) ex.semRir = true;
   setEdicao({ ...edicao, itens: edicao.itens.map(i => i.key === key ? { key, id: null, sourceId: novo, ex } : i) });
  };
  const salvar = async () => {

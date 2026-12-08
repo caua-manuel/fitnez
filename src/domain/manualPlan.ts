@@ -24,6 +24,8 @@ export interface ManualExercise {
  name?: string;
  setsMin?: number;
  rir?: string;
+ /** T5.4: o JSON da divisão não dá RIR a este exercício: ele não recebe o RIR da semana. */
+ semRir?: true;
  alt?: string[];
  altNames?: string[];
  note?: string;
@@ -162,6 +164,7 @@ export function manualPrescription(draft: ManualDraft, item: ManualExercise, cat
 function withV2Fields(exercise: Exercise, item: ManualExercise): Exercise {
  if (item.name?.trim()) exercise.n = item.name.trim();
  if (item.rir) exercise.rir = item.rir; else delete exercise.rir;
+ if (item.semRir) exercise.semRir = true; else delete exercise.semRir;
  if (item.note) exercise.nota = item.note; else delete exercise.nota;
  delete exercise.alt;
  if (item.setsMin !== undefined && item.setsMin < Math.max(...exercise.s)) {
@@ -220,7 +223,7 @@ export function manualPlanForMerge(draft: ManualDraft, catalog: ExerciseCatalog,
    const alt = (item.alt ?? []).filter(a => Object.hasOwn(catalog, a) && a !== item.sourceId).map(a => {
     const altSource = exerciseSourceId(a);
     const altId = exerciseId(/^[a-z0-9_][a-z0-9_-]{0,19}$/.test(altSource) ? `-${altSource}` : '');
-    plan.ex[altId] = manualPrescription(draft, { key: item.key, sourceId: a, prescription: item.prescription, rir: item.rir }, catalog);
+    plan.ex[altId] = manualPrescription(draft, { key: item.key, sourceId: a, prescription: item.prescription, rir: item.rir, ...(item.semRir ? { semRir: true as const } : {}) }, catalog);
     return altId;
    });
    if (alt.length) exercise.alt = alt;

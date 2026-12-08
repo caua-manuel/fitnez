@@ -56,7 +56,8 @@ export function Detalhe({ id }: { id: string }) {
      const ex = plan.ex[exId];
      if (!ex) return <li key={exId} className="td-linha"><span className="td-num">{i + 1}</span><span className="td-texto"><span className="td-nome">Exercício removido</span></span></li>;
      const p = setsForWeek(ex, week);
-     const rir = ex.rir ?? rirSemana;
+     // T5.4: exercício sem RIR na divisão (semRir) não recebe o RIR da semana.
+     const rir = ex.rir ?? (ex.semRir ? '' : rirSemana);
      return <li key={exId} className="td-linha">
       <span className="td-num" aria-hidden="true">{i + 1}</span>
       <Miniatura id={exId} ex={ex} size={52} raio={14} />

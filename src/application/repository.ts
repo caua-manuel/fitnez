@@ -7,7 +7,9 @@ export type JsonValue = null | boolean | number | string | JsonValue[] | { [key:
 export type Payload = Record<string, any>;
 export interface Exercise extends Payload { n: string; s: number[]; r: string[]; m: string; t?: string; rest?: number;
  /** ADR 021 (redesenho v2), opcionais: RIR do exercício (no lugar do RIR da semana), mínimo de séries ("1–2"), nota de cuidado e ids das alternativas no plano. */
- rir?: string; smin?: number; nota?: string; alt?: string[] }
+ rir?: string; smin?: number; nota?: string; alt?: string[];
+ /** T5.4: sem RIR na divisão do dono (Pallof press, Prancha): não recebe o RIR da semana; mostra só séries × repetições ou tempo. */
+ semRir?: boolean }
 export interface Session extends Payload { name: string; sub?: string; min?: string; ex: string[] }
 export interface Plan extends Payload { ex: Record<string, Exercise>; sess: Record<string, Session>; order: string[]; alt?: string; cond?: string[]; /** RIR por semana (12 textos); lido via rirSequence, que cai no padrão se inválido. */ rir?: string[] }
 export type WorkoutFeel = 'leve' | 'medida' | 'pesado';

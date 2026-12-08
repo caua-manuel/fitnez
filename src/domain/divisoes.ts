@@ -120,8 +120,13 @@ export function seriesDoJson(texto: string): { series: number; min?: number } {
 const TIPO_POR_NOME: [RegExp, ManualDayType][] = [[/full body/i, 'inteiro'], [/lower|legs|perna|membros/i, 'pernas'], [/push|peito/i, 'empurrar'], [/pull|costas/i, 'puxar'], [/upper|tronco/i, 'superior']];
 export function tipoDoTreino(nome: string): ManualDayType { return TIPO_POR_NOME.find(([re]) => re.test(nome))?.[1] ?? 'outro'; }
 
-/** Um exercício do JSON vira um item do rascunho com a prescrição exata. */
-export function itemDoJson(ex: ExercicioJson, key: number): ManualExercise {
+/**
+ * Um exercício do JSON vira um item do rascunho com a prescrição exata. T5.4: `rirPorExercicio` diz se a origem dá RIR
+ * exercício por exercício (Upper/Lower, Por grupos, o chip Core); lá, o exercício sem RIR no JSON (Pallof press, Prancha)
+ * fica marcado `semRir` e não recebe o RIR da semana. As divisões sem RIR em nenhum exercício (Full body, PPL,
+ * Tronco/Membros) continuam com o RIR da semana, que traz a sequência de segurança dos iniciantes (nunca abaixo de 2).
+ */
+export function itemDoJson(ex: ExercicioJson, key: number, rirPorExercicio = false): ManualExercise {
  const id = idDoNome(ex.nome);
  if (!id) throw new Error(`Exercício sem ligação no catálogo: ${ex.nome}`);
  const { series, min } = seriesDoJson(ex.series);
@@ -131,7 +136,7 @@ export function itemDoJson(ex: ExercicioJson, key: number): ManualExercise {
   key, sourceId: id, name: ex.nome,
   prescription: { sets: [series, series, series], reps: [reps, reps, reps] },
   ...(min !== undefined ? { setsMin: min } : {}),
-  ...(ex.rir ? { rir: ex.rir } : {}),
+  ...(ex.rir ? { rir: ex.rir } : rirPorExercicio ? { semRir: true as const } : {}),
   ...(alt.length ? { alt, altNames: [...ex.alternativas] } : {}),
   ...(ex.nota ? { note: ex.nota } : {}),
  };
@@ -215,12 +220,15 @@ export function semanaDentroDasRegras(base: readonly (number | null)[], ocupado:
  return melhor ?? [...base];
 }
 
+/** A origem dá RIR exercício por exercício (algum exercício tem RIR no JSON)? */
+export function rirPorExercicio(treinos: readonly TreinoJson[]): boolean { return treinos.some(t => t.ex.some(e => !!e.rir)); }
+
 /** Rascunho editável a partir de uma divisão do dono (Montar → Semana → Revisão). */
 export function rascunhoDaDivisao(div: DivisaoJson, perfil: { experience: Experience; duration: Duration; place: Place }): ManualDraft {
  let key = 1;
  const days = div.treinos.map(t => ({
   name: t.nome, type: tipoDoTreino(t.nome), ...(t.foco ? { focus: t.foco } : {}), ...(t.opcional ? { optional: true } : {}),
-  exercises: t.ex.map(ex => itemDoJson(ex, key++)),
+  exercises: t.ex.map(ex => itemDoJson(ex, key++, rirPorExercicio(div.treinos))),
  }));
  return { ...perfil, days, nextExercise: key, week: semanaDaDivisao(div), title: div.nome, origin: div.id };
 }
