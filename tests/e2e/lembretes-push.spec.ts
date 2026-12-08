@@ -52,7 +52,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     calls.push({ method: request.method(), route: new URL(request.url()).pathname, body: request.postDataJSON(), bearer: (await request.allHeaders()).authorization });
     await route.fulfill({ status: fail ? 503 : 204, headers: { 'Access-Control-Allow-Origin': '*' } });
    });
-   await page.goto('#perfil');
+   // T5.6: o Perfil só abre com plano (sem plano, o app fica nas Boas-vindas); antes, um plano sintético.
+   await importBackup(page, backupFile());
+   // Abertura limpa no Perfil (sem o foco do título da troca de tela, que vem depois de restaurar).
+   await page.goto('#perfil'); await page.reload();
    const treino = page.getByRole('switch', { name: 'Treino do dia' });
    const dieta = page.getByRole('switch', { name: 'Anotar a comida' });
    const horario = page.getByRole('combobox', { name: 'Horário de Treino do dia' });
@@ -81,7 +84,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
    await expect.poll(() => calls.at(-1)?.route).toBe('/v1/teste');
    const section = page.getByRole('group', { name: 'Lembretes diários' });
    await section.scrollIntoViewIfNeeded();
-   await page.getByRole('combobox', { name: 'Horário de Anotar a comida' }).focus();
+   // Perfil v2 (T5): cada linha tem horário e depois o interruptor; o Tab chega em "Enviar teste" a partir do interruptor
+   // de "Anotar a comida" (antes, a partir do horário). Achado na publicação: localmente este teste fica pulado.
+   await dieta.focus();
    await page.keyboard.press('Tab');
    await expect(sendTest).toBeFocused();
    await expect(sendTest).toHaveCSS('outline-style', 'solid');
@@ -110,6 +115,8 @@ test('service worker lê o resumo local atualizado e mostra o lembrete', async (
   'Access-Control-Allow-Headers': 'Authorization, Content-Type',
   'Access-Control-Allow-Methods': 'PUT, DELETE, POST, OPTIONS',
  } }));
+ // T5.6: o Perfil só abre com plano (sem plano, o app fica nas Boas-vindas); antes, um plano sintético.
+ await importBackup(page, backupFile());
  await page.goto('#perfil');
  const dieta = page.getByRole('switch', { name: 'Anotar a comida' });
  await dieta.click();
