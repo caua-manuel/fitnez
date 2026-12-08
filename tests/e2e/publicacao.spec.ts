@@ -152,8 +152,8 @@ test.describe('Apagar todos os meus dados', () => {
   const before = await stored(page);
   await open(page);
   await first(page).getByRole('button', { name: 'Continuar' }).click();
-  await last(page).getByRole('button', { name: 'Apagar tudo' }).click();
-  // O app recarrega em Início e, sem data de início escolhida, oferece a escolha de novo.
+  // O app recarrega. T5.6: sem plano, as Boas-vindas já aparecem antes da recarga; espera a página nova para ler o banco.
+  await Promise.all([page.waitForEvent('load'), last(page).getByRole('button', { name: 'Apagar tudo' }).click()]);
   await expect(welcome(page)).toBeVisible();
   const after = await stored(page);
   expect(after.settings.profile ?? null).toBeNull();
