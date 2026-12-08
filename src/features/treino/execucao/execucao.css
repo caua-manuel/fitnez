@@ -355,7 +355,8 @@ main:has(.r1-screen) {
 
 .r1-rest {
   position: relative;
-  overflow: hidden;
+  /* T5.5: clip (e não hidden) para o rodapé preso (.r1-bottom, sticky) continuar visível em telas baixas. */
+  overflow: clip;
   gap: 16px;
   --glow-top: 150px;
   --glow-width: 360px;
@@ -688,9 +689,29 @@ button.r1-total:is(:hover,:focus-visible) {
   display: grid;
   gap: 10px;
   margin-top: 4px;
+  /* T5.5 (375 × 667): os botões ficam presos no pé da folha; a lista rola por trás deles. */
+  position: sticky;
+  bottom: calc(-22px - env(safe-area-inset-bottom));
+  margin-inline: -16px;
+  margin-bottom: calc(-22px - env(safe-area-inset-bottom));
+  padding: 12px 16px calc(22px + env(safe-area-inset-bottom));
+  background: var(--fz-page);
+  box-shadow: 0 -10px 16px -12px rgb(0 0 0 / .25);
 }
 
 .r1-exercise-name .r1-nota {
   color: var(--fz-on-warning-soft);
   font-weight: 700;
 }
+
+/* T5.5: telas baixas (375 × 667). A foto e o anel encolhem para a tabela de séries e a próxima série caberem; a sombra
+   no rodapé preso mostra que há mais conteúdo rolando por trás. */
+@media (max-height: 720px) {
+  .r1-art { height: 120px; }
+  .r1-art .r1-foto { width: 120px !important; height: 120px !important; }
+  .r1-art .r1-foto > * { width: 100%; height: 100%; }
+  .r1-ring-wrap { height: 236px; }
+  .r1-ring { width: 224px; height: 224px; }
+  .r1-rest-frango { transform: scale(.8); transform-origin: bottom right; }
+}
+.r1-bottom { box-shadow: 0 -10px 16px -12px rgb(0 0 0 / .25); }

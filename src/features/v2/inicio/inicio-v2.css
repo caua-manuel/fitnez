@@ -27,6 +27,7 @@
 .ini-semana li.is-hoje{color:var(--fz-ink);font-weight:800}
 .ini-bola{width:34px;height:34px;border-radius:50%;border:3px solid var(--fz-field);box-sizing:border-box;display:flex;align-items:center;justify-content:center}
 .ini-bola.e-feito{border-color:var(--fz-brand);background:var(--fz-brand-soft)}
+.ini-semana li.is-hoje .ini-bola.e-feito{background:var(--fz-brand)} /* T5.5: dia de hoje feito preenchido, igual ao Concluído */
 .ini-bola.e-livre{border:3px dashed var(--fz-lavender)}
 .ini-bola.e-hoje{border-color:var(--fz-flame)}
 .ini-bola.e-planejado{border-color:var(--fz-field)}

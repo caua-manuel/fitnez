@@ -5,7 +5,7 @@ import { FREE_SESSION_ID } from '../../../domain/weekStreak';
 import { atividadeCurta } from '../../../domain/dayActivity';
 import { muscleGroupOf, GROUP_LABEL } from '../../../domain/muscleGroups';
 import {
- DIAS_LONGOS, FILTROS_BIBLIOTECA, LETRA_DIA, diaDaSemana, minutosDoTreino, nomeCurto, passaFiltro, quandoFoiFeito, rascunhoProprio, sessaoDoDia, ultimoFeito,
+ DIAS_LONGOS, FILTROS_BIBLIOTECA, LETRA_DIA, diaDaSemana, minutosDoTreino, naProximaVez, nomeCurto, passaFiltro, quandoFoiFeito, rascunhoProprio, sessaoDoDia, ultimoFeito,
  type FiltroBiblioteca,
 } from '../../../domain/treinoV2';
 import { usePlanEditor } from '../../treino/planActions';
@@ -13,6 +13,8 @@ import { normalize, todayIso } from '../../treino/util';
 import { ComoFazerSheet } from '../../treino/lazy';
 import { Confirmar, IconeV2, MenuAcoes, Miniatura, Segmentado } from '../../../ui/v2/v2';
 import { catalogoDe, definirRascunho, limparEdicao, perfilDe } from './estado';
+import { listWorkouts } from '../../../domain/workoutRecord';
+import { inicioQueConta } from '../../../domain/planStart';
 
 type Secao = 'plano' | 'biblioteca';
 let ultimaSecao: Secao = 'plano';
@@ -48,6 +50,10 @@ function MeuPlano() {
  const treinosNaSemana = dias.filter(Boolean).length;
  const idHoje = dias[diaHoje];
  const ids = plan.order.filter(id => plan.sess[id]);
+ const primeiroDia = inicioQueConta(state.settings, hoje);
+ const feitoHoje = new Set(listWorkouts(state.history.days[hoje]).filter(w => w.status === 'done').map(w => w.sessionId));
+ // T5.5: treino que caiu antes do início do plano nesta semana: "na próxima <dia>" em vez de "ainda não feito".
+ const quando = (id: string) => { const ult = ultimoFeito(state.history.days, id); return ult ? quandoFoiFeito(ult, hoje) : naProximaVez(dias.flatMap((d, i) => d === id ? [i] : []), hoje, primeiroDia) ?? quandoFoiFeito(ult, hoje); };
  const nomeMenu = menu ? plan.sess[menu]?.name ?? '' : '';
  return <>
   <div className="tm-semana">
@@ -63,7 +69,7 @@ function MeuPlano() {
    const min = minutosDoTreino(plan, id);
    return <div key={id} className={`tm-card${eHoje ? ' hoje' : ''}`}>
     <a className="tm-card-link" href={hrefFor({ tab: 'treino', view: 'detalhe', id })}>
-     <span className="tm-card-l1"><span className="tm-card-nome">{s.name}</span>{eHoje ? <span className="tm-hoje">Hoje</span> : <span className="tm-quando">{quandoFoiFeito(ultimoFeito(state.history.days, id), hoje)}</span>}</span>
+     <span className="tm-card-l1"><span className="tm-card-nome">{s.name}</span>{eHoje ? <span className="tm-hoje">{feitoHoje.has(id) ? 'Feito' : 'Hoje'}</span> : <span className="tm-quando">{quando(id)}</span>}</span>
      <span className="tm-card-l2">
       <span className="tm-minis">{s.ex.slice(0, 3).map(e => <Miniatura key={e} id={e} ex={plan.ex[e]} size={40} raio={12} classe="tm-mini" />)}</span>
       <span className="tm-card-info">{plural(s.ex.length, 'exercício', 'exercícios')}{min ? ` · ${min} min` : ''}</span>

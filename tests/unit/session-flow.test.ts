@@ -27,7 +27,8 @@ describe('fluxo da sessão', () => {
     expect(exerciseStatus(rows, 'A', meta)).toBe('pulado');
     expect(pending(['A', 'B'], rows, meta)).toEqual([{ exId: 'A', reason: 'faltam 2 séries' }, { exId: 'B', reason: 'não feito' }]);
     expect(exerciseStatus(rows, 'A', unskipExercise(meta, 'A'))).toBe('em andamento');
-    expect(progress(['A', 'B'], rows, meta)).toEqual({ done: 0, total: 2 });
+    // T5.5: regra única de exercício feito (pelo menos 1 série concluída), a mesma do Treino concluído.
+    expect(progress(['A', 'B'], rows, meta)).toEqual({ done: 1, total: 2 });
   });
 
   it('reordena dois exercícios e permite desfazer', () => {

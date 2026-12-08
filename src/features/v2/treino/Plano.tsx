@@ -103,7 +103,7 @@ export function Revisao() {
     <div className="rv-series-topo"><span className="rv-series-titulo">Séries por semana</span><span className="rv-series-nota">contando o mínimo</span></div>
     {series.map(r => <div key={r.grupo} className="rv-linha">
      <span className="rv-grupo">{r.grupo}</span>
-     <div className="rv-barra" role="img" aria-label={`${r.grupo}: ${r.series} séries`}><span style={{ width: `${Math.min(100, (r.series / 20) * 100)}%` }} /></div>
+     <div className="rv-barra" role="img" aria-label={`${r.grupo}: ${r.series} ${r.series === 1 ? "série" : "séries"}`}><span style={{ width: `${Math.min(100, (r.series / 20) * 100)}%` }} /></div>
      <span className="rv-n" aria-hidden="true">{r.series}</span>
     </div>)}
    </div> : null}

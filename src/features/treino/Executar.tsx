@@ -547,7 +547,7 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
   suggestion: [nextPh?.kg ? nextPh.kg.replace('.', ',') + ' kg' : '', nextPh?.reps ?? ''].filter(Boolean).join(' × '),
  } : null;
  const afterId = restNextId ? nextPending(exIds, rows, flow, restNextId) : null;
- const after = afterId && afterId !== restNextId ? 'Depois: ' + plan.ex[afterId]?.n + ' · ' + plannedSets(state, day, afterId, week) + ' séries' : '';
+ const after = afterId && afterId !== restNextId ? 'Depois: ' + plan.ex[afterId]?.n + ' · ' + plannedSets(state, day, afterId, week) + (plannedSets(state, day, afterId, week) === 1 ? ' série' : ' séries') : '';
  const restDoneCount = restRows.filter(s => s.done && s.kind !== 'warm').length;
  const platesRow = platesFor !== null ? list[platesFor] : list[activeIdx];
  const platesInitial = !platesRow ? '' : platesRow.kg !== '' ? platesRow.kg : platesFor !== null ? (phOf(platesFor).kg ?? '').replace('.', ',') : '';
@@ -613,8 +613,8 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
     const planned = entries.length || plannedSets(state, day, e, week);
     const actual = e === exId || e === restNextId && !!rest || s === 'feito';
     const summary = s === 'pulado' ? 'Pulado' : s === 'depois' && !actual ? 'Ficou para o fim' : actual
-     ? done.length + ' de ' + planned + ' séries' + (max && s === 'feito' ? ' · ' + formatKg(max) + ' kg' : '')
-     : planned + ' séries · ' + formatarRepeticoes(setsForWeek(ex, week).reps);
+     ? done.length + ' de ' + planned + (planned === 1 ? ' série' : ' séries') + (max && s === 'feito' ? ' · ' + formatKg(max) + ' kg' : '')
+     : planned + (planned === 1 ? ' série · ' : ' séries · ') + formatarRepeticoes(setsForWeek(ex, week).reps);
     return { id: e, ex, status: s, summary };
    })} /> : null}
   {askFinish ? <ConcluirTreino done={completed.done} total={completed.total}

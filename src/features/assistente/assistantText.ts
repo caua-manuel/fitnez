@@ -5,6 +5,16 @@ export const SAFETY_TITLE = 'Alguma destas situações vale para você?';
 export const SAFETY_HELP = 'Marque todas as que valerem. Essa resposta só ajusta o plano e não é guardada.';
 export const SAFETY_OPTIONS: [SafetyAnswer, string][] = [['menor18', 'Tenho menos de 18 anos'], ['gestacao', 'Estou grávida'], ['amamentacao', 'Estou amamentando'], ['condicao', 'Tenho uma condição de saúde (coração, pressão alta, diabetes, rins, lesão ou cirurgia recente, ou outra em acompanhamento)'], ['transtorno', 'Tenho ou já tive transtorno alimentar'], ['nenhum', 'Nenhuma dessas']];
 
+/** T5.5: "Estou grávida" e "Estou amamentando" só aparecem quando o sexo escolhido não é Masculino. */
+const SO_SEM_MASCULINO: readonly SafetyAnswer[] = ['gestacao', 'amamentacao'];
+export function opcoesDeSaude(sex: unknown): [SafetyAnswer, string][] {
+ return sex === 'm' ? SAFETY_OPTIONS.filter(([k]) => !SO_SEM_MASCULINO.includes(k)) : SAFETY_OPTIONS;
+}
+/** Ao escolher Masculino, tira grávida e amamentando das respostas (marcadas antes, ao voltar uma pergunta). */
+export function saudeParaOSexo(selected: SafetyAnswer[], sex: unknown): SafetyAnswer[] {
+ return sex === 'm' ? selected.filter(k => !SO_SEM_MASCULINO.includes(k)) : selected;
+}
+
 export function toggleSafetyAnswer(selected: SafetyAnswer[], option: SafetyAnswer): SafetyAnswer[] {
  const has = selected.includes(option);
  if (option === 'nenhum') return has ? [] : ['nenhum'];

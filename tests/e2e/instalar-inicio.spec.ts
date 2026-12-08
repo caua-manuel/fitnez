@@ -2,13 +2,13 @@ import { test, expect, type Page } from '@playwright/test';
 
 // Opção de instalar o app ("Adicionar à tela de início"). Dados sintéticos.
 // T2: as Boas-vindas v2 (html/r2/03) e o Início v2 (html/r2/01) não têm a opção de instalar (Funções sem lugar, RELATORIO-T2).
-// Instalar continua no passo "Instale o app primeiro" (instalar-primeiro.spec.ts) e no Perfil, com a mesma folha.
+// Instalar continua no Perfil e no cartão do Treino concluído, com a mesma folha (T5.5: o passo "Instale o app primeiro" saiu).
 // Cada teste mantém a verificação antiga (tamanho, folha do Safari, foco, standalone) onde a opção continua.
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const boasVindas = (page: Page) => page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' });
 const opcaoAntiga = (page: Page) => page.getByRole('button', { name: 'Adicionar à tela de início' });
 const botaoPerfil = (page: Page) => page.getByRole('button', { name: 'Instalar na tela inicial' });
-// No Safari do iPhone, o passo "Instale o app primeiro" vem antes (instalar-primeiro.spec.ts).
+// T5.5: o passo "Instale o app primeiro" saiu; continuar() só espera as Boas-vindas.
 const continuar = async (page: Page) => { await expect(page.locator('[role=dialog] h1').first()).toBeVisible(); if (await page.getByRole('button', { name: 'Continuar no navegador' }).count()) await page.getByRole('button', { name: 'Continuar no navegador' }).click(); };
 async function abrirPerfil(page: Page) {
  // As Boas-vindas ficam por cima do app até recarregar; na mesma sessão não voltam.

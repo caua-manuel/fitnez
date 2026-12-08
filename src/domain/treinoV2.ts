@@ -62,6 +62,18 @@ export function quandoFoiFeito(ultimo: DayIso | null | undefined, hoje: DayIso):
  return `há ${Math.floor(d / 7)} semanas`;
 }
 
+const NA_PROXIMA = ['na próxima segunda', 'na próxima terça', 'na próxima quarta', 'na próxima quinta', 'na próxima sexta', 'no próximo sábado', 'no próximo domingo'];
+/**
+ * T5.5: treino nunca feito cujos dias nesta semana caíram todos antes do primeiro dia do plano (começou na terça e o
+ * treino é de segunda): "na próxima segunda" em vez de "ainda não feito". Fora desse caso, null.
+ */
+export function naProximaVez(diasDoTreino: readonly number[], hoje: DayIso, primeiroDia: DayIso): string | null {
+ if (!diasDoTreino.length) return null;
+ const segunda = addDays(hoje, -diaDaSemana(hoje));
+ if (diasDoTreino.some(i => addDays(segunda, i) >= primeiroDia)) return null;
+ return NA_PROXIMA[Math.min(...diasDoTreino)] ?? null;
+}
+
 // ---------- textos de prescrição ----------
 /** "2 × 5–8", "1–2 × 12–15" ou "2 séries" quando não há repetições. */
 export function pilulaPrescricao(series: number, reps: string, min?: number): string {

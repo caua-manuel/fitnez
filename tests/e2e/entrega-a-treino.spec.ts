@@ -109,8 +109,9 @@ test('Treino: Detalhe de Upper A lista 10 exercícios sem histórico nem sugest�
  await expect(items).toHaveCount(10);
  await expect(items.first()).toContainText('Supino com halteres');
  await expect(items.first().locator('.td-presc')).toContainText(/^4 × 5 a 8/);
- // Sem histórico, nenhuma carga sugerida: as 10 linhas mostram "–".
- await expect(page.locator('.td-kg')).toHaveText(Array(10).fill(/–$/));
+ // Sem histórico, nenhuma carga sugerida. T5.5: no lugar do "–" em cada linha, uma frase só no topo da lista.
+ await expect(page.locator('.td-kg')).toHaveCount(0);
+ await expect(page.getByRole('note').filter({ hasText: 'Primeira vez: escolha uma carga em que sobrem 2 repetições' })).toHaveCount(1);
  expect(await noHScroll(page)).toBe(true);
 });
 
@@ -123,7 +124,9 @@ test('Treino: Detalhe mostra a carga sugerida a partir do último desempenho, se
  await expect(first.locator('.td-kg')).toHaveText(/32,5 kg$/);
  await expect(page.getByText('A carga ao lado é a sugestão para hoje.')).toBeVisible();
  await expect(page.locator('input')).toHaveCount(0);
- await expect(page.locator('.td-kg', { hasText: /–$/ })).toHaveCount(9);
+ // T5.5: os outros 9 (sem histórico) não mostram "–"; a frase "Primeira vez" aparece uma vez no topo.
+ await expect(page.locator('.td-kg')).toHaveCount(1);
+ await expect(page.getByRole('note').filter({ hasText: 'Primeira vez:' })).toHaveCount(1);
  // O exercício que saiu do plano ("orfao") não aparece no Detalhe e não quebra a tela.
  await expect(page.getByRole('list', { name: 'Exercícios do treino' }).getByRole('listitem')).toHaveCount(10);
 });

@@ -13,15 +13,18 @@ import { limparEdicao } from './estado';
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
-/** Carga sugerida para hoje (a mesma sugestão que o app já calcula); sem histórico, "–". */
-function cargaDeHoje(state: StateV3, id: string, ex: Exercise, week: number, today: string): string {
+/** T5.5: sem histórico de carga, uma frase só no topo da lista (no lugar de "Carga sugerida: –" em cada exercício). */
+export const PRIMEIRA_VEZ = 'Primeira vez: escolha uma carga em que sobrem 2 repetições';
+
+/** Carga sugerida para hoje (a mesma sugestão que o app já calcula); sem carga ou sem histórico, null. */
+function cargaDeHoje(state: StateV3, id: string, ex: Exercise, week: number, today: string): string | null {
  const days = state.history.days;
- if (ex.m !== 'kg' && ex.m !== 'kgs') return '–';
+ if (ex.m !== 'kg' && ex.m !== 'kgs') return null;
  const last = lastPerformance(days, id, addDays(today, 1));
- if (!last) return '–';
+ if (!last) return null;
  const history: SetEntry[][] = Object.keys(days).sort().map(d => (days[d]?.log?.[id] ?? []).map(r => ({ kg: String(r.kg ?? ''), reps: String(r.reps ?? ''), done: r.done === true })));
  const sug = suggestNext({ ex, week, history, lower: isLower(muscleGroupOf(id, ex)) });
- return sug.kg !== null && sug.reason !== 'sem-historico' ? `${formatKg(sug.kg)} kg` : '–';
+ return sug.kg !== null && sug.reason !== 'sem-historico' ? `${formatKg(sug.kg)} kg` : null;
 }
 
 /** Detalhe do treino (r2/05-DetalheTreino). */
@@ -36,6 +39,9 @@ export function Detalhe({ id }: { id: string }) {
  const rirSemana = phase.kind === 'week' ? phase.rir : '';
  const rec = state.history.days[today];
  const feito = isDone(rec, id), andamento = getWorkout(rec, id)?.status === 'partial';
+ const cargas = new Map(s.ex.map(e => { const ex = plan.ex[e]; return [e, ex ? cargaDeHoje(state, e, ex, week, today) : null] as const; }));
+ const comCarga = s.ex.filter(e => { const m = plan.ex[e]?.m; return m === 'kg' || m === 'kgs'; });
+ const algumaSemHistorico = comCarga.some(e => !cargas.get(e)), algumaSugestao = comCarga.some(e => cargas.get(e));
  return <div className="v2-pagina">
   <div className="td-brilho" aria-hidden="true" />
   <div className="v2-tela td com-rodape">
@@ -51,6 +57,7 @@ export function Detalhe({ id }: { id: string }) {
      {phase.kind === 'week' ? <span>semana {phase.week + 1} de 12</span> : null}
     </div>
    </div>
+   {algumaSemHistorico ? <p className="td-primeira" role="note">{PRIMEIRA_VEZ}</p> : null}
    {s.ex.length ? <ol className="td-lista v2-card" aria-label="Exercícios do treino">
     {s.ex.map((exId, i) => {
      const ex = plan.ex[exId];
@@ -66,11 +73,11 @@ export function Detalhe({ id }: { id: string }) {
        <span className="td-presc">{prescricaoDetalhe(p.sets, p.reps, ex.smin)}{rir ? ` · RIR ${rir}` : ''}</span>
        {ex.nota ? <span className="td-nota">{ex.nota}</span> : null}
       </span>
-      <span className="td-kg"><span className="visually-hidden">Carga sugerida: </span>{cargaDeHoje(state, exId, ex, week, today)}</span>
+      {cargas.get(exId) ? <span className="td-kg"><span className="visually-hidden">Carga sugerida: </span>{cargas.get(exId)}</span> : null}
      </li>;
     })}
    </ol> : <p className="td-vazio">Este treino ainda não tem exercícios. Toque em Editar para adicionar.</p>}
-   {s.ex.length ? <p className="td-legenda">A carga ao lado é a sugestão para hoje.</p> : null}
+   {algumaSugestao ? <p className="td-legenda">A carga ao lado é a sugestão para hoje.</p> : null}
   </div>
   <Rodape classe="td-rodape">
    {!s.ex.length ? <span className="v2-btn" role="link" aria-disabled="true">Começar treino</span>

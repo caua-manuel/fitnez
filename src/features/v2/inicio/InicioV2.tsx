@@ -8,7 +8,7 @@ import { activityFor } from '../../../domain/dayActivity';
 import { treinoDaRotina } from '../../../domain/divisoes';
 import { visibleMeals } from '../../../domain/diet';
 import { parseMeasure } from '../../../domain/evolution';
-import { isStartConfirmed } from '../../../domain/planStart';
+import { inicioQueConta } from '../../../domain/planStart';
 import { dataDoTopo, faltamRefeicoes, gruposDoTreino, litros, saudacao } from '../../../domain/inicioV2';
 import { FEEL_VALUES, feelAriaLabel, feelLegend } from '../../../domain/jiujitsu';
 import { ofensiva, type EstadoDia } from '../../../domain/ofensiva';
@@ -163,7 +163,8 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
  const phase = phaseOf(state.settings.start, hoje, rirSequence(plan));
  const hojeIdx = diaDaSemana(hoje);
  // Sem data de início confirmada (primeira abertura), a ofensiva conta a partir de hoje: não gasta escudo em dias antes de a pessoa chegar.
- const inicioOfensiva = isStartConfirmed(state.settings) || !state.settings.start || state.settings.start > hoje ? state.settings.start : hoje;
+ // T5.5: começando numa terça, a segunda não é falta (inicioQueConta usa o primeiro dia real do plano).
+ const inicioOfensiva = inicioQueConta(state.settings, hoje);
  const sequencia = ofensiva({ days: state.history.days, sched: state.settings.sched, start: inicioOfensiva, today: hoje });
  const nome = (state.settings.profile?.name as string | undefined) ?? null;
  const treinosHoje = listWorkouts(rec).filter(w => w.sessionId === FREE_SESSION_ID || plan.sess[w.sessionId]);

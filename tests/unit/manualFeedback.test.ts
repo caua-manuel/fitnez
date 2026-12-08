@@ -30,7 +30,7 @@ describe('feedback do plano manual', () => {
    .toEqual(['ausente', 'abaixo', 'dentro', 'dentro', 'acima']);
   expect(volume(0).volume.map(row => row.group)).not.toContain('core');
   expect(volume(min - 1).warnings).toContainEqual({
-   kind: 'abaixo', text: `Peito: ${min - 1} séries na semana, abaixo das ${min} a ${max} indicadas para você. Para chegar lá, some 1 séries nesse grupo.`,
+   kind: 'abaixo', text: `Peito: ${min - 1} séries na semana, abaixo das ${min} a ${max} indicadas para você. Para chegar lá, some 1 série nesse grupo.`, // T5.5: "1 série"
   });
  });
  it('detecta dias seguidos inclusive domingo e segunda, com seis dias, e fica vazio em dois dias distribuídos', () => {

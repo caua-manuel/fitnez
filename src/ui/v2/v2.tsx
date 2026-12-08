@@ -14,6 +14,7 @@ const PATHS = {
  check: <path d="M5 12l5 5 9-10" />,
  abaixo: <path d="M6 9l6 6 6-6" />,
  direita: <path d="M9 6l6 6-6 6" />,
+ halter: <path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11" />,
 } as const;
 export type IconeV2Nome = keyof typeof PATHS;
 
@@ -52,15 +53,15 @@ export function Rodape({ children, sombra = false, classe }: { children: ReactNo
 }
 
 /**
- * Ilustração do exercício em fundo pêssego; sem ilustração, a inicial do nome.
- * Os WebP dos exercícios ficam fora do precache: sem conexão (ou se a imagem falhar) mostra a inicial.
+ * Ilustração do exercício em fundo pêssego; sem ilustração, um halter neutro (T5.5).
+ * Os WebP dos exercícios ficam fora do precache: sem conexão (ou se a imagem falhar) mostra o halter.
  */
-export function Miniatura({ id, ex, size, raio, classe }: { id: string; ex?: Pick<Exercise, 'n'> | null; size: number; raio: number; classe?: string }) {
+export function Miniatura({ id, size, raio, classe }: { id: string; ex?: Pick<Exercise, 'n'> | null; size: number; raio: number; classe?: string }) {
  const [falhou, setFalhou] = useState(false);
  const file = temIlustracao(id) && !falhou && navigator.onLine ? exerciseFrames(id)[0] : undefined;
- const inicial = (ex?.n ?? '?').trim().charAt(0).toUpperCase();
+ // T5.5: sem ilustração, um halter neutro no lugar da inicial do nome (a letra solta parecia um selo, como o "E" da Extensão de quadril).
  return <span className={`v2-mini${classe ? ` ${classe}` : ''}`} style={{ width: size, height: size, borderRadius: raio }}>
-  {file ? <img src={`${import.meta.env.BASE_URL}img/exercise/${file}`} alt="" style={{ height: size }} decoding="async" onError={() => setFalhou(true)} /> : <span className="v2-mini-inicial" style={{ fontSize: Math.round(size * 0.42) }}>{inicial}</span>}
+  {file ? <img src={`${import.meta.env.BASE_URL}img/exercise/${file}`} alt="" style={{ height: size }} decoding="async" onError={() => setFalhou(true)} /> : <span className="v2-mini-inicial"><IconeV2 nome="halter" size={Math.round(size * 0.46)} /></span>}
  </span>;
 }
 

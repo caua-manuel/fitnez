@@ -14,6 +14,8 @@ import { addDays, mondayOf } from '../../domain/calendar';
 import { setsForWeek } from '../../domain/workout';
 import { SemanaFaixa } from '../inicio/SemanaFaixa';
 import { weekStrip } from '../inicio/semana';
+import { inicioQueConta } from '../../domain/planStart';
+import { exercicioFeito } from '../../domain/sessionFlow';
 import { Glyph } from './glyphs';
 import { freeExercises, planWeek, todayIso } from './util';
 import { FREE_SESSION_ID, planWorkoutsDone, weeklyGoal, weekStreak } from '../../domain/weekStreak';
@@ -74,7 +76,7 @@ export function Concluido({ id, day: dayParam }: { id: string; day?: string }) {
  const free = id === FREE_SESSION_ID;
  const name = free ? 'Treino livre' : plan.sess[id]?.name ?? 'Treino';
  const ids = free ? freeExercises(state, day) : exercisesWithSwaps(plan.sess[id]?.ex ?? [], rec);
- const exercises = ids.filter(e => (rec?.log?.[e] ?? []).some(r => r.done === true && r.kind !== 'warm')).length;
+ const exercises = ids.filter(e => exercicioFeito(rec?.log?.[e])).length; // T5.5: mesma regra da confirmação
  const week = planWeek(state, day);
  const planned = ids.reduce((n, e) => {
   const origin = Object.keys(rec?.swaps ?? {}).find(key => rec?.swaps?.[key] === e);
@@ -101,7 +103,7 @@ export function Concluido({ id, day: dayParam }: { id: string; day?: string }) {
   return d;
  });
  const share = () => {
-  if (typeof navigator.share === 'function') void navigator.share({ text: 'Treino concluído no Fitnez: ' + name + ', ' + duration + ', ' + w.sets + ' séries.' }).catch(() => undefined);
+  if (typeof navigator.share === 'function') void navigator.share({ text: 'Treino concluído no Fitnez: ' + name + ', ' + duration + ', ' + w.sets + (w.sets === 1 ? ' série.' : ' séries.') }).catch(() => undefined);
  };
  return <section className="r1-screen r1-complete r1-glow">
   <header className="r1-complete-hero">
@@ -121,7 +123,7 @@ export function Concluido({ id, day: dayParam }: { id: string; day?: string }) {
   {recs.length > 1 ? <p className="ex-pr ok-pr"><Glyph name="trofeu" size={18} /><span><strong>Recordes de hoje:</strong> {recText}</span></p> : null}
   <section className="r1-result-week r1-card r1-result-card">
    <h3 className="r1-row"><Icon name="fogo" size={24} look="fill" />{continuity.show ? 'Semana ' + continuity.count + ' seguida' : 'Esta semana: ' + done + ' de ' + weeklyGoal(sched) + ' treinos'}</h3>
-   <SemanaFaixa days={weekStrip({ sched, plan, days, today }).map(d => ({ ...d, short: d.short.charAt(0) }))} />
+   <SemanaFaixa days={weekStrip({ sched, plan, days, today, firstDay: inicioQueConta(state.settings, today) }).map(d => ({ ...d, short: d.short.charAt(0) }))} />
   </section>
   <div className="r1-feeling"><strong>Como foi o treino?</strong>
    <div className="r1-three-columns" role="group" aria-label="Como foi o treino">

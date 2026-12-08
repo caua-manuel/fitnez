@@ -198,7 +198,8 @@ test('Executar: Concluir treino com exercícios intocados pede confirmação', a
  await done(page, 1).click();
  await pedirConclusao(page);
  const dialog = page.getByRole('dialog', { name: 'Concluir o treino?' });
- await expect(dialog).toContainText('Você fez 0 de 10 exercícios.');
+ // T5.5: regra única de exercício feito (pelo menos 1 série concluída), a mesma do Treino concluído.
+ await expect(dialog).toContainText('Você fez 1 de 10 exercícios.');
  await expect(dialog).toContainText('faltam 3 séries');
  await expect(dialog).toContainText('não feito');
  await dialog.getByRole('button', { name: 'Voltar e terminar' }).click();

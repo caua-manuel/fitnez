@@ -239,7 +239,7 @@ export function totalExercicios(div: DivisaoJson): number { return div.treinos.r
 export function rotuloTreino(t: { nome: string; opcional?: boolean }): string { return t.opcional ? `${t.nome} · opcional` : t.nome; }
 
 /** "2 × 5–8", "1–2 × 12–15" ou "2 séries" (sem repetições no JSON). */
-export function prescricaoTexto(series: string, reps: string | null): string { return reps ? `${series} × ${reps}` : `${series} séries`; }
+export function prescricaoTexto(series: string, reps: string | null): string { return reps ? `${series} × ${reps}` : `${series} ${series === '1' ? 'série' : 'séries'}`; } // T5.5: "1 série"
 
 /**
  * Divisão recomendada pelas respostas guardadas (R5, seção 2). Sem respostas: nenhuma.

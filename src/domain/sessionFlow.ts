@@ -76,6 +76,14 @@ export function canFinish(rows: Rows): boolean {
   return Object.values(rows).some(sets => sets.some(row => row.done && !isWarm(row)));
 }
 
-export function progress(exIds: readonly string[], rows: Rows, meta: FlowMeta): { done: number; total: number } {
-  return { done: exIds.filter(id => exerciseStatus(rows, id, meta) === 'feito').length, total: exIds.length };
+/**
+ * T5.5: regra única de "exercício feito": pelo menos 1 série de trabalho concluída (aquecimento não conta). Vale na
+ * confirmação de concluir ("Você fez X de Y"), na lista do treino e no Treino concluído.
+ */
+export function exercicioFeito(rows: readonly { done?: unknown; kind?: unknown }[] | undefined): boolean {
+  return (rows ?? []).some(row => row.done === true && !isWarm(row));
+}
+
+export function progress(exIds: readonly string[], rows: Rows, _meta?: FlowMeta): { done: number; total: number } {
+  return { done: exIds.filter(id => exercicioFeito(rows[id])).length, total: exIds.length };
 }

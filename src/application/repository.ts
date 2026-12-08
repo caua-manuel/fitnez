@@ -27,7 +27,7 @@ export interface PushSettings { code?: string; times: ReminderTimes; hours?: Rem
 export interface StateV3 extends Payload {
  v: 3; revision: number;
  catalog: { plan: Plan; diet: Payload; recipes: Payload[]; revision: number; [key: string]: any };
- settings: { start: string; startConfirmed?: boolean; dietTargets?: DietTargetsSetting; onboarding?: OnboardingSetting; sched: Payload[]; theme: 'auto'|'light'|'dark'; sleepOk?: Record<string, boolean>; profile?: { name: string; goal: string; age?: number; weightKg?: number; heightCm?: number }; notifications?: { enabled: boolean; restEnd: boolean; push?: PushSettings };
+ settings: { start: string; startConfirmed?: boolean; /** T5.5: dia real em que o plano começou, dentro da semana de `start` (ver primeiroDiaDoPlano). */ firstDay?: string; dietTargets?: DietTargetsSetting; onboarding?: OnboardingSetting; sched: Payload[]; theme: 'auto'|'light'|'dark'; sleepOk?: Record<string, boolean>; profile?: { name: string; goal: string; age?: number; weightKg?: number; heightCm?: number }; notifications?: { enabled: boolean; restEnd: boolean; push?: PushSettings };
   /** ADR 011 (1.3): último plano de amigo aplicado; `undoKey` aponta para `recovery['plan-import-undo:<t>']` (1 nível). */ planImport?: { v: 1; appliedOn: string; name: string; undoKey?: string }; [key: string]: any };
  history: { days: Record<string, DayRecord>; measurements: Record<string, Payload>; [key: string]: any };
  snapshots: Record<string, Payload>; recovery: Record<string, Payload>;

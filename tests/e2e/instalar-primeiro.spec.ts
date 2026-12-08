@@ -1,12 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// Instalar antes de montar o plano: no iPhone o app da tela de início não vê os dados do Safari. Dados sintéticos.
+// Instalar o app: no iPhone o app da tela de início não vê os dados do Safari, por isso o aviso na folha. Dados sintéticos.
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36';
 const wiz = (page: Page) => page.locator('.as[role=dialog]');
 const passo = (page: Page) => wiz(page).getByRole('heading', { level: 1, name: 'Instale o app primeiro' });
 // T2: as Boas-vindas v2 (html/r2/03): Frango, "Montar meu plano" em destaque (.bv-principal) e cartões de opção (.bv-opcao).
-// A opção de instalar saiu das Boas-vindas e do Início (Funções sem lugar); fica neste passo e no Perfil.
+// A opção de instalar saiu das Boas-vindas e do Início (Funções sem lugar). T5.5: o passo "Instale o app primeiro" também
+// saiu; o convite fica no cartão do Treino concluído e no Perfil.
 const bv = (page: Page) => page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' });
 const boasVindas = (page: Page) => bv(page).getByRole('heading', { level: 1, name: 'Oi! Eu sou o Frango.' });
 const montar = (page: Page) => bv(page).getByRole('button', { name: /^Montar meu plano/ });
@@ -53,39 +54,22 @@ test.afterEach(() => { expect(errors, 'Sem erros de console').toEqual([]); });
 test.describe('iPhone no Safari', () => {
  test.use({ userAgent: IPHONE, hasTouch: true, isMobile: true });
 
- test('no navegador, o primeiro passo é instalar o app', async ({ page }, info) => {
+ test('T5.5: no navegador, o app começa nas boas-vindas, sem o passo de instalar', async ({ page }, info) => {
   await page.goto('./');
-  await expect(passo(page)).toBeFocused();
-  await expect(wiz(page).getByText('No iPhone, o plano montado no navegador não passa para o app instalado.')).toBeVisible();
-  const principal = wiz(page).getByRole('button', { name: 'Adicionar à tela de início' });
-  await expect(principal).toHaveClass(/\bbutton\b/);
-  await expect(wiz(page).getByRole('button', { name: 'Montar meu plano' })).toHaveCount(0);
-  const box = (await principal.boundingBox())!;
-  expect(box.height).toBeGreaterThanOrEqual(48);
-  expect(box.y + box.height).toBeLessThanOrEqual(844);
-  const cont = (await wiz(page).getByRole('button', { name: 'Continuar no navegador' }).boundingBox())!;
-  expect(cont.height).toBeGreaterThanOrEqual(44);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: info.outputPath('instalar-primeiro-claro.png') });
-  await page.emulateMedia({ colorScheme: 'dark' });
-  await page.screenshot({ path: info.outputPath('instalar-primeiro-escuro.png') });
-  // O botão abre os 3 passos do Safari; sem dados no navegador, sem aviso.
-  await principal.click();
-  const sheet = page.getByRole('dialog', { name: 'Instalar na tela inicial' });
-  await expect(sheet.locator('.ia-steps li')).toHaveCount(3);
-  await expect(sheet.getByText(AVISO, { exact: false })).toHaveCount(0);
-  await page.keyboard.press('Escape');
-  await expect(sheet).toBeHidden();
-  await expect(passo(page)).toBeVisible();
-  // Nada foi gravado: numa nova sessão, o passo volta.
+  await expect(boasVindas(page)).toBeFocused();
+  await expect(passo(page)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Adicionar à tela de início' })).toHaveCount(0);
+  await expect(montar(page)).toHaveClass(/\bbv-principal\b/);
+  await page.screenshot({ path: info.outputPath('boas-vindas-navegador-claro.png') });
+  // Nem numa nova sessão o passo volta.
   await page.evaluate(() => sessionStorage.clear());
   await page.reload();
-  await expect(passo(page)).toBeVisible();
+  await expect(boasVindas(page)).toBeVisible();
+  await expect(passo(page)).toHaveCount(0);
  });
 
- test('"Continuar no navegador" leva às boas-vindas, com "Montar meu plano" em destaque', async ({ page }, info) => {
+ test('boas-vindas no navegador, com "Montar meu plano" em destaque', async ({ page }, info) => {
   await page.goto('./');
-  await wiz(page).getByRole('button', { name: 'Continuar no navegador' }).click();
   await expect(boasVindas(page)).toBeFocused();
   await expect(montar(page)).toHaveClass(/\bbv-principal\b/);
   await expect(bv(page).getByRole('button', { name: /^Eu mesmo monto/ })).toHaveClass(/\bbv-opcao\b/);
@@ -110,7 +94,6 @@ test.describe('iPhone no Safari', () => {
 
  test('Início: com plano escolhido no navegador, avisa antes de instalar', async ({ page }, info) => {
   await page.goto('./');
-  await wiz(page).getByRole('button', { name: 'Continuar no navegador' }).click();
   await comecarPeloInicio(page);
   await abrirInstalarNoPerfil(page);
   const sheet = page.getByRole('dialog', { name: 'Instalar na tela inicial' });
@@ -124,7 +107,6 @@ test.describe('iPhone no Safari', () => {
 
  test('demonstração: sem passo de instalar', async ({ page }) => {
   await page.goto('./');
-  await wiz(page).getByRole('button', { name: 'Continuar no navegador' }).click();
   await bv(page).getByRole('button', { name: /^Ver plano de exemplo/ }).click();
   await expect(page.getByRole('region', { name: 'Modo demonstração' })).toBeVisible({ timeout: 15000 });
   await page.evaluate(() => sessionStorage.clear());
@@ -137,15 +119,12 @@ test.describe('iPhone no Safari', () => {
 test.describe('Android no Chrome', () => {
  test.use({ userAgent: ANDROID, hasTouch: true, isMobile: true });
 
- test('com o pedido de instalação, mostra o passo e instala direto', async ({ page }) => {
+ test('T5.5: mesmo com o pedido de instalação, segue nas boas-vindas (o convite fica no Treino concluído)', async ({ page }) => {
   await page.goto('./');
   await expect(boasVindas(page)).toBeVisible();
   await fakePrompt(page, 'accepted');
-  await expect(passo(page)).toBeVisible();
-  await expect(wiz(page).getByText('No iPhone', { exact: false })).toHaveCount(0);
-  await wiz(page).getByRole('button', { name: 'Adicionar à tela de início' }).click();
-  await expect.poll(() => page.evaluate(() => (window as any).__prompts)).toBe(1);
-  await expect(page.locator('.ui-toast')).toContainText('Instalando o app');
+  await page.waitForTimeout(300);
+  await expect(passo(page)).toHaveCount(0);
   await expect(boasVindas(page)).toBeVisible();
  });
 

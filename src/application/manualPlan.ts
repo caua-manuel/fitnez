@@ -2,6 +2,7 @@ import { RepositoryError, type Payload, type Repository, type StateV3 } from './
 import { freeKey, undoRecordOf } from './onboardingUndo';
 import { RIR_BEGINNER, type DayIso } from '../domain/calendar';
 import { withDietTargetsVersion } from '../domain/dietTargets';
+import { gravarInicio } from '../domain/planStart';
 import { manualPlanForMerge, manualSchedule, validateManualDraft, type ManualDraft } from '../domain/manualPlan';
 import { manualExerciseAllowed, manualSafety } from '../domain/manualSafety';
 import { fixedWeek, isMinor, isOlder, mergeGeneratedPlan, RIR_CONSERVADOR, storedAnswersOf, validateOnboardingAnswers } from '../domain/onboarding';
@@ -87,7 +88,7 @@ export function applyManualPlanToState(state: StateV3, draft: ManualDraft, optio
  if (options.primeiroAcesso) {
   const fixed = fixedWeek(answers);
   next.settings.sched = next.settings.sched.map((d, i) => (d.k === 'rest' && fixed[i] ? { ...fixed[i] } : d));
-  next.settings.start = options.primeiroAcesso.start;
+  gravarInicio(next.settings, options.primeiroAcesso.start, options.today); // T5.5: firstDay = hoje na semana de hoje
   // Idade, altura e peso vão para o perfil, como no applyOnboarding (sexo e rotina não entram).
   const b = answers.body;
   if (b && (b.age !== undefined || b.heightCm !== undefined || b.weightKg !== undefined)) {

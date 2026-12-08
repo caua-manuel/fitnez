@@ -79,6 +79,7 @@
 .td-nota{font-size:12px;font-weight:700;color:var(--fz-on-warning-soft)}
 .td-kg{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .td-legenda{font-size:13px;font-weight:600;color:var(--fz-ink-muted);text-align:center}
+.td-primeira{margin:0;padding:12px 16px;border-radius:16px;background:var(--fz-brand-soft);color:var(--fz-on-brand-soft);font-size:14px;line-height:20px;font-weight:700} /* T5.5 */
 .td-vazio{font-size:14px;font-weight:600;color:var(--fz-ink-muted)}
 .v2-rodape.td-rodape{padding-top:16px}
 

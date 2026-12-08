@@ -7,7 +7,7 @@ import { EQUIPMENT, PAIN_REGIONS, type Equipment, type PainRegion } from '../../
 import { APARELHOS, type Aparelho } from '../../../domain/primeiroAcesso';
 import { Frango } from '../../../ui/Frango';
 import { Folha, IconeV2 } from '../../../ui/v2/v2';
-import { SAFETY_HELP, SAFETY_OPTIONS, toggleSafetyAnswer } from '../../assistente/assistantText';
+import { SAFETY_HELP, opcoesDeSaude, saudeParaOSexo, toggleSafetyAnswer } from '../../assistente/assistantText';
 import { ALLERGIES, ALLERGY_NOTE, DISLIKE_GROUPS, foodAnswersOf } from '../../assistente/food';
 import type { AssistantMode } from '../../assistente/store';
 import { Marca, Radio } from './componentes';
@@ -233,13 +233,13 @@ export function PrimeiroAcesso({ mode, onSair }: { mode: AssistantMode; onSair: 
    {nota('Usamos só para calcular calorias e proteína. Tudo fica neste aparelho.')}
    {sexoAberto ? <Folha titulo="Sexo" onClose={() => setSexoAberto(false)}>
     <p className="pa-folha-texto">Só para a conta das calorias; não é guardado.</p>
-    <div className="pa-lista" role="radiogroup" aria-label="Sexo">{SEXOS.map(([k, t]) => <Radio key={k} ativo={r.sex === k} titulo={t} onClick={() => { set({ sex: k }); setSexoAberto(false); }} />)}</div>
+    <div className="pa-lista" role="radiogroup" aria-label="Sexo">{SEXOS.map(([k, t]) => <Radio key={k} ativo={r.sex === k} titulo={t} onClick={() => { set({ sex: k, safety: saudeParaOSexo(r.safety, k) }); setSexoAberto(false); }} />)}</div>
    </Folha> : null}</>;
   erro = respondida(4) ? erroCorpo ?? '' : 'Preencha idade, peso e altura para continuar.';
   if (erro && erro === erros['body.heightCm']) erro = 'Altura: informe em metros, entre 1,00 e 2,50. Exemplo: 1,75.';
  } else if (passo === 5) {
-  corpo = <>{cabeca('Alguma dessas se aplica a você?', 'Marque todas que valem. É para o seu treino ser seguro.')}
-   <div className="pa-lista pa-lista-8" role="group" aria-labelledby="pa-h">{SAFETY_OPTIONS.map(([k, t]) => {
+  corpo = <>{cabeca('Alguma dessas se aplica a você?', 'É para o seu treino ser seguro.')}
+   <div className="pa-lista pa-lista-8" role="group" aria-labelledby="pa-h">{opcoesDeSaude(r.sex).map(([k, t]) => {
     // O texto de hoje fica inteiro: o que está entre parênteses vira a linha de baixo do cartão.
     const i = t.indexOf(' (');
     return <Marca key={k} ativo={r.safety.includes(k)} titulo={i > 0 ? t.slice(0, i) : t} sub={i > 0 ? t.slice(i + 2, -1) : undefined} onClick={() => set({ safety: toggleSafetyAnswer(r.safety, k) })} />;

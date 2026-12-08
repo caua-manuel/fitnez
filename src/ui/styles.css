@@ -267,6 +267,7 @@ body .tr-row{min-height:88px}
 .ui-menu-wrap{position:relative;display:inline-block}
 .ui-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:8;min-width:12rem;display:grid;padding:6px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card);transform-origin:top right;animation:menu-in 150ms var(--mv-ease,cubic-bezier(.2,.8,.2,1));box-shadow:var(--shadow-sheet)}
 .ui-menu-left{left:0;right:auto;transform-origin:top left}
+.ui-menu-up{top:auto;bottom:calc(100% + 4px);transform-origin:bottom right}.ui-menu-left.ui-menu-up{transform-origin:bottom left} /* T5.5: abre para cima sem espaço embaixo */
 .ui-menu-label{flex:1;min-width:0}.ui-menu [role=menuitem]>.icon{flex:none;color:var(--muted-foreground)}.ui-menu .is-danger>.icon{color:inherit}.ui-menu [role=option]>.icon{flex:none;color:var(--primary)}
 .ui-menu [role=menuitem].is-danger:hover,.ui-menu [role=menuitem].is-danger:focus-visible{background:var(--destructive-soft)}
 @keyframes menu-in{from{opacity:0;transform:translateY(-4px) scale(.97)}to{opacity:1;transform:none}}

@@ -96,7 +96,7 @@ function Evolucao() {
        {l.faixa ? <span className="ev2-faixa" style={{ left: pct(l.faixa.min), width: `calc(${pct(l.faixa.max)} - ${pct(l.faixa.min)})` }} /> : null}
        <span className={l.status === 'abaixo' ? 'ev2-feito abaixo' : 'ev2-feito'} style={{ width: pct(l.series) }} />
       </span>
-      <span className="ev2-grupo-n num">{l.series}{l.status ? <> <span className="ev2-mudo" aria-hidden="true">{STATUS_CURTO[l.status]}</span><span className="visually-hidden"> séries, {GROUP_STATUS_TEXT[l.status]}</span></> : <span className="visually-hidden"> séries</span>}</span>
+      <span className="ev2-grupo-n num">{l.series}{l.status ? <> <span className="ev2-mudo" aria-hidden="true">{STATUS_CURTO[l.status]}</span><span className="visually-hidden"> {l.series === 1 ? 'série' : 'séries'}, {GROUP_STATUS_TEXT[l.status]}</span></> : <span className="visually-hidden"> {l.series === 1 ? 'série' : 'séries'}</span>}</span>
      </li>)}
     </ul> : <p className="ev2-vazio">Nenhuma série feita nesta semana ainda.</p>}
     <p className="ev2-mudo ev2-12 ev2-ajuda">{GROUP_HELP}</p>
