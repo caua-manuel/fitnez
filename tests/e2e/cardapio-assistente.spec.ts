@@ -51,7 +51,7 @@ for (const theme of ['claro', 'escuro'] as const) {
  test(`onívoro, 4 refeições, ganhar massa: cardápio, troca, desfazer e desfazer o assistente (${theme})`, async ({ page }) => {
   await page.emulateMedia({ colorScheme: theme === 'escuro' ? 'dark' : 'light' });
   await answer(page, { safety: 'Nenhuma dessas', goal: 'Ganhar massa', sex: 'Masculino', age: '30', h: '1,80', w: '80', allergy: 'Amendoim', meals: 4, theme });
-  await expect(pa(page).getByText('4 refeições, A, B e C', { exact: true })).toBeVisible();
+  await expect(pa(page).getByText('4 refeições por dia', { exact: true })).toBeVisible();
   const avisos = pa(page).getByRole('region', { name: 'Avisos' });
   await expect(avisos.getByText('Confira os rótulos.', { exact: false })).toBeVisible();
   await avisos.scrollIntoViewIfNeeded();
@@ -70,11 +70,12 @@ for (const theme of ['claro', 'escuro'] as const) {
   await expect(page.getByText('Pós-treino')).toHaveCount(0);
   await expect(page.getByText('Confira os rótulos.', { exact: false })).toBeVisible();
   await page.goto('./#dieta/almoco');
-  // T5.1 a: a opção do cardápio aparece pelo tipo de dia de hoje, como "Opção A" (antes, "Dia de treino" e "Dia de descanso").
-  await expect(page.getByRole('radiogroup', { name: 'Escolha uma opção' }).getByRole('radio', { name: /^Opção A/ })).toBeVisible();
+  // T5.1 a: a opção do cardápio aparece pelo tipo de dia de hoje (antes, "Dia de treino" e "Dia de descanso").
+  // T5.2: é uma opção só, então vem aberta, sem seletor, com o nome do prato no lugar de "Opção A".
+  await expect(page.getByRole('radiogroup')).toHaveCount(0);
+  await expect(page.locator('.dv2-op h2')).toHaveText(/\S+ com \S/);
   await expect(page.getByText(/^Dia de (treino|descanso)$/)).toHaveCount(0);
   // T4: os alimentos (com "Trocar") aparecem na opção aberta da refeição (html/r3/02).
-  await page.getByRole('radiogroup', { name: 'Escolha uma opção' }).getByRole('radio').first().click();
   await shot(page, `dieta-${theme}`);
   const first = page.getByRole('button', { name: /^Trocar este alimento/ }).first();
   const label = await first.getAttribute('aria-label');
@@ -96,7 +97,7 @@ for (const theme of ['claro', 'escuro'] as const) {
 
 test('vegetariana, 3 refeições: só café, almoço e jantar', async ({ page }) => {
  await answer(page, { safety: 'Nenhuma dessas', goal: 'Perder gordura', sex: 'Feminino', age: '25', h: '1,65', w: '62', style: 'Vegetariano', meals: 3 });
- await expect(pa(page).getByText('3 refeições, A, B e C', { exact: true })).toBeVisible();
+ await expect(pa(page).getByText('3 refeições por dia', { exact: true })).toBeVisible();
  await comecar(page);
  await expect.poll(async () => (await stored(page)).catalog.diet.jantar?.[0]?.foods?.length ?? 0).toBeGreaterThan(0);
  await page.goto('./#dieta');

@@ -10,7 +10,7 @@ const dia = (extra: Partial<DietDay> = {}): DietDay => ({ pick: {}, eaten: {}, s
 
 describe('a) opções da refeição para o tipo de dia de hoje', () => {
  // Cardápio do assistente: uma opção por tipo de dia em cada refeição (a causa do "Dia de treino ou dia de descanso").
- const gerado = [op('t1', 'Dia de treino', 510), op('d1', 'Dia de descanso', 450)];
+ const gerado = [{ ...op('t1', 'Dia de treino', 510), items: ['Ovo cozido (1 un = 50 g): 100 g', 'Pão francês (1 un = 50 g): 50 g'] }, op('d1', 'Dia de descanso', 450)];
 
  it('as chaves e os nomes são os do gerador do cardápio', () => {
   expect(CHAVE_DO_DIA).toEqual(PLAN_DAY_KEY);
@@ -28,17 +28,19 @@ describe('a) opções da refeição para o tipo de dia de hoje', () => {
   // Refeição só com a opção do outro tipo de dia: mostra o que tem (não some).
   expect(opcoesDoDia([op('t1', 'Dia de treino', 300)], 'descanso').map(o => o.key)).toEqual(['t1']);
  });
- it('nome de cada opção: o dela, ou "Opção A/B/C" sem nome ou com o nome do tipo de dia', () => {
-  expect(nomeDaOpcao(op('A', 'Iogurte com aveia', 1), 0)).toBe('Iogurte com aveia');
-  expect(nomeDaOpcao(op('t1', 'Dia de treino', 1), 0)).toBe('Opção A');
-  expect(nomeDaOpcao(op('d1', 'Dia de descanso', 1), 1)).toBe('Opção B');
-  expect(nomeDaOpcao(op('C', '  ', 1), 2)).toBe('Opção C');
+ it('nome de cada opção: o dela, ou "Opção A/B/C" sem nome ou com o nome do tipo de dia (com mais de uma opção)', () => {
+  // T5.2: com mais de uma opção (total 2 ou 3). Com uma opção só, vira o nome do prato (t52Correcoes.test.ts).
+  expect(nomeDaOpcao(op('A', 'Iogurte com aveia', 1), 0, 2)).toBe('Iogurte com aveia');
+  expect(nomeDaOpcao(op('t1', 'Dia de treino', 1), 0, 2)).toBe('Opção A');
+  expect(nomeDaOpcao(op('d1', 'Dia de descanso', 1), 1, 2)).toBe('Opção B');
+  expect(nomeDaOpcao(op('C', '  ', 1), 2, 3)).toBe('Opção C');
  });
  it('a linha da Dieta nunca diz "Dia de treino ou dia de descanso"; os números não mudam', () => {
   const l = linhaDaRefeicao(opcoesDoDia(gerado, 'academia'), dia(), 'cafe');
-  expect(l).toEqual({ titulo: 'Opção A', detalhe: '1 opção · cerca de 510 kcal', registrada: false, escolhida: null });
+  // T5.2: uma opção só: o nome do prato e sem "1 opção".
+  expect(l).toEqual({ titulo: 'Ovo com pão francês', detalhe: 'cerca de 510 kcal', registrada: false, escolhida: null });
   const registrada = linhaDaRefeicao(opcoesDoDia(gerado, 'academia'), dia({ eaten: { cafe: true }, consumed: { cafe: { key: 't1', name: 'Dia de treino', kcal: 510, p: 32, c: 0, g: 0 } } }), 'cafe');
-  expect(registrada).toMatchObject({ titulo: 'Opção A', detalhe: '510 kcal · 32 g proteína', registrada: true });
+  expect(registrada).toMatchObject({ titulo: 'Ovo com pão francês', detalhe: '510 kcal · 32 g proteína', registrada: true });
   const duas = linhaDaRefeicao(opcoesDoDia([...gerado, op('B', '', 400)], 'descanso'), dia(), 'cafe');
   expect(duas.titulo).toBe('Opção A ou opção B');
  });

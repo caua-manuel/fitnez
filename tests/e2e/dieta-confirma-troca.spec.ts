@@ -67,10 +67,13 @@ const menuAction = async (page: Page, name: string) => {
  await expect(page.getByRole('heading', { name: 'Editar opção', level: 1 })).toBeVisible();
  if (name === 'Duplicar') await page.getByRole('button', { name: 'Duplicar' }).click();
 };
-/** Volta para a refeição com a opção 1 aberta (era o link "Opções do dia"). */
+/** Volta para a refeição com a opção 1 aberta (era o link "Opções do dia"). T5.2: com uma opção só, ela já vem aberta, sem seletor. */
 const opcoesDoDia = async (page: Page) => {
  await page.goto('#dieta/almoco');
- const op1 = page.getByRole('radiogroup', { name: 'Escolha uma opção' }).getByRole('radio').first();
+ await expect(page.locator('.dv2-op').first()).toBeVisible();
+ const grupo = page.getByRole('radiogroup', { name: 'Escolha uma opção' });
+ if (!await grupo.count()) { await expect(page.locator('.dv2-op.on')).toHaveCount(1); return; }
+ const op1 = grupo.getByRole('radio').first();
  if (await op1.getAttribute('aria-checked') !== 'true') await op1.click();
  await expect(op1).toHaveAttribute('aria-checked', 'true');
 };

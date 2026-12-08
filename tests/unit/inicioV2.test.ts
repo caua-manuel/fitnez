@@ -43,6 +43,6 @@ describe('Início v2: textos', () => {
 
  it('litros com vírgula', () => {
   expect(litros(1.5)).toBe('1,5 L');
-  expect(litros(2)).toBe('2,0 L');
+  expect(litros(2)).toBe('2 L'); // T5.2: mesmo formato da Dieta (sem ",0")
  });
 });

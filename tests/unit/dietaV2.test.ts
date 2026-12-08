@@ -16,7 +16,7 @@ describe('linha de cada refeição (html/r3/01)', () => {
  it('"N opções · cerca de N kcal" pela média das opções', () => {
   expect(resumoDasOpcoes([op('A', 'Iogurte com aveia', 340), op('B', 'Sanduíche', 360)])).toBe('2 opções · cerca de 350 kcal');
   expect(resumoDasOpcoes([op('A', 'a', 600), op('B', 'b', 650), op('C', 'c', 700)])).toBe('3 opções · cerca de 650 kcal');
-  expect(resumoDasOpcoes([op('A', 'a', 333)])).toBe('1 opção · cerca de 330 kcal');
+  expect(resumoDasOpcoes([op('A', 'a', 333)])).toBe('cerca de 330 kcal'); // T5.2: sem "1 opção"
   expect(resumoDasOpcoes([])).toBe('Sem opções');
  });
  it('registrada: a opção comida com kcal e proteína; escolhida sem registro: a opção; sem escolha: as duas opções ou o aviso', () => {

@@ -127,7 +127,7 @@ test('Início: "+" da água soma 500 ml e aparece na Dieta', async ({ page }) =>
  const agua = page.locator('.ini-resumo').filter({ hasText: 'Água' });
  await expect(agua).toContainText('1,5 L');
  await page.getByRole('button', { name: 'Adicionar 500 ml de água' }).click();
- await expect(agua).toContainText('2,0 L');
+ await expect(agua).toContainText('2 L de'); // T5.2: água no mesmo formato da Dieta ("2 L", não "2,0 L")
  await page.getByRole('link', { name: /Calorias de hoje/ }).click();
  await expect(page).toHaveURL(/#dieta/);
  // T4: a água da Dieta fica no cartão "Água" (html/r3/01).

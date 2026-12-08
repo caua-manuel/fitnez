@@ -32,29 +32,30 @@ test('a) Dieta: opções do tipo de dia de hoje, com o nome de cada uma, na list
  // A lista não mostra mais "Dia de treino ou dia de descanso": só a opção do dia de treino, "Opção A".
  await expect(refeicoes(page)).not.toContainText('Dia de treino');
  await expect(refeicoes(page)).not.toContainText('dia de descanso');
+ // T5.2 (item 4): com uma opção só, o título é o nome do prato (não "Opção A") e some o "1 opção".
  const cafe = refeicoes(page).getByRole('link', { name: /^Café da manhã · / });
- await expect(cafe).toContainText('Opção A');
- await expect(cafe).toContainText('1 opção · cerca de 510 kcal');
- // Refeição: uma opção, "Opção A", com os números de sempre.
+ await expect(cafe).toContainText('Ovo com pão de forma integral');
+ await expect(cafe).toContainText('cerca de 510 kcal');
+ await expect(cafe).not.toContainText('opção');
+ // Refeição: a opção do dia, com os números de sempre; sem seletor (uma opção só).
  await cafe.click();
- const grupo = page.getByRole('radiogroup', { name: 'Escolha uma opção' });
- await expect(grupo.getByRole('radio')).toHaveCount(1);
- await expect(grupo.getByRole('radio', { name: /^Opção A/ })).toContainText('510 kcal · 30 g proteína');
+ await expect(page.getByRole('radiogroup')).toHaveCount(0);
+ await expect(page.getByRole('heading', { level: 2, name: 'Ovo com pão de forma integral' })).toBeVisible();
+ await expect(page.locator('.dv2-op')).toContainText('510 kcal · 30 g proteína');
  await expect(page.locator('.dv2-tela')).not.toContainText('Dia de treino');
- await grupo.getByRole('radio').click();
  await page.getByRole('button', { name: 'Comi esta opção' }).click();
  await expect(page).toHaveURL(/#dieta$/);
- await expect(cafe).toContainText('Opção A');
+ await expect(cafe).toContainText('Ovo com pão de forma integral');
  await expect(cafe).toContainText('510 kcal · 30 g proteína');
- // Fim do dia: os botões das refeições que faltam também são "Opção A".
+ // Fim do dia: os botões das refeições que faltam também têm o nome do prato.
  await page.goto('#dieta/fim-do-dia');
  const almoco = page.getByRole('region', { name: 'Almoço' });
- await expect(almoco.getByRole('button')).toHaveText(['Opção A', 'Outra coisa']);
+ await expect(almoco.getByRole('button')).toHaveText(['Arroz branco com peito de frango', 'Outra coisa']);
  await expect(page.locator('.dv2-tela')).not.toContainText('Dia de treino');
  // Dia de descanso (quarta): a opção do descanso, com os números dela.
  await page.goto(hrefFor({ tab: 'dieta', day: QUARTA }));
  await expect(page.getByText(/· dia de descanso$/)).toBeVisible();
- await expect(refeicoes(page).getByRole('link', { name: /^Café da manhã · / })).toContainText('1 opção · cerca de 450 kcal');
+ await expect(refeicoes(page).getByRole('link', { name: /^Café da manhã · / })).toContainText('cerca de 450 kcal');
  await expect(refeicoes(page)).not.toContainText('Dia de descanso');
 });
 

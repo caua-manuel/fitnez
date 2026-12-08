@@ -47,10 +47,14 @@ describe('ofensiva', () => {
   expect(r.semana[0]).toBe('hoje');
  });
 
- it('início do plano no meio da semana ignora os dias anteriores', () => {
+ it('início do plano no meio da semana: dias antes não quebram; treino concluído antes do início conta (T5.2)', () => {
   const r = ofensiva({ start: '2026-12-03', today: '2026-12-04', sched, days: { '2026-11-30': feito, '2026-12-04': { acts: { bjj: true } } } });
-  expect(r).toMatchObject({ atual: 1, maior: 1, hojeConta: true });
-  expect(r.semana).toEqual(['livre', 'livre', 'livre', 'protegido', 'feito', 'livre', 'livre']);
+  expect(r).toMatchObject({ atual: 2, maior: 2, hojeConta: true });
+  expect(r.semana).toEqual(['feito', 'livre', 'livre', 'protegido', 'feito', 'livre', 'livre']);
+  // Sem o treino de antes do início, os dias anteriores seguem ignorados (nem contam, nem quebram).
+  const sem = ofensiva({ start: '2026-12-03', today: '2026-12-04', sched, days: { '2026-12-04': { acts: { bjj: true } } } });
+  expect(sem).toMatchObject({ atual: 1, maior: 1 });
+  expect(sem.semana).toEqual(['livre', 'livre', 'livre', 'protegido', 'feito', 'livre', 'livre']);
  });
 
  it('atividade fixa feita conta; não marcada é planejada', () => {

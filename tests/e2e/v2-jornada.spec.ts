@@ -58,7 +58,9 @@ test('jornada completa a partir do app vazio', async ({ page }) => {
  await captura(page, 'divisoes-prontas');
  await page.goBack();
 
- await page.locator('.tm-card-link').first().click();
+ // T5.2: abre o treino de hoje (cartão "Hoje"), o mesmo que o Plano pronto e o Início mostram; sem treino hoje, o primeiro.
+ const doDia = page.locator('.tm-card', { hasText: 'Hoje' }).locator('.tm-card-link');
+ await (await doDia.count() ? doDia.first() : page.locator('.tm-card-link').first()).click();
  await expect(page).toHaveURL(/#treino\/[^/]+$/);
  await captura(page, 'detalhe-do-treino');
 
@@ -96,18 +98,24 @@ async function dieta(page: Page) {
  await nav.getByRole('link', { name: 'Dieta', exact: true }).click();
  await expect(page.getByRole('heading', { name: 'Dieta', level: 1 })).toBeVisible();
  await captura(page, 'dieta');
+ // T5.2: o fim da Dieta, rolado até o fim, com o texto acima da barra de abas.
+ await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+ await captura(page, 'dieta-fim');
+ await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
  await page.getByRole('list', { name: 'Refeições' }).getByRole('link', { name: /^Lanche · / }).click();
  await expect(page.getByRole('heading', { name: 'Lanche', level: 1 })).toBeVisible();
  await captura(page, 'refeicao-lanche');
- // T5.1 a: a Refeição mostra só as opções do tipo de dia de hoje. O cardápio gerado tem uma por tipo de dia
- // ("Opção A"); com mais de uma, a jornada escolhe a B.
- const radios = page.getByRole('radiogroup', { name: 'Escolha uma opção' }).getByRole('radio');
- await expect(radios.first()).toBeVisible();
+ // T5.1 a: a Refeição mostra só as opções do tipo de dia de hoje. T5.2: o cardápio gerado tem uma por tipo de dia, então
+ // a Refeição mostra o prato (nome tirado dos alimentos) sem seletor; com mais de uma opção, a jornada escolhe a B.
  await expect(page.getByText(/^Dia de (treino|descanso)$/)).toHaveCount(0);
- const b = radios.nth(Math.min(1, (await radios.count()) - 1));
- await b.click();
- await expect(b).toHaveAttribute('aria-checked', 'true');
- await captura(page, 'refeicao-lanche-opcao-b');
+ await expect(page.locator('.dv2-op').first()).toBeVisible();
+ const radios = page.getByRole('radiogroup', { name: 'Escolha uma opção' }).getByRole('radio');
+ if (await radios.count()) {
+  const b = radios.nth(Math.min(1, (await radios.count()) - 1));
+  await b.click();
+  await expect(b).toHaveAttribute('aria-checked', 'true');
+ }
+ await captura(page, 'refeicao-lanche-opcao');
  await page.getByRole('button', { name: 'Comi esta opção' }).click();
  await expect(page).toHaveURL(/#dieta$/);
  await expect(page.getByRole('img', { name: 'Lanche: registrada' })).toBeVisible();

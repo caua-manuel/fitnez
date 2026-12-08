@@ -67,7 +67,7 @@ test('1. 4 dias + jiu-jitsu → "Upper / Lower + esporte"; a aba Treino mostra o
  await expect(page.getByRole('listitem', { name: 'sábado: Vôlei' })).toBeVisible();
  await expect(page.getByText('Jiu-jitsu e vôlei entram na semana e contam para a ofensiva.', { exact: true })).toBeVisible();
  await expect(page.getByRole('img', { name: 'Frango comemorando' })).toBeVisible();
- await expect(page.getByText(/^4 refeições, A, B e C$/)).toBeVisible();
+ await expect(page.getByText(/^4 refeições por dia$/)).toBeVisible();
  await page.getByRole('button', { name: 'Começar', exact: true }).click();
  await expect(page).toHaveURL(/#inicio$/);
  await expect(page.getByText('Plano pronto. Bom treino.').first()).toBeVisible();
