@@ -4,6 +4,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import pixelmatch from 'pixelmatch';
 import { CHAVE_RASCUNHO, DATA, backupDesenho, rascunhoCriar, rascunhoPush } from '../fixtures/desenho/t1';
+import { abrirImportacao } from '../e2e/support/importacao';
 
 const LIMITE = 0.08;
 const raiz = new URL('../../', import.meta.url);
@@ -75,7 +76,7 @@ async function abrir(browser: Browser, baseURL: string, h: number) {
  const page = await context.newPage();
  await page.clock.install({ time: DATA });
  await page.goto('#perfil');
- await page.locator('#backup-cabeca').click();
+ await abrirImportacao(page);
  await page.locator('#backup-file').setInputFiles({ name: 't1-desenho.json', mimeType: 'application/json', buffer: Buffer.from(backupDesenho()) });
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText(/Backup importado/)).toBeVisible();

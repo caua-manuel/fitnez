@@ -9,6 +9,7 @@ import { fotoDoPrato } from '../../src/domain/dietaV2';
 import { DATA_T5, backupT5 } from '../fixtures/desenho/t5';
 import { responderT3 } from '../fixtures/desenho/t3';
 import { pedirConclusao } from './acoes-execucao-r1';
+import { abrirImportacao } from './support/importacao';
 
 test.use({ viewport: { width: 390, height: 844 }, locale: 'pt-BR' });
 const SHOTS = 'test-results/v2-t5-3/';
@@ -161,7 +162,7 @@ test('acabamentos: foto que combina com o prato (ou o Frango), "ainda estão em 
 test('acabamentos: com mais de uma opção, o botão continua "Comi esta opção"', async ({ page }) => {
  await page.clock.install({ time: DATA_T5 });
  await page.goto('#perfil');
- await page.locator('#backup-cabeca').click();
+ await abrirImportacao(page);
  await page.locator('#backup-file').setInputFiles({ name: 'dados.json', mimeType: 'application/json', buffer: Buffer.from(backupT5()) });
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText(/Backup importado/)).toBeVisible();

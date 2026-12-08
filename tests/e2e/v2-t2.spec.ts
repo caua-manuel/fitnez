@@ -2,12 +2,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DATA_QUINTA, DATA_SABADO, QUINTA, backupT2 } from '../fixtures/desenho/t2';
 import { minimizar, retomar, saltarDescanso } from './acoes-execucao-r1';
+import { abrirImportacao } from './support/importacao';
 
 test.use({ viewport: { width: 390, height: 844 }, locale: 'pt-BR' });
 
 async function importar(page: Page, backup: string) {
  await page.goto('#perfil');
- await page.locator('#backup-cabeca').click();
+ await abrirImportacao(page);
  await page.locator('#backup-file').setInputFiles({ name: 't2.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText(/Backup importado/)).toBeVisible();

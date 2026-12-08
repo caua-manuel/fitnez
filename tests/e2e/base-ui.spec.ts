@@ -1,15 +1,16 @@
 import { test, expect, type Page } from '@playwright/test';
 import { dayPlus, simulateUsageDays } from './support/adr011';
+import { abrirImportacao } from './support/importacao';
 
 const synthetic = { v: 2, start: '2026-01-05', log: { '2026-11-17': { orfao: [{ kg: '22,5', reps: '08', done: true }] } }, meas: {}, custom: { qa: 'SINTÉTICO' } };
+// T5.6: no app vazio, sem plano, a importação é pelo "Já tenho um backup" das Boas-vindas (abrirImportacao escolhe o caminho).
 async function open(page: Page, hash = 'perfil') {
   await page.goto(`#${hash}`); await page.waitForLoadState('networkidle');
-  await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeVisible();
+  await abrirImportacao(page);
 }
 
 test('aviso de importação some ao navegar e não vaza para outras telas', async ({ page }) => {
   await open(page);
-  for (const name of [/^Backup e restauração/]) { const head = page.getByRole('button', { name }); if (await head.getAttribute('aria-expanded') !== 'true') await head.click(); }
   await page.locator('#backup-file').setInputFiles({ name: 'fixture-SINTETICO.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(synthetic)) });
   await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
   const notice = page.getByText('Backup importado.', { exact: false });
@@ -22,7 +23,6 @@ test('aviso de importação some ao navegar e não vaza para outras telas', asyn
 
 test('aviso de importação pode ser dispensado', async ({ page }) => {
   await open(page);
-  const head = page.getByRole('button', { name: /^Backup e restauração/ }); if (await head.getAttribute('aria-expanded') !== 'true') await head.click();
   await page.locator('#backup-file').setInputFiles({ name: 'fixture-SINTETICO.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(synthetic)) });
   await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
   await expect(page.getByText('Backup importado.', { exact: false })).toBeVisible();
@@ -34,7 +34,11 @@ test('sino abre a folha Avisos (diálogo modal, fundo inerte, Escape devolve o f
   // T2: o Início v2 (html/r2/01) não tem o cabeçalho com o sino (a atualização virou a faixa do Início);
   // o sino continua no cabeçalho das telas antigas. T5: o Perfil virou v2 (html/r4/04, sem sino). T5.1: "Mais dados da
   // Evolução" também ganhou a moldura v2; o cabeçalho antigo fica só em Compartilhar plano. Abrir direto ali não abre
-  // as Boas-vindas.
+  // as Boas-vindas. T5.6: sem plano, todas as rotas ficam nas Boas-vindas; antes, restaura um backup (com plano).
+  await open(page);
+  await page.locator('#backup-file').setInputFiles({ name: 'fixture-SINTETICO.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(synthetic)) });
+  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
+  await expect(page.getByText('Backup importado.', { exact: false })).toBeVisible();
   await page.goto('#perfil/compartilhar');
   const bell = page.getByRole('button', { name: /^Avisos/ });
   await expect(bell).toBeVisible();
@@ -59,7 +63,6 @@ test('sino abre a folha Avisos (diálogo modal, fundo inerte, Escape devolve o f
 test('com dados do usuário e backup pendente, o sino mostra ponto e o aviso real', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-20T12:00:00'));
   await open(page);
-  const head = page.getByRole('button', { name: /^Backup e restauração/ }); if (await head.getAttribute('aria-expanded') !== 'true') await head.click();
   await page.locator('#backup-file').setInputFiles({ name: 'fixture-SINTETICO.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(synthetic)) });
   await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
   await expect(page.getByText('Backup importado.', { exact: false })).toBeVisible();

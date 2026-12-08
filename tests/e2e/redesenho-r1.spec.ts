@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import type { Plan } from '../../src/application/repository';
+import { abrirImportacao } from './support/importacao';
 
 const json = (file: string) => JSON.parse(readFileSync(new URL(`../../data/${file}`, import.meta.url), 'utf8'));
 const planData = json('plan.json'), diet = json('diet.json'), recipes = json('recipes.json');
@@ -40,7 +41,7 @@ async function seed(page: Page, days: Record<string, unknown> = {}, withoutRest 
  };
  await page.clock.install({ time: date });
  await page.goto('#perfil');
- await page.locator('#backup-cabeca').click();
+ await abrirImportacao(page);
  await page.locator('#backup-file').setInputFiles({ name: 'r1-sintetico.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ v: 3, app: 'treino12', exportedAt: 1, state })) });
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText(/Backup importado/)).toBeVisible();

@@ -40,8 +40,9 @@ async function revisarDivisao(page: Page, nome: string) {
 /** Divisões → "Criar minha divisão", com os nomes pedidos (o Criar começa com 3 treinos). */
 async function prepareDays(page: Page, dayNames: string[]) {
  await begin(page);
- await page.goto('#treino');
- await page.getByRole('link', { name: 'Criar minha divisão', exact: true }).click();
+ // T5.6: sem plano, a lista do Treino fica atrás das Boas-vindas; o "Criar minha divisão" é o das Divisões prontas.
+ await page.goto('#treino/divisoes');
+ await page.getByRole('link', { name: /^Criar minha divisão/ }).click();
  await expect(page).toHaveURL(/#treino\/criar$/);
  await expect(page.getByRole('button', { name: /, toque para renomear$/ })).toHaveCount(3);
  const padrao = ['Treino A', 'Treino B', 'Treino C'];
@@ -71,8 +72,9 @@ for (const theme of ['light', 'dark'] as const) {
   await begin(page, theme);
   const before = await savedState(page);
   // Rascunho: os nomes ficam guardados ao sair da tela e voltar (antes: Escape voltava um passo e o nome continuava).
-  await page.goto('#treino');
-  await page.getByRole('link', { name: 'Criar minha divisão', exact: true }).click();
+  // T5.6: sem plano, a lista do Treino fica atrás das Boas-vindas; o "Criar minha divisão" é o das Divisões prontas.
+  await page.goto('#treino/divisoes');
+  await page.getByRole('link', { name: /^Criar minha divisão/ }).click();
   await renomear(page, 'Treino A', 'Meu treino A');
   await page.getByRole('link', { name: 'Continuar com 3 treinos', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Meu treino A');

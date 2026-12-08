@@ -1,6 +1,7 @@
 import { abrirExercicio, abrirOpcoes, conferirPosicao, concluir, lista, saltarDescanso } from './acoes-execucao-r1';
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { abrirImportacao } from './support/importacao';
 
 // Atalho "Treino de hoje", treino livre editável na execução e aquecimento manual. Dados sintéticos.
 // Regra (qa-ci-tema-escuro.md, qa-ci-treino-livre.md): todo reload espera a gravação no IndexedDB antes.
@@ -26,8 +27,7 @@ async function state(page: Page): Promise<any> {
 }
 async function seed(page: Page, full: object) {
  await page.goto('#perfil');
- await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeVisible();
- await page.locator('#backup-cabeca').click();
+ await abrirImportacao(page);
  await page.locator('#backup-file').setInputFiles({ name: 'fixture-SINTETICO.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(full)) });
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText('Backup importado.', { exact: false })).toBeVisible();

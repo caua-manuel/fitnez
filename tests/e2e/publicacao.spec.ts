@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { backupFile, importBackup } from './support/adr011';
 
 // Primeira abertura guiada e "Apagar todos os meus dados". Nenhum dado pessoal: tudo sintético.
 const stored = (page: Page) => page.evaluate(async () => {
@@ -12,17 +13,13 @@ const noHScroll = (page: Page) => page.evaluate(() => document.documentElement.s
 // T2: as Boas-vindas v2 (html/r2/03). "Usar o plano padrão" e "Decidir depois" saíram (Funções sem lugar, RELATORIO-T2):
 // a data de início se escolhe no Início ("Começar o plano hoje") ou no Perfil ("Meu plano"), com as mesmas regras.
 const welcome = (page: Page) => page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' });
-async function comecarPeloInicio(page: Page) {
- // "Usar o plano padrão" saiu das Boas-vindas: sem data confirmada, o Início já mostra o plano padrão da semana,
- // e a confirmação fica no Perfil ("Meu plano" > "Salvar" com a segunda-feira sugerida já preenchida), na mesma sessão.
- await expect(welcome(page)).toBeVisible();
- await page.reload(); // na mesma sessão as Boas-vindas não voltam
- await expect(page.locator('main h1.ini-h1')).toBeVisible();
- await page.goto('#perfil');
- await page.getByRole('button', { name: /Meu plano/ }).click();
- const folha = page.getByRole('dialog', { name: 'Data de início do plano' });
- await folha.getByRole('button', { name: 'Salvar', exact: true }).click();
- await expect(folha).toHaveCount(0);
+// T5.6: sem plano, o app não mostra nem deixa confirmar o plano de exemplo: as Boas-vindas ficam em qualquer rota e
+// voltam a cada abertura, até a pessoa montar o plano (ou restaurar um backup).
+/** Nada do plano de exemplo na tela. */
+async function semPlanoDeExemplo(page: Page) {
+ await expect(page.locator('main h1.ini-h1')).toHaveCount(0);
+ await expect(page.getByText('Meta de exemplo')).toHaveCount(0);
+ await expect(page.getByText(/Lower B \(opcional\)/)).toHaveCount(0);
 }
 
 test.use({ viewport: { width: 360, height: 800 } });
@@ -46,24 +43,23 @@ test('Primeira abertura: usuário novo vê o assistente de início', async ({ pa
  expect(await noHScroll(page)).toBe(true);
 });
 
-test('Primeira abertura: plano de exemplo mantém a segunda-feira sugerida e não reaparece', async ({ page }) => {
+test('Primeira abertura: o plano de exemplo não aparece nem é confirmado; o Início e o Perfil ficam atrás das Boas-vindas', async ({ page }) => {
  await page.goto('./');
  await expect(welcome(page)).toBeVisible();
  const before = (await stored(page)).settings.start;
- await comecarPeloInicio(page);
- await expect.poll(async () => (await stored(page)).settings.startConfirmed).toBe(true);
- expect((await stored(page)).settings.start).toBe(before);
- await page.evaluate(() => sessionStorage.clear());
- await page.goto('#inicio'); await page.reload(); // nova sessão no Início: com a data confirmada, as Boas-vindas não voltam
- await expect(page.locator('main h1.ini-h1')).toBeAttached();
- await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeVisible();
- await expect(welcome(page)).toHaveCount(0);
+ for (const rota of ['#inicio', '#perfil']) {
+  await page.goto(rota); await page.reload();
+  await expect(welcome(page), rota).toBeVisible();
+  await semPlanoDeExemplo(page);
+ }
+ const s = await stored(page);
+ expect(s.settings.startConfirmed).toBe(false);
+ expect(s.settings.start).toBe(before);
 });
 
-test('Primeira abertura: plano padrão com outra data (Perfil) usa a segunda da semana', async ({ page }) => {
- await page.goto('./');
- await expect(welcome(page)).toBeVisible();
- await page.reload();
+test('Data de início no Perfil (com plano): outra data usa a segunda da semana', async ({ page }) => {
+ // T5.6: o Perfil só abre com plano; aqui, um plano sintético restaurado pelas Boas-vindas.
+ await importBackup(page, backupFile());
  await page.goto('#perfil');
  await page.getByRole('button', { name: /Meu plano/ }).click();
  const dlg = page.getByRole('dialog', { name: 'Data de início do plano' });
@@ -78,18 +74,24 @@ test('Primeira abertura: plano padrão com outra data (Perfil) usa a segunda da 
  await expect(welcome(page)).toHaveCount(0);
 });
 
-test('Primeira abertura: sem escolher nada fica sem confirmar e não insiste na mesma sessão', async ({ page }) => {
+test('Primeira abertura: sem escolher nada fica sem confirmar e as Boas-vindas voltam a cada abertura', async ({ page }) => {
  await page.goto('./');
  await expect(welcome(page)).toBeVisible();
  await expect(welcome(page).getByRole('button', { name: 'Decidir depois' })).toHaveCount(0);
  expect((await stored(page)).settings.startConfirmed).toBe(false);
  await page.reload();
- await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeVisible();
- await expect(welcome(page)).toHaveCount(0);
+ await expect(welcome(page)).toBeVisible();
+ await page.evaluate(() => sessionStorage.clear());
+ await page.reload();
+ await expect(welcome(page)).toBeVisible();
+ await semPlanoDeExemplo(page);
+ expect((await stored(page)).settings.startConfirmed).toBe(false);
 });
 
 test.describe('Apagar todos os meus dados', () => {
  async function prepare(page: Page) {
+  // T5.6: o Perfil só abre com plano; o plano e o nome chegam por um backup sintético restaurado nas Boas-vindas.
+  await importBackup(page, backupFile());
   await page.goto('#perfil');
   await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Editar perfil' }).click();
@@ -158,10 +160,15 @@ test.describe('Apagar todos os meus dados', () => {
   expect(after.settings.startConfirmed).toBe(false);
   expect(after.revision).toBeGreaterThan(before.revision);
   expect(await page.evaluate(() => sessionStorage.getItem('treino12:cursor:x:y'))).toBeNull();
-  // "Eu mesmo monto" sai das Boas-vindas para a aba Treino; de lá vai ao Perfil.
+  // T5.6 (o erro desta rodada): depois de apagar, na mesma aba, o app não cai no Início nem no Perfil com o plano de
+  // exemplo. As Boas-vindas voltam em qualquer rota; "Eu mesmo monto" sai delas para as Divisões prontas.
+  for (const rota of ['#inicio', '#perfil']) {
+   await page.goto(rota); await page.reload();
+   await expect(welcome(page), rota).toBeVisible();
+   await semPlanoDeExemplo(page);
+  }
   await welcome(page).getByRole('button', { name: /^Eu mesmo monto/ }).click();
   await expect(welcome(page)).toHaveCount(0);
-  await page.goto('#perfil');
-  await expect(page.getByText('Seu nome', { exact: true }).first()).toBeVisible();
+  await expect(page).toHaveURL(/#treino\/divisoes$/);
  });
 });

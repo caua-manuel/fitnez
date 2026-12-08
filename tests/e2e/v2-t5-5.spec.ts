@@ -32,6 +32,8 @@ async function fazerTreinoDeHoje(page: Page) {
  await page.locator('.tm-card.hoje .tm-card-link').click();
  await page.getByRole('link', { name: /^(Começar treino|Continuar treino)$/ }).click();
  await expect(page).toHaveURL(/\/executar\?dia=/);
+ // T5.6: espera a série 1 aparecer antes de ver se há campo de carga (count() não espera; sem isso a carga ficava vazia).
+ await expect(page.getByRole('button', { name: 'Série 1 concluída' })).toBeVisible();
  const kg = page.getByLabel('Carga (kg), série 1');
  if (await kg.count()) await kg.fill('20');
  const reps = page.getByLabel('Repetições, série 1');

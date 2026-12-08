@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { backupFile, importBackup } from './support/adr011';
 
 // Instalar o app: no iPhone o app da tela de início não vê os dados do Safari, por isso o aviso na folha. Dados sintéticos.
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
@@ -17,16 +18,14 @@ async function abrirInstalarNoPerfil(page: Page) {
  await page.getByRole('button', { name: 'Instalar na tela inicial' }).click();
 }
 async function comecarPeloInicio(page: Page) {
- // "Usar o plano padrão" saiu das Boas-vindas: sem data confirmada, o Início já mostra o plano padrão da semana,
- // e a confirmação fica no Perfil ("Meu plano" > "Salvar" com a segunda-feira sugerida já preenchida), na mesma sessão.
+ // T5.6: sem plano, o app não mostra o plano padrão (nem no Início, nem no Perfil): as Boas-vindas voltam a cada abertura.
+ // O plano chega por um caminho real das Boas-vindas; aqui, um backup sintético com plano ("Já tenho um backup").
  await expect(boasVindas(page)).toBeVisible();
- await page.reload(); // na mesma sessão as Boas-vindas não voltam
+ await page.reload();
+ await expect(boasVindas(page)).toBeVisible();
+ await importBackup(page, backupFile());
+ await page.goto('#inicio');
  await expect(page.locator('main h1.ini-h1')).toBeVisible();
- await page.goto('#perfil');
- await page.getByRole('button', { name: /Meu plano/ }).click();
- const folha = page.getByRole('dialog', { name: 'Data de início do plano' });
- await folha.getByRole('button', { name: 'Salvar', exact: true }).click();
- await expect(folha).toHaveCount(0);
 }
 const AVISO = 'O app instalado começa sem os dados deste navegador';
 // display-mode: standalone, como o app aberto pelo ícone (sem navigator.standalone).

@@ -5,6 +5,7 @@ import type { GeneratedOption } from '../../src/domain/mealPlan';
 import { buildDietTargetsFromAnswers, storedAnswersOf } from '../../src/domain/onboarding';
 import type { OnboardingAnswers } from '../../src/domain/onboarding';
 import type { StateV3 } from '../../src/application/repository';
+import { abrirImportacao } from './support/importacao';
 
 const day = '2026-11-23';
 const now = new Date(2026, 10, 23, 12).getTime();
@@ -32,7 +33,7 @@ async function seed(page: Page) {
   meta: { initializedAt: now, updatedAt: now, migrationCompleted: true, migrationStatus: 'none', migrationWarnings: [], lastBackupGeneratedAt: null, lastBackupConfirmedAt: null },
  };
  await page.goto('#perfil');
- await page.getByRole('button', { name: /Backup e restauração/ }).click();
+ await abrirImportacao(page);
  await page.locator('#backup-file').setInputFiles({
   name: 'cardapio-sintetico.json', mimeType: 'application/json',
   buffer: Buffer.from(JSON.stringify({ v: 3, app: 'treino12', exportedAt: now, state })),

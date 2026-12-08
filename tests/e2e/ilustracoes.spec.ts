@@ -26,6 +26,8 @@ const waitForImage = (image: ReturnType<Page['locator']>) =>
 
 test.describe('folha de exercícios', () => {
  test.use({ serviceWorkers: 'block' });
+ // T5.6: sem plano, o app fica nas Boas-vindas em qualquer rota (inclusive o treino livre); antes, um plano sintético.
+ test.beforeEach(async ({ page }) => { await importBackup(page, backupFile()); });
 
  test('carrega sob demanda, alterna os três quadros e pausa por toque', async ({ page }) => {
   await page.clock.install();

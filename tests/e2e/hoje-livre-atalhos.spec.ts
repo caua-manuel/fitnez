@@ -2,6 +2,7 @@ import { pedirConclusao, saltarDescanso } from './acoes-execucao-r1';
 import { abrirPerguntas, pa, pergunta } from './acoes-primeiro-acesso';
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { abrirImportacao } from './support/importacao';
 
 // "Hoje" em 3 segundos, treino livre, atalhos do PWA, voltar no assistente e assistente offline. Dados sintéticos.
 const json = (f: string) => JSON.parse(readFileSync(new URL(`../../data/${f}`, import.meta.url), 'utf8'));
@@ -26,8 +27,7 @@ async function state(page: Page): Promise<any> {
 }
 async function seed(page: Page, full: object) {
  await page.goto('#perfil');
- await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeVisible();
- await page.locator('#backup-cabeca').click();
+ await abrirImportacao(page);
  await page.locator('#backup-file').setInputFiles({ name: 'fixture-SINTETICO.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(full)) });
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText('Backup importado.', { exact: false })).toBeVisible();
@@ -207,19 +207,21 @@ async function responderAte6(page: Page) {
 }
 
 test('Assistente offline: com o service worker pronto, o chunk do assistente vem do precache', async ({ page, context }) => {
+ // T5.6: sem plano, o app abre nas Boas-vindas, que já vêm no chunk do assistente. O teste agora recarrega offline:
+ // as Boas-vindas e as perguntas abrem a partir do precache.
+ const boasVindas = page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' });
  await page.goto('#perfil');
  await page.waitForLoadState('networkidle');
- await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeVisible();
+ await expect(boasVindas).toBeVisible();
  await page.evaluate(async () => {
   await navigator.serviceWorker.ready;
   if (!navigator.serviceWorker.controller) await new Promise<void>(r => navigator.serviceWorker.addEventListener('controllerchange', () => r(), { once: true }));
  });
- await expect(page.getByText('Disponível offline', { exact: true })).toBeAttached();
- // O chunk ainda não foi carregado nesta página: nenhum script do assistente no documento.
- expect(await page.evaluate(() => performance.getEntriesByType('resource').some(e => /Assistente-/.test(e.name)))).toBe(false);
  await context.setOffline(true);
- // Sem plano montado: "Montar meu plano" (T5: no card Plano do Perfil v2, "Responder algumas perguntas").
- await page.getByRole('button', { name: /^Montar meu plano Responder algumas perguntas/ }).click();
+ await page.reload();
+ await expect(boasVindas).toBeVisible();
+ expect(await page.evaluate(() => performance.getEntriesByType('resource').some(e => /Assistente-/.test(e.name)))).toBe(true);
+ await boasVindas.getByRole('button', { name: /^Montar meu plano/ }).click();
  // T3: as 8 perguntas do primeiro acesso v2 vêm no mesmo chunk do assistente.
  await pergunta(page, 1);
  await expect(pa(page).getByRole('heading', { level: 1 })).toBeVisible();

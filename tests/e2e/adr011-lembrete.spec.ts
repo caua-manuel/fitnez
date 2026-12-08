@@ -78,8 +78,9 @@ test('lembrete: conta dias de uso, não de calendário; "Agora não" adia só ho
 
 test('lembrete: sem dados do usuário, 7 dias de uso não mostram aviso', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-11-20T12:00:00'));
- await page.goto('#perfil'); await page.waitForLoadState('networkidle');
- await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeAttached();
+ // T5.6: o Perfil só abre com plano. Um plano sem histórico, sem medidas e sem nome continua "sem dados do usuário".
+ await importBackup(page, backupFile());
+ await reopen(page, 'perfil');
  await simulateUsageDays(page, '2026-11-20', 8);
  expect((await readDb(page)).meta.usage.daysSinceBackup).toBe(8);
  await reopen(page, 'perfil');

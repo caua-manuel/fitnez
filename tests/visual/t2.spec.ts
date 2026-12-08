@@ -3,6 +3,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { DATA_QUINTA, DATA_SABADO, backupT2 } from '../fixtures/desenho/t2';
 import { LIMITE, comparar, referencia } from './comparar';
+import { abrirImportacao } from '../e2e/support/importacao';
 
 const resultados: Record<string, number> = {};
 
@@ -21,7 +22,7 @@ async function abrir(browser: Browser, baseURL: string, h: number, quando: Date,
  await page.clock.install({ time: quando });
  if (backup) {
   await page.goto('#perfil');
-  await page.locator('#backup-cabeca').click();
+  await abrirImportacao(page);
   await page.locator('#backup-file').setInputFiles({ name: 't2-desenho.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
   await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
   await expect(page.getByText(/Backup importado/)).toBeVisible();

@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { responderT3 } from '../fixtures/desenho/t3';
 import { descanso, pedirConclusao } from './acoes-execucao-r1';
+import { resolveBasePath } from '../../scripts/base-path.ts';
 
 const rodada = process.env.JORNADA;
 const pasta = fileURLToPath(rodada ? new URL(`../../docs/handoffs/v2/jornada-${rodada}/`, import.meta.url) : new URL('../../test-results/jornada/', import.meta.url));
@@ -43,7 +44,10 @@ test('jornada completa a partir do app vazio', async ({ page }) => {
  test.setTimeout(300_000);
  // T5.5: a jornada começa numa terça (o plano começa hoje; a segunda antes do início fica neutra, sem gastar escudo).
  await page.clock.install({ time: new Date('2026-12-08T09:00:00') });
- await page.goto('./');
+ // T5.6: armazenamento vazio e a raiz do app (/Projeto-Treino/), sem hash e sem abrir uma rota direto.
+ await page.goto(resolveBasePath({ VITE_BASE_PATH: process.env.VITE_BASE_PATH }));
+ expect(new URL(page.url()).hash).toBe('');
+ expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
  await primeiroAcesso(page);
 
  await page.goto('#inicio');

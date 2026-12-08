@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { abrirImportacao } from './support/importacao';
 
 // Dados inteiramente sintéticos; não representam backup real do usuário.
 const json = (f: string) => JSON.parse(readFileSync(new URL(`../../data/${f}`, import.meta.url), 'utf8'));
@@ -24,8 +25,7 @@ function backup(f: Fixture = {}) {
 }
 async function seed(page: Page, f: Fixture = {}) {
  await page.goto('#perfil'); await page.waitForLoadState('networkidle');
- await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeVisible();
- await page.locator('#backup-cabeca').click(); // seção de backup do Perfil começa recolhida
+ await abrirImportacao(page);
  await page.locator('#backup-file').setInputFiles({ name: 'fixture-SINTETICO.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup(f))) });
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText('Backup importado.', { exact: false })).toBeVisible();

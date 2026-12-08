@@ -6,6 +6,8 @@ const mockConfigured = process.env.VITE_PUSH_URL === worker;
 
 test('sem URL, os lembretes ficam ocultos e a CSP não ganha outra origem', async ({ page }) => {
  test.skip(!!process.env.VITE_PUSH_URL, 'Requer build sem configuração de push.');
+ // T5.6: o Perfil só abre com plano (sem plano, o app fica nas Boas-vindas).
+ await importBackup(page, backupFile());
  await page.goto('#perfil');
  // T5: o interruptor de avisos do descanso é a linha "Fim do descanso" do card Lembretes (html/r4/04).
  await expect(page.getByRole('switch', { name: 'Fim do descanso' })).toBeVisible();

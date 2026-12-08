@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { dbNames, readDb, watchErrors } from './support/adr011';
+import { backupFile, dbNames, readDb, watchErrors } from './support/adr011';
 import { resolveBasePath } from '../../scripts/base-path.ts';
 
 // ADR 011, 1.1: modo demonstração. Entrar, navegar, offline, sair e voltar ao estado vazio real com o banco real intacto.
@@ -18,12 +18,12 @@ const nav = (page: Page, label: string) => page.getByRole('navigation', { name: 
 // Começa fora do Início: a demo abre nele, e tocar na aba atual não muda a rota.
 const routes: [string, string][] = [['treino', 'Treino'], ['dieta', 'Dieta'], ['evolucao', 'Evolução'], ['inicio', 'Início'], ['perfil', 'Perfil']];
 
+// T5.6: sem plano, o app vazio fica nas Boas-vindas em qualquer rota (o Perfil, onde este teste trocava o tema para ter uma
+// gravação real, só abre depois de haver plano). A base é o banco real criado na abertura.
 async function realBaseline(page: Page) {
  await page.goto('#perfil'); await page.waitForLoadState('networkidle');
- await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeAttached();
- // Uma gravação real que não é "dado do usuário" (o botão da demo só aparece sem dados do usuário).
- await page.getByRole('button', { name: 'Escuro', exact: true }).click();
- await expect.poll(async () => (await readDb(page))?.settings.theme).toBe('dark');
+ await expect(page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' })).toBeVisible();
+ await expect.poll(async () => (await readDb(page)) !== null).toBe(true);
  return JSON.stringify(await readDb(page));
 }
 // T2: a entrada da demo saiu do Início vazio e ficou só nas Boas-vindas ("Ver plano de exemplo", html/r2/03).
@@ -75,7 +75,7 @@ test('demo: entrar, navegar pelas cinco telas, sair e voltar ao vazio real com o
  await expect(sheet).toHaveCount(0);
  await expect(banner(page)).toBeVisible();
 
- // Sair: volta ao Início real vazio, sem marca, sem banco da demo, banco real idêntico.
+ // Sair: volta ao app real vazio (T5.6: sem plano, nas Boas-vindas), sem marca, sem banco da demo, banco real idêntico.
  await banner(page).getByRole('button', { name: 'Sair da demonstração' }).click();
  await sheet.getByRole('button', { name: 'Sair', exact: true }).click();
  await expect(banner(page)).toHaveCount(0, { timeout: 15000 });
@@ -83,8 +83,7 @@ test('demo: entrar, navegar pelas cinco telas, sair e voltar ao vazio real com o
  expect(await page.evaluate(k => localStorage.getItem(k), MODE_KEY)).toBeNull();
  await expect.poll(() => dbNames(page)).toEqual([REAL_DB]);
  expect(JSON.stringify(await readDb(page))).toBe(before);
- await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
- await expect(page.locator('main h1')).toBeVisible();
+ await expect(boasVindas(page)).toBeVisible();
  await page.reload();
  await expect(banner(page)).toHaveCount(0);
  expect(JSON.stringify(await readDb(page))).toBe(before);
@@ -96,7 +95,14 @@ test('demo: entrar, navegar pelas cinco telas, sair e voltar ao vazio real com o
 test('demo: depois do precache, abre offline com os dados de exemplo e a faixa', async ({ page, context }) => {
  await realBaseline(page);
  await page.evaluate(async () => { await navigator.serviceWorker.ready; if (!navigator.serviceWorker.controller) await new Promise<void>(r => navigator.serviceWorker.addEventListener('controllerchange', () => r(), { once: true })); });
- await expect(page.getByText('Disponível offline', { exact: true })).toBeAttached();
+ // T5.6: sem plano, o app fica nas Boas-vindas, sem a linha "Disponível offline" do topo; pergunta ao service worker
+ // (a mesma mensagem que o app usa para mostrar essa linha) se o precache terminou.
+ await expect.poll(() => page.evaluate(() => new Promise<boolean>(res => {
+  const ouvir = (e: MessageEvent) => { if (e.data?.type === 'PRECACHE_READY') res(true); };
+  navigator.serviceWorker.addEventListener('message', ouvir);
+  navigator.serviceWorker.controller?.postMessage({ type: 'CHECK_READY' });
+  setTimeout(() => { navigator.serviceWorker.removeEventListener('message', ouvir); res(false); }, 1000);
+ })), { timeout: 20000 }).toBe(true);
  await enter(page);
  await context.setOffline(true);
  try {
@@ -120,14 +126,20 @@ test('demo: marca adulterada sem banco da demo volta ao modo real e limpa a marc
  expect(JSON.stringify(await readDb(page))).toBe(before);
 });
 
+// T5.6: com dados do usuário, o app não abre nas Boas-vindas (nem com a data de início não confirmada), então a entrada da
+// demo não aparece. Os dados chegam pelo "Já tenho um backup" das Boas-vindas.
 test('demo: com dados do usuário, "Ver plano de exemplo" não aparece', async ({ page }) => {
- await page.goto('#perfil'); await page.waitForLoadState('networkidle');
- await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeAttached();
- await page.getByRole('button', { name: 'Editar perfil' }).click();
- await page.getByLabel('Seu nome').fill('Pessoa Sintética');
- await page.getByRole('button', { name: 'Salvar', exact: true }).click();
- await expect.poll(async () => (await readDb(page))?.settings.profile?.name).toBe('Pessoa Sintética');
+ const file = backupFile({}, { name: 'Pessoa Sintética' }) as { state: { settings: Record<string, unknown> } };
+ file.state.settings.startConfirmed = false;
+ await page.goto('#inicio');
  await abrirBoasVindas(page);
- await expect(boasVindas(page).getByRole('button', { name: /^Eu mesmo monto/ })).toBeVisible();
+ await boasVindas(page).getByRole('button', { name: 'Já tenho um backup' }).click();
+ await page.locator('#backup-file').setInputFiles({ name: 'fixture-SINTETICO.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+ await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
+ await expect.poll(async () => (await readDb(page))?.settings.profile?.name).toBe('Pessoa Sintética');
+ await page.evaluate(() => sessionStorage.clear());
+ await page.goto('#inicio'); await page.reload();
+ await expect(page.locator('main h1')).toBeVisible();
+ await expect(boasVindas(page)).toHaveCount(0);
  await expect(verExemplo(page)).toHaveCount(0);
 });

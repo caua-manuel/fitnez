@@ -3,6 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DATA_DIETA, DATA_FIM_DO_DIA, backupT4 } from '../fixtures/desenho/t4';
 import { LIMITE, comparar, referencia } from './comparar';
+import { abrirImportacao } from '../e2e/support/importacao';
 
 const resultados: Record<string, number> = {};
 
@@ -26,7 +27,7 @@ for (const tela of TELAS) {
   const page = await context.newPage();
   await page.clock.install({ time: tela.quando });
   await page.goto('#perfil');
-  await page.locator('#backup-cabeca').click();
+  await abrirImportacao(page);
   await page.locator('#backup-file').setInputFiles({ name: 't4-desenho.json', mimeType: 'application/json', buffer: Buffer.from(tela.backup) });
   await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
   await expect(page.getByText(/Backup importado/)).toBeVisible();

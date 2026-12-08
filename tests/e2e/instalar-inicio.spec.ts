@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { backupFile, importBackup } from './support/adr011';
 
 // Opção de instalar o app ("Adicionar à tela de início"). Dados sintéticos.
 // T2: as Boas-vindas v2 (html/r2/03) e o Início v2 (html/r2/01) não têm a opção de instalar (Funções sem lugar, RELATORIO-T2).
@@ -11,7 +12,9 @@ const botaoPerfil = (page: Page) => page.getByRole('button', { name: 'Instalar n
 // T5.5: o passo "Instale o app primeiro" saiu; continuar() só espera as Boas-vindas.
 const continuar = async (page: Page) => { await expect(page.locator('[role=dialog] h1').first()).toBeVisible(); if (await page.getByRole('button', { name: 'Continuar no navegador' }).count()) await page.getByRole('button', { name: 'Continuar no navegador' }).click(); };
 async function abrirPerfil(page: Page) {
- // As Boas-vindas ficam por cima do app até recarregar; na mesma sessão não voltam.
+ // T5.6: sem plano, as Boas-vindas ficam em qualquer rota e a cada abertura; o Perfil abre depois de haver plano
+ // (aqui, um plano sintético restaurado pelo "Já tenho um backup" das Boas-vindas).
+ if (await boasVindas(page).isVisible()) await importBackup(page, backupFile());
  await page.goto('#perfil'); await page.reload();
  await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeAttached();
  await page.getByRole('button', { name: /^Dados neste aparelho/ }).click();
@@ -58,12 +61,15 @@ test('não aparece quando o app já está instalado (standalone)', async ({ page
  await expect(botaoPerfil(page)).toHaveCount(0);
 });
 
-// Início v2: as Boas-vindas aparecem uma vez por sessão; recarregar abre o Início.
+// Início v2. T5.6: sem plano, recarregar continua nas Boas-vindas; o Início abre depois de haver plano.
 async function abrirInicio(page: Page) {
  await page.goto('./');
  await continuar(page);
  await expect(boasVindas(page)).toBeVisible();
  await page.reload();
+ await expect(boasVindas(page)).toBeVisible();
+ await importBackup(page, backupFile());
+ await page.goto('#inicio');
  await expect(page.locator('main h1.ini-h1')).toBeVisible();
 }
 

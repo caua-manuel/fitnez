@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { abrirImportacao } from './importacao';
 
 // Apoio dos e2e do ADR 011. Só dados sintéticos. Não é spec (o Playwright só roda *.spec.ts).
 
@@ -81,11 +82,10 @@ export function backupFile(days: Record<string, any> = {}, extra: { name?: strin
  return { v: 3, app: 'treino12', exportedAt: Date.now(), state };
 }
 
-/** Abre o Perfil e importa o backup sintético pela tela (caminho real do app). */
+/** Importa o backup sintético pela tela (caminho real do app): pelo Perfil, ou, no app vazio (T5.6), pelo "Já tenho um backup" das Boas-vindas. */
 export async function importBackup(page: Page, file: unknown) {
  await page.goto('#perfil'); await page.waitForLoadState('networkidle');
- await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeVisible();
- const head = page.getByRole('button', { name: /^Backup e restauração/ }); if (await head.getAttribute('aria-expanded') !== 'true') await head.click();
+ await abrirImportacao(page);
  await page.locator('#backup-file').setInputFiles({ name: 'fixture-SINTETICO.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText('Backup importado.', { exact: false })).toBeVisible();

@@ -2,13 +2,14 @@
 // (docs/redesenho/R3-dieta.md, "Testes"). Dados do desenho: tests/fixtures/desenho/t4.ts (quinta, 4/12/2025, dia de treino).
 import { expect, test, type Page } from '@playwright/test';
 import { DATA_DIETA, DATA_FIM_DO_DIA, backupT4 } from '../fixtures/desenho/t4';
+import { abrirImportacao } from './support/importacao';
 
 test.use({ viewport: { width: 390, height: 844 }, locale: 'pt-BR' });
 
 async function semear(page: Page, quando: Date, opcoes: Parameters<typeof backupT4>[0] = {}) {
  await page.clock.install({ time: quando });
  await page.goto('#perfil');
- await page.locator('#backup-cabeca').click();
+ await abrirImportacao(page);
  await page.locator('#backup-file').setInputFiles({ name: 't4.json', mimeType: 'application/json', buffer: Buffer.from(backupT4(opcoes)) });
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText(/Backup importado/)).toBeVisible();

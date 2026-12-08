@@ -4,6 +4,7 @@
 import { expect, test } from '@playwright/test';
 import { DATA_BACKUP_T5, DATA_T5, backupT5 } from '../fixtures/desenho/t5';
 import { LIMITE, comparar, referencia } from './comparar';
+import { abrirImportacao } from '../e2e/support/importacao';
 
 const resultados: Record<string, number> = {};
 
@@ -23,7 +24,7 @@ for (const tela of TELAS) {
   const page = await context.newPage();
   await page.clock.install({ time: DATA_BACKUP_T5 });
   await page.goto('#perfil');
-  await page.locator('#backup-cabeca').click();
+  await abrirImportacao(page);
   await page.locator('#backup-file').setInputFiles({ name: 't5-desenho.json', mimeType: 'application/json', buffer: Buffer.from(backupT5()) });
   await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
   await expect(page.getByText(/Backup importado/)).toBeVisible();

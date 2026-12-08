@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { abrirImportacao } from './support/importacao';
 
 // Dados inteiramente sintéticos. Escala "como terminou", observações da aula e instalação do app.
 const START_SEMANA_4 = '2026-10-19'; // segunda-feira; 2026-11-12 (quinta) é dia de aula
@@ -27,8 +28,7 @@ async function state(page: Page): Promise<any> {
 }
 async function seed(page: Page, days: Record<string, any> = {}) {
  await page.goto('#perfil');
- await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeVisible();
- await page.locator('#backup-cabeca').click();
+ await abrirImportacao(page);
  await page.locator('#backup-file').setInputFiles({ name: 'fixture-SINTETICO.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backupFull(START_SEMANA_4, days))) });
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText('Backup importado.', { exact: false })).toBeVisible();
@@ -37,7 +37,8 @@ async function seed(page: Page, days: Record<string, any> = {}) {
  await expect(page.locator('main h1.ini-h1')).toBeVisible();
 }
 const noHScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-const openDados = async (page: Page) => { await page.goto('#perfil'); await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeVisible(); await page.locator('#dados-cabeca').click(); };
+// T5.6: o Perfil só abre com plano; antes, restaura o backup sintético (sem plano, o app fica nas Boas-vindas).
+const openDados = async (page: Page) => { await seed(page); await page.goto('#perfil'); await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeVisible(); await page.locator('#dados-cabeca').click(); };
 const OBS = 'Observações (opcional)';
 
 test.use({ viewport: { width: 390, height: 844 } });
@@ -146,12 +147,14 @@ test.describe('Instalar na tela inicial', () => {
  // ADR 011 (1.4): o atalho fixo saiu do Início; a instalação é oferecida no fim do primeiro treino e fica no Perfil.
  test('Início sem atalho fixo de instalar; Perfil continua oferecendo', async ({ page }) => {
   await page.goto('./');
-  // T2: as Boas-vindas v2 (html/r2/03) não oferecem instalar; o Início (aberto de novo na mesma sessão) também não.
+  // T2: as Boas-vindas v2 (html/r2/03) não oferecem instalar (fora do iPhone; ver v2-t5-6). T5.6: sem plano, recarregar
+  // continua nas Boas-vindas; o Início aparece depois que há plano (backup restaurado) e também não tem o atalho.
   const boasVindas = page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' });
   await expect(boasVindas).toBeVisible();
   await expect(page.getByRole('button', { name: /Instalar|Adicionar à tela/ })).toHaveCount(0);
   await page.reload();
-  await expect(page.locator('main h1.ini-h1')).toBeVisible();
+  await expect(boasVindas).toBeVisible();
+  await seed(page);
   await expect(page.getByRole('button', { name: 'Instalar na tela inicial' })).toHaveCount(0);
   await page.goto('#perfil');
   await page.getByRole('button', { name: /^Dados neste aparelho/ }).click();

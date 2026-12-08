@@ -11,12 +11,11 @@ import { Treino, ehTreinoV2 } from '../features/treino/Treino';
 import { usePwa } from '../pwa/usePwa';
 import { Sheet } from '../ui/Sheet';
 import { ToastHost } from '../ui/UndoToast';
-import { shouldShowBackupReminder } from '../domain/userData';
+import { hasUserData, shouldShowBackupReminder } from '../domain/userData';
 import { isStartConfirmed } from '../domain/planStart';
 import { openAssistant, useAssistantMode } from '../features/assistente/store';
 import { DemoBanner, isDemo } from './demo';
 import { FREE_SESSION_ID } from '../domain/weekStreak';
-import { storageKey } from './mode';
 
 // Início do redesenho v2 (T2): a tela antiga (features/inicio) saiu.
 const InicioV2 = lazy(() => import('../features/v2/inicio/InicioV2'));
@@ -30,8 +29,8 @@ const PerfilV2 = lazy(() => import('../features/v2/perfil/PerfilV2'));
 
 /** Tempo em que o aviso de sucesso fica na tela; ele também some ao trocar de tela ou ao ser dispensado. */
 const NOTICE_MS = 8000;
-/** Marca da sessão: a escolha da data de início é oferecida uma vez por sessão (prefixo treino12: é limpo ao apagar tudo). */
-const START_OFFER_KEY = storageKey('inicio-oferecido');
+/** T5.6: telas do "Eu mesmo monto" (divisões prontas e montagem), abertas pelas Boas-vindas antes de haver plano. */
+const MONTAGEM: readonly string[] = ['divisoes', 'previa', 'criar', 'montar', 'biblioteca', 'semana', 'revisar'];
 
 /** Cada aba declara se mostra o título (h1) grande com subtítulo; onde a referência não mostra título, o h1 fica só para leitores de tela. */
 const headings: Record<Route['tab'], { title: string; subtitle?: string }> = {
@@ -78,16 +77,15 @@ export function App() {
   const apply = () => { document.documentElement.dataset.theme = theme === 'auto' ? (media.matches ? 'dark' : 'light') : theme; };
   apply(); media.addEventListener('change', apply); return () => media.removeEventListener('change', apply);
  }, [theme]);
- const assistant = useAssistantMode(); const offered = useRef(false);
- // Primeira abertura: com a data de início ainda não escolhida, abre o assistente de início (ADR 008), uma vez por sessão.
- useEffect(() => {
-  if (offered.current || !data.state || data.initialization?.status === 'migration-conflict') return;
-  offered.current = true;
-  if (isStartConfirmed(data.state.settings) || route.tab !== 'inicio') return;
-  try { if (sessionStorage.getItem(START_OFFER_KEY)) return; sessionStorage.setItem(START_OFFER_KEY, '1'); } catch { /* sem sessionStorage: oferece mesmo assim */ }
-  openAssistant('primeira');
- // eslint-disable-next-line react-hooks/exhaustive-deps
- }, [data.state, data.initialization]);
+ const assistant = useAssistantMode();
+ // Primeira abertura (ADR 008). T5.6: enquanto não houver plano escolhido (data de início não confirmada), o app abre nas
+ // Boas-vindas em qualquer rota e a cada abertura, e nunca mostra o plano de exemplo. Antes era uma vez por sessão e só no
+ // Início: depois de apagar os dados na mesma aba, ou abrindo outra rota, caía no Início com o plano de exemplo.
+ // Quem já tem histórico (ex.: usou o app antigo com "Decidir depois") não conta como sem plano: nunca esconde dados.
+ // A exceção é o "Eu mesmo monto" (divisões prontas e montagem), que sai das Boas-vindas para montar o plano.
+ const semPlano = Boolean(data.state) && !isStartConfirmed(data.state?.settings) && !hasUserData(data.state) && !isDemo() && data.initialization?.status !== 'migration-conflict';
+ const montando = route.tab === 'treino' && MONTAGEM.includes(route.view);
+ useEffect(() => { if (semPlano && !montando && !assistant) openAssistant('primeira'); }, [semPlano, montando, assistant]);
  const [flash, setFlash] = useState(false); const wasSaving = useRef(false);
  useEffect(() => {
   if (data.saving) { wasSaving.current = true; setFlash(true); return; }
@@ -120,7 +118,9 @@ export function App() {
  const hasAvisos = backupPending || pwa.updateAvailable;
  const name = (data.state?.settings.profile?.name as string | undefined)?.trim();
  const demo = isDemo();
- if (assistant && data.state) return <>{demo ? <DemoBanner repository={data.repository} /> : null}<Suspense fallback={<p className="loading" role="status">Abrindo o assistente…</p>}><Assistente key={assistant} mode={assistant} /></Suspense><ToastHost /></>;
+ // Sem plano, as Boas-vindas já no primeiro quadro (o efeito acima só sincroniza o estado do assistente).
+ const modoAssistente = assistant ?? (semPlano && !montando ? 'primeira' : null);
+ if (modoAssistente && data.state) return <>{demo ? <DemoBanner repository={data.repository} /> : null}<Suspense fallback={<p className="loading" role="status">Abrindo o assistente…</p>}><Assistente key={modoAssistente} mode={modoAssistente} /></Suspense><ToastHost /></>;
  return <>
   <a className="skip" href="#conteudo" onClick={e => { e.preventDefault(); document.getElementById('conteudo')?.focus(); }}>Pular para o conteúdo</a>
   {demo ? <DemoBanner repository={data.repository} /> : null}

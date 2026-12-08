@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { DATA, HOJE, backupDesenho } from '../fixtures/desenho/t1';
 import { readDb } from './support/adr011';
+import { abrirImportacao } from './support/importacao';
 
 interface ExJson { nome: string; series: string; reps: string | null; rir: string | null; alternativas: string[]; nota?: string }
 interface DivJson { id: string; nome: string; treinos: { nome: string; ex: ExJson[] }[] }
@@ -17,7 +18,7 @@ test.use({ viewport: { width: 390, height: 844 } });
 async function semear(page: Page, backup = backupDesenho()) {
  await page.clock.install({ time: DATA });
  await page.goto('#perfil');
- await page.locator('#backup-cabeca').click();
+ await abrirImportacao(page);
  await page.locator('#backup-file').setInputFiles({ name: 't1-desenho.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText(/Backup importado/)).toBeVisible();

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { abrirImportacao } from './support/importacao';
 
 // Dados inteiramente sintéticos; não representam backup real do usuário.
 // T4 do redesenho v2: as metas passaram da folha "Suas metas diárias" para a tela Metas de dieta (html/r3/04,
@@ -28,8 +29,7 @@ function backup(today: string, extra: Record<string, unknown> = {}) {
 }
 async function seed(page: Page, today: string, extra: Record<string, unknown> = {}) {
  await page.goto('#perfil'); await page.waitForLoadState('networkidle');
- await expect(page.getByText('Salvo neste aparelho', { exact: true })).toBeVisible();
- await page.getByRole('button', { name: /Backup e restauração/ }).click();
+ await abrirImportacao(page);
  await page.locator('#backup-file').setInputFiles({ name: 'fixture-SINTETICO.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup(today, extra))) });
  await page.getByRole('button', { name: 'Confirmar importação', exact: true }).click();
  await expect(page.getByText('Backup importado.', { exact: false })).toBeVisible();
