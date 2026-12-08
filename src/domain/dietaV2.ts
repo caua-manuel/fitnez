@@ -55,10 +55,57 @@ export function nomeCurto(item: string): string {
  while (palavras.length > 1 && PREPARO.has(palavras[palavras.length - 1].toLowerCase())) palavras.pop();
  return palavras.join(' ');
 }
+/** Os 2 primeiros alimentos que dão nome ao prato (sem acompanhamento nem repetição): [nome curto, item]. */
+function principais(items: readonly string[]): [string, string][] {
+ const vistos = new Set<string>();
+ const out: [string, string][] = [];
+ for (const item of items) {
+  const nome = nomeCurto(item);
+  if (!nome || ACOMPANHAMENTO.test(nome) || vistos.has(nome)) continue;
+  vistos.add(nome);
+  out.push([nome, item]);
+ }
+ return out.slice(0, 2);
+}
 /** Nome do prato pelos 2 alimentos principais da opção: "Sardinha com aveia". Sem itens: "". */
 export function nomeDoPrato(option: Pick<DietOption, 'items'>): string {
- const nomes = [...new Set(option.items.map(nomeCurto).filter(n => n && !ACOMPANHAMENTO.test(n)))].slice(0, 2);
+ const nomes = principais(option.items).map(([n]) => n);
  return nomes.length === 2 ? `${nomes[0]} com ${minuscula(nomes[1])}` : nomes[0] ?? '';
+}
+
+// ---------- foto do prato (T5.3) ----------
+const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+/**
+ * Fotos de public/img/meal e o que aparece em cada uma: o alimento de destaque e os outros. Conferidas uma a uma; se uma
+ * foto mudar, esta lista muda junto.
+ */
+export const FOTOS_DE_PRATO: readonly { arquivo: string; destaque: RegExp; outros: readonly RegExp[] }[] = [
+ { arquivo: 'cafe', destaque: /\baveia\b/, outros: [/\bbanana/, /mirtilo|frutas vermelhas/] },
+ { arquivo: 'cafe-A', destaque: /\bovos?\b/, outros: [/\bpao\b/, /\bbanana/] },
+ { arquivo: 'lanche', destaque: /\biogurte/, outros: [/granola/, /morango/] },
+ { arquivo: 'almoco', destaque: /\bfrango\b/, outros: [/salada|folhas|alface|tomate/] },
+ { arquivo: 'almoco-A', destaque: /\bfrango\b/, outros: [/\barroz\b/, /\bfeijao\b/, /salada|folhas|alface|tomate/] },
+ { arquivo: 'jantar', destaque: /\bsalmao\b/, outros: [/abobora|batata[- ]doce|cenoura/, /brocolis/] },
+];
+/**
+ * Foto que combina com o prato: o alimento de destaque da foto está no prato e os alimentos principais do prato aparecem
+ * na foto. Entre as que combinam, fica a que mostra menos coisa fora do prato. Nenhuma combina: null (a tela mostra o
+ * Frango). Assim a foto nunca contradiz o prato (sardinha com aveia não mostra granola com morango).
+ */
+export function fotoDoPrato(items: readonly string[]): string | null {
+ const textos = items.map(semAcento);
+ const temNoPrato = (re: RegExp) => textos.some(t => re.test(t));
+ const nomes = principais(items).map(([, item]) => semAcento(item));
+ if (!nomes.length) return null;
+ let melhor: string | null = null;
+ let nota = -Infinity;
+ for (const foto of FOTOS_DE_PRATO) {
+  const naFoto = [foto.destaque, ...foto.outros];
+  if (!temNoPrato(foto.destaque) || !nomes.every(n => naFoto.some(re => re.test(n)))) continue;
+  const n = foto.outros.reduce((soma, re) => soma + (temNoPrato(re) ? 1 : -1), 0);
+  if (n > nota) { melhor = foto.arquivo; nota = n; }
+ }
+ return melhor;
 }
 
 /**

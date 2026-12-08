@@ -388,11 +388,11 @@ export function buildOnboardingPreview(answers: OnboardingAnswers, catalog: Read
  };
 }
 
-/** "Começar quando?": padrão é a próxima segunda-feira (hoje, se hoje for segunda). */
-export function defaultOnboardingStart(today: DayIso): DayIso {
- const m = mondayOf(today);
- return m === today ? today : addDays(m, 7);
-}
+/**
+ * "Começar quando?" (T5.3): o plano começa hoje, em qualquer dia da semana. A data gravada é a segunda-feira desta semana,
+ * de onde as semanas do plano contam (a mesma regra de "Começar treino" no Início).
+ */
+export function defaultOnboardingStart(today: DayIso): DayIso { return mondayOf(today); }
 
 // ---------- o que pode ser gravado (privacidade) ----------
 /** Respostas que podem ser guardadas para refazer o assistente: sem passo 0 e sem dados físicos (sexo nunca é gravado). */

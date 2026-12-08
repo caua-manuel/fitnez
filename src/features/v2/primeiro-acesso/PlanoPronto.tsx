@@ -34,6 +34,7 @@ const LETRAS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
 const DIAS = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
 const nf = new Intl.NumberFormat('pt-BR');
 const ddmm = (d: DayIso) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+const DIA_DA_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 type Menu = { kind: 'menu'; meals: number; within: boolean } | { kind: 'none'; reason: string } | { kind: 'loading' } | { kind: 'error' };
 type Inicio = 'manter' | 'esta' | 'proxima' | 'outra';
 interface Dia { texto: string; tipo: 'treino' | 'pernas' | 'atividade' | 'livre'; longo: string }
@@ -61,7 +62,7 @@ export function PlanoPronto({ answers, aparelhos, refazer, titulo, onVoltar, onF
  const [menu, setMenu] = useState<Menu>({ kind: 'loading' });
  const [liberado, setLiberado] = useState(false);
  const [falhou, setFalhou] = useState(false);
- const [inicio, setInicio] = useState<Inicio>(refazer ? 'manter' : 'proxima');
+ const [inicio, setInicio] = useState<Inicio>(refazer ? 'manter' : 'esta');
  const [outra, setOutra] = useState('');
  const [datas, setDatas] = useState(false);
  const chaveMenu = answers.food ? JSON.stringify(answers) : '';
@@ -150,9 +151,9 @@ export function PlanoPronto({ answers, aparelhos, refazer, titulo, onVoltar, onF
  const comFrango = !avisos.length && !liberacao;
  const notaAtividades = notaDasAtividades(sem.notas);
 
- const thisMonday = mondayOf(today);
- const sugerida = defaultOnboardingStart(today);
- const nextMonday = sugerida === thisMonday ? addDays(thisMonday, 7) : sugerida;
+ // T5.3: o padrão é começar hoje (a semana de hoje); "Mudar" deixa escolher a próxima segunda ou outra data.
+ const thisMonday = defaultOnboardingStart(today);
+ const nextMonday = addDays(thisMonday, 7);
  const atual = mondayOf(state.settings.start);
  const erroOutra = inicio === 'outra' ? validateStartDay(outra) : '';
  const startDay: DayIso | null = inicio === 'manter' ? atual : inicio === 'esta' ? thisMonday : inicio === 'proxima' ? nextMonday : erroOutra ? null : mondayOf(outra);
@@ -178,10 +179,10 @@ export function PlanoPronto({ answers, aparelhos, refazer, titulo, onVoltar, onF
   showToast('Plano pronto. Bom treino.', () => void run(() => undoAssistantPlan(repository), 'Plano anterior restaurado.'));
  };
  const desligado = busy || !startDay || (liberacao && !liberado) || menu.kind === 'loading';
- const dataTexto = startDay ? `${startDay === today ? 'Hoje' : 'Segunda'}, ${ddmm(startDay)}` : 'Escolha a data';
+ const dataTexto = startDay ? (startDay === thisMonday ? `Hoje, ${ddmm(today)}` : `Segunda, ${ddmm(startDay)}`) : 'Escolha a data';
  const opcoes: [Inicio, string][] = [
   ...(refazer ? [['manter', `Manter a data atual (${ddmm(atual)})`] as [Inicio, string]] : []),
-  ['esta', thisMonday === today ? `Hoje, segunda (${ddmm(today)})` : `Nesta segunda (${ddmm(thisMonday)})`],
+  ['esta', `Hoje, ${DIA_DA_SEMANA[new Date(`${today}T12:00:00`).getDay()]} (${ddmm(today)})`],
   ['proxima', `Na próxima segunda (${ddmm(nextMonday)})`],
   ['outra', 'Outra data'],
  ];
@@ -227,7 +228,7 @@ export function PlanoPronto({ answers, aparelhos, refazer, titulo, onVoltar, onF
    <button type="button" className="pa-secundario" disabled={desligado} onClick={() => void salvar('divisoes')}>Ajustar a divisão</button>
   </div>
   {datas ? <Folha titulo="Começar quando?" onClose={() => setDatas(false)} rodape={<button type="button" className="v2-btn" disabled={!startDay} onClick={() => setDatas(false)}>Pronto</button>}>
-   <p className="pa-folha-texto">O plano sempre começa numa segunda-feira. Dá para mudar depois em Perfil.</p>
+   <p className="pa-folha-texto">O plano começa hoje. As semanas do plano contam a partir da segunda-feira. Dá para mudar depois em Perfil.</p>
    <div className="pa-lista" role="radiogroup" aria-label="Data de início">{opcoes.map(([k, t]) => <Radio key={k} ativo={inicio === k} titulo={t} onClick={() => setInicio(k)} />)}</div>
    {inicio === 'outra' ? <label className="pa-campo">Data de início
     <span className="pa-caixa"><input type="date" min="2020-01-01" max="2100-12-31" value={outra} onChange={e => setOutra(e.target.value)} aria-invalid={erroOutra ? true : undefined} /></span>

@@ -8,6 +8,7 @@
 .dv2-card{background:var(--fz-card);border-radius:20px;box-shadow:var(--shadow-card)}
 .dv2-mudo{color:var(--fz-ink-muted)}
 .dv2-p{font-size:12px;font-weight:700}
+.dv2-ajuste{margin:-6px 0 0;text-align:center}
 .dv2 .num{font-variant-numeric:tabular-nums}
 
 /* 01 · Dieta do dia */
@@ -56,6 +57,7 @@
 .dv2-sub{font-size:14px;font-weight:700}
 .dv2-foto{width:92px;height:92px;border-radius:24px;background:var(--fz-peach);display:flex;align-items:flex-end;justify-content:center;overflow:hidden;flex-shrink:0;font-size:40px}
 .dv2-foto img{width:92px;height:92px;object-fit:cover}
+.dv2-foto img.dv2-foto-frango{width:84px;height:84px;object-fit:contain}
 .dv2-rotulo{font-size:13px;font-weight:800;color:var(--fz-ink-muted)}
 .dv2-opcoes{display:flex;flex-direction:column;gap:12px}
 .dv2-op{border-radius:24px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;border:2px solid transparent}

@@ -258,7 +258,7 @@ export function PrimeiroAcesso({ mode, onSair }: { mode: AssistantMode; onSair: 
   const f = (p: Partial<Respostas['food']>) => set({ food: { ...r.food, ...p } });
   corpo = <>{cabeca('E a dieta?', 'Dá para pular e usar só as metas de calorias e proteína.', 'refeicao')}
    <button type="button" role="switch" aria-checked={r.querCardapio} className={`pa-cartao${r.querCardapio ? ' is-on' : ''}`} onClick={() => set({ querCardapio: !r.querCardapio })}>
-    <span className="pa-textos"><span className="pa-t">Quero um cardápio pronto</span><span className="pa-s">Opções A, B e C para cada refeição</span></span>
+    <span className="pa-textos"><span className="pa-t">Quero um cardápio pronto</span><span className="pa-s">Uma sugestão por refeição, que você pode trocar quando quiser</span></span>
     <span className="pa-radio" aria-hidden="true" />
    </button>
    {r.querCardapio ? <>

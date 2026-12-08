@@ -170,16 +170,12 @@ export function treinoDoDia(sched: readonly Payload[], dia: number, registro?: D
 }
 
 /**
- * Semana na ordem da divisão (T5.2): o primeiro dia de treino recebe o treino A, depois B... (Upper A antes de Lower A).
- * Base: a semana que o distribuidor montou. Se ela já está na ordem, fica. Senão, procura nos dias livres a semana na ordem
- * que respeita as mesmas regras de segurança (ADR 012): pernas nunca no dia nem na véspera de atividade fixa, e treinos
- * com pernas nunca em dias seguidos. Prefere manter os dias da base, depois começar mais cedo, depois menos dias
- * seguidos de treino. Sem semana assim, fica a base.
+ * T5.3: os dias livres vêm primeiro. Se a semana do distribuidor quebra uma regra de pernas (ADR 012: pernas nunca no dia
+ * nem na véspera de atividade fixa; treinos com pernas nunca em dias seguidos), procura nos dias livres outra semana com os
+ * mesmos treinos que respeite as regras. Prefere, nesta ordem: sem treino no domingo, manter os dias da base, manter o
+ * treino de cada dia, começar mais cedo. Sem semana assim, fica a base. Não muda a ordem A/B: quem chama ajusta depois.
  */
-export function semanaNaOrdem(base: readonly (number | null)[], seq: readonly number[], ocupado: readonly boolean[], ehPerna: (t: number) => boolean, temPerna: (t: number) => boolean): (number | null)[] {
- const dias = (w: readonly (number | null)[]) => w.map((t, d) => (t === null ? -1 : d)).filter(d => d >= 0);
- const emOrdem = (w: readonly (number | null)[]) => { const ds = dias(w); return ds.length === seq.length && ds.every((d, i) => w[d] === seq[i]); };
- if (emOrdem(base)) return [...base];
+export function semanaDentroDasRegras(base: readonly (number | null)[], ocupado: readonly boolean[], ehPerna: (t: number) => boolean, temPerna: (t: number) => boolean): (number | null)[] {
  const valida = (w: readonly (number | null)[]) => w.every((t, d) => {
   if (t === null) return true;
   if (ocupado[d]) return false;
@@ -187,25 +183,35 @@ export function semanaNaOrdem(base: readonly (number | null)[], seq: readonly nu
   const prox = w[(d + 1) % 7];
   return !(temPerna(t) && prox !== null && prox !== undefined && temPerna(prox));
  });
+ if (valida(base)) return [...base];
+ const treinos = base.filter((t): t is number => t !== null);
  const livres = [0, 1, 2, 3, 4, 5, 6].filter(d => !ocupado[d]);
- const naBase = new Set(dias(base));
  /** Comparação em ordem: o primeiro critério diferente decide. */
  const menor = (a: number[], b: number[]) => { const i = a.findIndex((x, j) => x !== b[j]); return i >= 0 && a[i] < b[i]; };
  let melhor: (number | null)[] | null = null;
  let nota: number[] = [];
- const combinar = (ini: number, escolhidos: number[]) => {
-  if (escolhidos.length === seq.length) {
-   const w: (number | null)[] = Array(7).fill(null);
-   escolhidos.forEach((d, i) => { w[d] = seq[i]; });
+ const w: (number | null)[] = Array(7).fill(null);
+ const usados = treinos.map(() => false);
+ const distribuir = (dias: number[], i: number) => {
+  if (i === dias.length) {
    if (!valida(w)) return;
-   const seguidos = escolhidos.filter(d => w[(d + 1) % 7] !== null).length;
-   const n = [-escolhidos.filter(d => naBase.has(d)).length, escolhidos[0], seguidos];
-   if (!melhor || menor(n, nota)) { melhor = w; nota = n; }
+   const n = [w[6] !== null ? 1 : 0, -dias.filter(d => base[d] !== null).length, -dias.filter(d => base[d] === w[d]).length, dias[0]];
+   if (!melhor || menor(n, nota)) { melhor = [...w]; nota = n; }
    return;
   }
+  const vistos = new Set<number>();
+  treinos.forEach((t, j) => {
+   if (usados[j] || vistos.has(t)) return;
+   vistos.add(t); usados[j] = true; w[dias[i]] = t;
+   distribuir(dias, i + 1);
+   usados[j] = false; w[dias[i]] = null;
+  });
+ };
+ const combinar = (ini: number, escolhidos: number[]) => {
+  if (escolhidos.length === treinos.length) { distribuir(escolhidos, 0); return; }
   for (let k = ini; k < livres.length; k++) combinar(k + 1, [...escolhidos, livres[k]]);
  };
- if (seq.length <= livres.length) combinar(0, []);
+ if (treinos.length && treinos.length <= livres.length) combinar(0, []);
  return melhor ?? [...base];
 }
 

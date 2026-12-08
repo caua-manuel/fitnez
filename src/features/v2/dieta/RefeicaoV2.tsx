@@ -3,7 +3,8 @@ import { useData } from '../../../app/DataProvider';
 import { hrefFor } from '../../../app/router';
 import type { DayIso } from '../../../domain/calendar';
 import { applyAdjustments, editDietOption, type DietOption, type DietOptionFields, type MealKey } from '../../../domain/diet';
-import { HORARIO, comiOutraCoisa, nomeDaOpcao, opcaoParaRegistrar, opcoesDoDia, porcaoTexto, resumoDasOpcoes } from '../../../domain/dietaV2';
+import { HORARIO, comiOutraCoisa, fotoDoPrato, nomeDaOpcao, opcaoParaRegistrar, opcoesDoDia, porcaoTexto, resumoDasOpcoes } from '../../../domain/dietaV2';
+import { Frango } from '../../../ui/Frango';
 import { showToast } from '../../../ui/UndoToast';
 import { BotaoVoltar, Confirmar, Folha, IconeV2 } from '../../../ui/v2/v2';
 import { LABEL_NOTE, MENU_NOTE, catalogOf, fmt, hasAllergy, nextKey, parseDecimal, showDecimal } from '../../dieta/dietData';
@@ -13,7 +14,6 @@ import { NOME } from './comum';
 // Refeição (html/r3/02) e Editar opção (html/r3/03). A escolha, o registro, a troca de alimento (ADR 013) e a edição
 // são os de hoje; só a tela é nova.
 type OpcaoGerada = DietOption & { foods?: { id: string; qty: number }[] };
-const FOTO: Partial<Record<MealKey, string>> = { cafe: 'cafe', almoco: 'almoco', lanche: 'lanche', jantar: 'jantar' };
 const semVerificar = (t: string) => t.replace(' (a verificar)', '');
 
 /** Itens da opção marcada, cada um com "Trocar" quando o cardápio é do assistente (a troca de hoje, com confirmação se editada). */
@@ -104,7 +104,9 @@ export function RefeicaoV2({ meal, dia, hoje }: { meal: MealKey; dia: DayIso; ho
  const desmarcar = () => { const foto = snapshotMeal(meal); unmark(meal); showToast(`${NOME[meal]}: registro desfeito`, () => restoreMeal(meal, foto)); };
  const outraCoisa = (n: string, kcal: number | null) => { const foto = snapshotMeal(meal); update(d => comiOutraCoisa(d, meal, n, kcal)); showToast(`${NOME[meal]}: registrado`, () => restoreMeal(meal, foto)); window.location.hash = voltar; };
  const registroOutra = comida && dd.consumed?.[meal]?.key === 'outra' ? dd.consumed[meal] : null;
- const foto = FOTO[meal];
+ // T5.3: a foto segue o prato em foco (o escolhido, ou o primeiro); sem foto que combine, o Frango da refeição.
+ const prato = registroOutra ? null : escolhida ?? ops[0] ?? null;
+ const foto = prato ? fotoDoPrato(prato.items) : null;
 
  return <div className="v2-pagina dv2">
   <div className="v2-tela com-rodape dv2-tela dv2-tela-ref">
@@ -117,7 +119,7 @@ export function RefeicaoV2({ meal, dia, hoje }: { meal: MealKey; dia: DayIso; ho
      <span className="dv2-mudo dv2-sub">{HORARIO[meal]}{esconder || !ops.length ? '' : ` · ${resumoDasOpcoes(ops).replace(/^\d+ opç(ão|ões) · /, '')}`}</span>
      <h1 className="v2-h1 v2-h1-34">{NOME[meal]}</h1>
     </div>
-    <div className="dv2-foto">{foto && !semFoto ? <img src={`${import.meta.env.BASE_URL}img/meal/${foto}.jpg`} alt="" onError={() => setSemFoto(true)} /> : <span aria-hidden="true">🍽</span>}</div>
+    <div className="dv2-foto">{foto && !semFoto ? <img src={`${import.meta.env.BASE_URL}img/meal/${foto}.jpg`} alt="" onError={() => setSemFoto(true)} /> : <Frango pose="refeicao" size={84} className="dv2-foto-frango" />}</div>
    </div>
    {nota ? <p className="dv2-aviso" role="note">{nota}</p> : null}
    {registroOutra ? <p className="dv2-aviso" role="status">Registrado: {registroOutra.name}{registroOutra.kcal ? ` · ${fmt(registroOutra.kcal)} kcal` : ''}.</p> : null}
@@ -148,7 +150,7 @@ export function RefeicaoV2({ meal, dia, hoje }: { meal: MealKey; dia: DayIso; ho
     <p className="dv2-comido"><IconeV2 nome="check" size={18} peso={3} />Registrado neste dia</p>
     <button type="button" className="dv2-btn-contorno" onClick={desmarcar}>Desmarcar</button>
    </> : <>
-    <button type="button" className="dv2-btn-lima" aria-disabled={!escolhida} aria-describedby={escolhida ? undefined : 'dv2-ajuda'} onClick={comi}><IconeV2 nome="check" size={20} peso={3} />Comi esta opção</button>
+    <button type="button" className="dv2-btn-lima" aria-disabled={!escolhida} aria-describedby={escolhida ? undefined : 'dv2-ajuda'} onClick={comi}><IconeV2 nome="check" size={20} peso={3} />{uma ? 'Comi isso' : 'Comi esta opção'}</button>
     <button type="button" className="dv2-btn-contorno" aria-haspopup="dialog" onClick={() => setOutra(true)}>Comi outra coisa</button>
    </>}
   </div>

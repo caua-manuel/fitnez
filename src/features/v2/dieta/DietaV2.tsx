@@ -6,7 +6,7 @@ import { isExampleTarget } from '../../../domain/dietTargets';
 import { HORARIO, linhaDaRefeicao, opcaoParaRegistrar, opcoesDoDia, tipoDoDiaTexto } from '../../../domain/dietaV2';
 import { showToast } from '../../../ui/UndoToast';
 import { IconeV2 } from '../../../ui/v2/v2';
-import { LABEL_NOTE, fmt, hasAllergy, isGeneratedDiet, visibleMeals } from '../../dieta/dietData';
+import { LABEL_NOTE, fmt, hasAllergy, isGeneratedDiet, metaAjustada, visibleMeals } from '../../dieta/dietData';
 import { useDietDay } from '../../dieta/useDietDay';
 import { todayIso } from '../../treino/util';
 import { EditarOpcao, RefeicaoV2 } from './RefeicaoV2';
@@ -62,6 +62,8 @@ function DietaDia({ dia, hoje }: { dia: DayIso; hoje: DayIso }) {
  const exemplo = state.settings.onboarding?.dietTargetsDisabled === true || isExampleTarget(state.settings);
  const refeicoes = visibleMeals(catalog);
  const ehHoje = dia === hoje;
+ // T5.3: o treino feito mudou a meta do dia (ex.: fez Lower num dia de Upper): uma linha curta diz isso.
+ const ajuste = esconder ? null : metaAjustada(state, dia, hoje);
  const irPara = (d: DayIso) => { window.location.hash = hrefFor({ tab: 'dieta', day: d === hoje ? undefined : d }); };
  const link = (m: MealKey) => hrefFor({ tab: 'dieta', meal: m, day: ehHoje ? undefined : dia });
  const maisAgua = () => { const antes = dd.water; update(d => ({ ...d, water: d.water + 1 })); showToast('Água: + 500 ml', () => update(d => ({ ...d, water: antes }))); };
@@ -86,6 +88,7 @@ function DietaDia({ dia, hoje }: { dia: DayIso; hoje: DayIso }) {
     <span aria-live="polite">{diaCurto(dia, hoje)} · {tipoDoDiaTexto(type)}</span>
     <button type="button" className="dv2-seta" aria-label="Próximo dia" disabled={dia >= hoje} onClick={() => irPara(addDays(dia, 1))}><IconeV2 nome="direita" size={18} /></button>
    </div>
+   {ajuste ? <p className="dv2-ajuste dv2-mudo dv2-p">{ajuste}</p> : null}
    {esconder ? <section className="dv2-card dv2-resumo-simples" aria-label="Resumo do dia">
     <p><strong>{totals.eatenCount} de {refeicoes.length}</strong> refeições marcadas</p>
     <p className="dv2-mudo">Por escolha do seu plano, a Dieta mostra só as refeições e as marcações, sem números de metas.</p>
