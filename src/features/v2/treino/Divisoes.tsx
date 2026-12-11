@@ -65,7 +65,7 @@ export function Previa({ id }: { id: string }) {
  const comMarca = div.treinos.some(t => t.ex.some(e => citadoNaNota(e.nome, div.nota)));
  return <div className="v2-pagina">
   <div className="v2-brilho" aria-hidden="true" />
-  <div className="v2-tela com-rodape">
+  <div className="v2-tela com-rodape pv-tela">
    <Topo voltar={voltar} centro={<span className="v2-topo-titulo">Sugestão</span>} />
    <Titulo titulo={div.nome} sub={div.resumo} margem={false} />
    <div className="v2-card pv-semana">

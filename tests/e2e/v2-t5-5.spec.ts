@@ -188,12 +188,19 @@ test.describe('10. 375 × 667', () => {
   await page.screenshot({ path: 'test-results/v2-t5-5/descanso-375.png' });
   await page.getByRole('button', { name: 'Pular descanso', exact: true }).click();
 
-  // Concluir o treino?: os dois botões presos no pé da folha, sem rolar.
+  // Concluir o treino?: a lista de exercícios rola dentro da folha e os dois botões ficam fixos embaixo dela, terminando
+  // pelo menos 16 px acima da borda de baixo da tela, sem rolar (T5.8). Mede depois da animação de entrada da folha.
   await pedirConclusao(page);
   const confirmar = page.getByRole('dialog', { name: 'Concluir o treino?' });
+  await confirmar.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)));
+  const pendentes = confirmar.locator('.r1-pending');
+  expect(await pendentes.evaluate(el => el.scrollHeight > el.clientHeight), 'a lista rola por dentro').toBe(true);
+  expect(await confirmar.evaluate(el => el.scrollHeight <= el.clientHeight), 'a folha não rola').toBe(true);
+  const caixaLista = (await pendentes.boundingBox())!;
   for (const nome of ['Voltar e terminar', 'Concluir assim mesmo']) {
    const box = (await confirmar.getByRole('button', { name: nome, exact: true }).boundingBox())!;
-   expect(box.y + box.height, nome).toBeLessThanOrEqual(667);
+   expect(box.y, `${nome}: abaixo da lista`).toBeGreaterThanOrEqual(caixaLista.y + caixaLista.height);
+   expect(box.y + box.height, `${nome}: 16 px acima da borda de baixo`).toBeLessThanOrEqual(667 - 16);
   }
   await page.screenshot({ path: 'test-results/v2-t5-5/concluir-375.png' });
  });
