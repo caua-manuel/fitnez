@@ -11,6 +11,9 @@ import { responderT3 } from '../fixtures/desenho/t3';
 import { pedirConclusao } from './acoes-execucao-r1';
 import { abrirImportacao } from './support/importacao';
 
+/** Nomes das refeições na tela (src/features/v2/dieta/comum.tsx). */
+const NOME_REFEICAO: Record<string, string> = { cafe: 'Café da manhã', almoco: 'Almoço', lanche: 'Lanche', pos: 'Pós-treino', jantar: 'Jantar' };
+
 test.use({ viewport: { width: 390, height: 844 }, locale: 'pt-BR' });
 const SHOTS = 'test-results/v2-t5-3/';
 /** Segunda, 8 de dezembro de 2025, e quarta, 10 de dezembro (dia de jiu-jitsu nas respostas do desenho). */
@@ -146,6 +149,8 @@ test('acabamentos: foto que combina com o prato (ou o Frango), "ainda estão em 
  mkdirSync(SHOTS, { recursive: true });
  for (const href of links) {
   await page.goto(href);
+  // T5.9: o título da refeição confirma que a tela é a desta refeição, e não a anterior, antes de ler os itens.
+  await expect(page.getByRole('heading', { level: 1, name: NOME_REFEICAO[href.split('?')[0].split('/').pop()!], exact: true })).toBeVisible();
   await expect(page.locator('.dv2-op').first()).toBeVisible();
   const itens = await page.locator('.dv2-item > span').allTextContents();
   const esperada = fotoDoPrato(itens);

@@ -23,11 +23,14 @@ async function planoPronto(page: Page) {
 /** Meta do dia no Início ("Calorias: 0 de 2.000") e na Dieta (anel "0 de 2.000 quilocalorias"). */
 async function metasDoDia(page: Page) {
  await page.goto('#inicio');
+ // T5.9: espera o Início (e não o h1 da tela anterior) antes de contar o cartão.
+ await expect(page.locator('.ini-pagina')).toBeVisible();
  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
  // Dia de descanso (html/r2/02) não tem o cartão de calorias.
  const cartao = page.locator('.ini-calorias svg[role=img]');
  const inicio = await cartao.count() ? numero((await cartao.getAttribute('aria-label'))!.split(' de ')[1]) : null;
  await page.goto('#dieta');
+ await expect(page.getByRole('heading', { level: 1, name: 'Dieta', exact: true })).toBeVisible();
  // T4: a meta da Dieta é lida no anel ("0 de 2.200 calorias").
  const dieta = numero((await page.getByRole('img', { name: / calorias$/ }).getAttribute('aria-label'))!.split(' de ')[1]);
  return { inicio, dieta };
@@ -64,8 +67,12 @@ test('a) calorias: o número do Plano pronto (um só) é a meta do dia de academ
  expect(conferidos).toBeGreaterThanOrEqual(2);
 });
 
-/** O rodapé fica dentro da coluna do app (#root) e centralizado nela. */
-async function naColuna(page: Page, rodape: Locator, nome: string) {
+/**
+ * O rodapé fica dentro da coluna do app (#root) e centralizado nela. `tela` é um elemento que só existe na tela medida:
+ * espera ele antes de medir, para não ler o rodapé da tela anterior enquanto a nova ainda carrega (T5.9).
+ */
+async function naColuna(page: Page, tela: Locator, rodape: Locator, nome: string) {
+ await expect(tela, `${nome}: a tela abriu`).toBeVisible();
  await expect(rodape).toBeVisible();
  const r = (await rodape.boundingBox())!, col = (await page.locator('#root').boundingBox())!;
  const vw = page.viewportSize()!.width;
@@ -83,23 +90,25 @@ for (const largura of [390, 768, 1366]) {
   await page.setViewportSize({ width: largura, height: 900 });
   await page.clock.install({ time: DOMINGO });
   await page.goto('./');
+  const h1 = (nome: string | RegExp) => page.getByRole('heading', { level: 1, name: nome, exact: typeof nome === 'string' });
   await page.getByRole('button', { name: /^Montar meu plano/ }).click();
-  await naColuna(page, page.locator('.pa-rodape'), 'Continuar (pergunta 1)');
+  await naColuna(page, h1('Qual é o seu objetivo?'), page.locator('.pa-rodape'), 'Continuar (pergunta 1)');
   await responderT3(page);
-  await naColuna(page, page.locator('.pa-rodape'), 'Começar e Ajustar a divisão');
+  await naColuna(page, h1('Seu plano está pronto!'), page.locator('.pa-rodape'), 'Começar e Ajustar a divisão');
   if (largura === 1366) await page.screenshot({ path: `${SHOTS}/rodape-plano-pronto-1366.png` });
   await page.getByRole('button', { name: 'Começar', exact: true }).click();
   await expect(page).toHaveURL(/#inicio$/);
   await page.goto('#treino/divisoes');
-  await naColuna(page, page.locator('.v2-rodape'), 'Usar a divisão (Divisões)');
+  await naColuna(page, h1('Como você quer dividir seus treinos?'), page.locator('.v2-rodape'), 'Usar a divisão (Divisões)');
   await page.getByRole('radio').first().click();
   await page.locator('.v2-rodape .v2-btn').click();
   await expect(page).toHaveURL(/#treino\/montar\/0$/);
-  await naColuna(page, page.locator('.v2-rodape'), 'Montar treino');
-  await page.getByRole('link', { name: '+ Adicionar exercício', exact: true }).click();
+  const adicionar = page.getByRole('link', { name: '+ Adicionar exercício', exact: true });
+  await naColuna(page, adicionar, page.locator('.v2-rodape'), 'Montar treino');
+  await adicionar.click();
   await expect(page).toHaveURL(/#treino\/biblioteca\/0$/);
-  await naColuna(page, page.locator('.bi-folha'), 'Biblioteca (folha)');
-  await naColuna(page, page.locator('.v2-rodape'), 'Biblioteca (rodapé)');
+  await naColuna(page, h1(/^Adicionar ao /), page.locator('.bi-folha'), 'Biblioteca (folha)');
+  await naColuna(page, h1(/^Adicionar ao /), page.locator('.v2-rodape'), 'Biblioteca (rodapé)');
   if (largura === 1366) await page.screenshot({ path: `${SHOTS}/rodape-biblioteca-1366.png` });
  });
 }

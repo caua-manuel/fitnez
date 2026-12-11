@@ -12,6 +12,9 @@ import { responderT3 } from '../fixtures/desenho/t3';
 import { pedirConclusao } from './acoes-execucao-r1';
 import { abrirImportacao } from './support/importacao';
 
+/** Nomes das refeições na tela (src/features/v2/dieta/comum.tsx). */
+const NOME_REFEICAO: Record<string, string> = { cafe: 'Café da manhã', almoco: 'Almoço', lanche: 'Lanche', pos: 'Pós-treino', jantar: 'Jantar' };
+
 test.use({ viewport: { width: 390, height: 844 }, locale: 'pt-BR' });
 const SHOTS = 'test-results/v2-t5-2/';
 /** Segunda, 8 de dezembro de 2025: o primeiro dia da semana do plano. */
@@ -62,7 +65,9 @@ test('1, 2 e 3) todas as telas dizem o mesmo treino do dia; a dica segue o trein
  await page.goto('#inicio');
  await hoje.getByRole('link', { name: 'Começar treino' }).or(hoje.getByRole('button', { name: 'Começar treino' })).click();
  const folha = page.getByRole('dialog', { name: 'Começar o plano nesta semana?' });
- if (await folha.isVisible().catch(() => false)) await folha.getByRole('button', { name: 'Começar treino', exact: true }).click();
+ // T5.9: espera a folha OU a execução abrir antes de decidir (antes, isVisible() logo após o toque podia ver nada ainda).
+ await expect(folha.or(page.getByRole('button', { name: 'Série 1 concluída' }))).toBeVisible();
+ if (await folha.isVisible()) await folha.getByRole('button', { name: 'Começar treino', exact: true }).click();
  await expect(page).toHaveURL(/\/executar\?dia=2025-12-08/);
  await page.getByLabel('Carga (kg), série 1').fill('20');
  await page.getByLabel('Repetições, série 1').fill('10');
@@ -99,6 +104,8 @@ test('4 e 5) cardápio gerado de verdade: nome do prato, sem "1 opção", sem se
  mkdirSync(SHOTS, { recursive: true });
  for (const href of links) {
   await page.goto(href);
+  // T5.9: o título da refeição confirma que a tela é a desta refeição, e não a anterior, antes de ler os itens.
+  await expect(page.getByRole('heading', { level: 1, name: NOME_REFEICAO[href.split('?')[0].split('/').pop()!], exact: true })).toBeVisible();
   await expect(page.locator('.dv2-op').first()).toBeVisible();
   // Uma opção só: sem "Escolha uma opção" e sem seletor; o título é o nome do prato.
   await expect(page.getByRole('radiogroup')).toHaveCount(0);

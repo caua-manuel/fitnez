@@ -165,6 +165,12 @@ async function fimDaPagina(page: Page) {
  });
 }
 
+const h1 = (nome: string) => (p: Page) => p.getByRole('heading', { level: 1, name: nome, exact: true });
+const TELA: Record<string, (p: Page) => ReturnType<Page['locator']>> = {
+ '#inicio': p => p.locator('.ini-pagina'), '#treino': h1('Treino'), '#dieta': h1('Dieta'), '#evolucao': h1('Evolução'),
+ '#evolucao/recordes': h1('Recordes'), '#evolucao/mais': h1('Mais dados da Evolução'), '#perfil': h1('Perfil'),
+};
+
 test('e) todas as telas com barra de abas terminam acima dela', async ({ page }) => {
  test.setTimeout(120_000);
  await semear(page, DATA_T5, backupT5());
@@ -172,6 +178,8 @@ test('e) todas as telas com barra de abas terminam acima dela', async ({ page })
  for (const [rota, nome] of [['#inicio', 'inicio'], ['#treino', 'treino'], ['#dieta', 'dieta'], ['#evolucao', 'evolucao'], ['#evolucao/recordes', 'recordes'], ['#evolucao/mais', 'mais-dados-da-evolucao'], ['#perfil', 'perfil']] as const) {
   await page.goto(rota);
   await expect(page.locator('.abas')).toBeVisible();
+  // T5.9: um elemento que só existe nesta tela (o título; no Início, a página dele), e não o h1 da tela anterior.
+  await expect(TELA[rota](page)).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
   await page.waitForTimeout(400);
   const { fim, abasTopo } = await fimDaPagina(page);

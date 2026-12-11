@@ -134,9 +134,18 @@ test.describe('8. sem o passo de instalar no começo (iPhone)', () => {
 test.describe('10. 375 × 667', () => {
  test.use({ viewport: { width: 375, height: 667 }, locale: 'pt-BR' });
 
+ /** T5.9: espera as animações com fim (entrada de folha, menu, descanso) terminarem antes de medir posição. */
+ async function semAnimacao(page: Page) {
+  await page.evaluate(() => Promise.all(document.getAnimations()
+   .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
+   .map(a => a.finished.catch(() => undefined))));
+ }
+
  /** O botão fica inteiro na tela (depois de rolar a própria folha ou página, se precisar). */
  async function alcancavel(page: Page, nome: string | RegExp, dentro = page.locator('body')) {
   const botao = dentro.getByRole('button', { name: nome }).first();
+  await expect(botao).toBeVisible();
+  await semAnimacao(page);
   await botao.scrollIntoViewIfNeeded();
   const box = (await botao.boundingBox())!;
   expect(box.y, `${nome}: topo na tela`).toBeGreaterThanOrEqual(0);
@@ -162,6 +171,8 @@ test.describe('10. 375 × 667', () => {
 
   // Menu da série: abre para cima (ou rola por dentro); nenhum item fica fora da tela.
   await page.getByRole('button', { name: 'Opções da série 1', exact: true }).click();
+  await expect(page.getByRole('menu', { name: 'Opções da série 1' })).toBeVisible();
+  await semAnimacao(page);
   const m = (await page.getByRole('menu', { name: 'Opções da série 1' }).boundingBox())!;
   expect(m.y).toBeGreaterThanOrEqual(0);
   expect(m.y + m.height).toBeLessThanOrEqual(667);
@@ -183,6 +194,8 @@ test.describe('10. 375 × 667', () => {
   const reps = page.getByLabel('Repetições, série 1');
   if (await reps.count()) await reps.fill('10');
   await page.getByRole('button', { name: 'Série 1 concluída' }).click();
+  await expect(page.getByRole('button', { name: 'Começar série 2 agora' })).toBeVisible();
+  await semAnimacao(page);
   const comecar = (await page.getByRole('button', { name: 'Começar série 2 agora' }).boundingBox())!;
   expect(comecar.y + comecar.height).toBeLessThanOrEqual(667);
   await page.screenshot({ path: 'test-results/v2-t5-5/descanso-375.png' });

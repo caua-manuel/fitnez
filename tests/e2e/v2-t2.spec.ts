@@ -51,8 +51,11 @@ test('1. com treino aberto, o último elemento de cada aba pode ser tocado (barr
  await semear(page);
  await abrirTreino(page);
  const ultimo = (p: Page) => p.locator('main a, main button').filter({ visible: true }).last();
- for (const rota of ['#inicio', '#treino', '#dieta', '#evolucao', '#perfil']) {
+ // T5.9: o título de cada aba confirma que a tela nova abriu antes de procurar o último elemento dela.
+ const titulos: Record<string, string> = { '#inicio': 'Bora, Cauã', '#treino': 'Treino', '#dieta': 'Dieta', '#evolucao': 'Evolução', '#perfil': 'Perfil' };
+ for (const [rota, titulo] of Object.entries(titulos)) {
   await page.goto(rota);
+  await expect(page.getByRole('heading', { level: 1, name: titulo, exact: true })).toBeVisible();
   await expect(retomar(page)).toBeVisible();
   await expect(abas(page)).toBeVisible();
   await page.waitForTimeout(300);
@@ -187,8 +190,10 @@ test('Início, dia de atividade fixa: "Fiz a aula" e a sensação do jiu-jitsu',
 
 test('Barra de abas flutuante do desenho em todas as abas', async ({ page }) => {
  await semear(page);
- for (const [rota, nome] of [['#inicio', 'Início'], ['#treino', 'Treino'], ['#dieta', 'Dieta'], ['#evolucao', 'Evolução'], ['#perfil', 'Perfil']] as const) {
+ for (const [rota, nome, titulo] of [['#inicio', 'Início', 'Bora, Cauã'], ['#treino', 'Treino', 'Treino'], ['#dieta', 'Dieta', 'Dieta'], ['#evolucao', 'Evolução', 'Evolução'], ['#perfil', 'Perfil', 'Perfil']] as const) {
   await page.goto(rota);
+  // T5.9: mede a barra com a aba já aberta (o título dela na tela), não durante o "Abrindo…".
+  await expect(page.getByRole('heading', { level: 1, name: titulo, exact: true })).toBeVisible();
   const nav = abas(page);
   await expect(nav).toHaveCSS('border-radius', '32px');
   await expect(nav).toHaveCSS('background-color', 'rgb(255, 255, 255)');
@@ -240,6 +245,10 @@ test('Frango sem internet: a imagem some e nada vai para o console', async ({ pa
  const erros: string[] = [];
  page.on('console', m => { if (m.type() === 'error') erros.push(m.text()); });
  await semear(page, 'sabado');
+ // T5.9: só desliga a internet depois do app guardado para uso offline (precache pronto e a página sob o service worker);
+ // numa máquina lenta, desligar antes faz o código da aba Treino falhar ao carregar.
+ await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+ await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
  await context.setOffline(true);
  await page.goto('#treino');
  await page.goto('#inicio');
