@@ -46,14 +46,14 @@ for (const url of urls) {
   assert.ok(artifact.includes(relative), `Recurso ausente no build: ${relative}`);
 }
 for (const file of artifact) {
-  const expected = !exerciseFrame.test(file) && !frango.test(file) && !['sw.js', 'index.html'].includes(file)
+  const expected = !exerciseFrame.test(file) && !['sw.js', 'index.html'].includes(file)
     && (!fontesPublicas.test(file) || file === 'fonts/nunito-latin-wght-normal.woff2');
   assert.equal(urls.includes(`${base}${file}`), expected, `Recurso com precache incorreto: ${file}`);
 }
 assert.ok(urls.includes(base));
 const precacheSizes = await Promise.all(urls.map(url => stat(join('dist', url.slice(base.length) || 'index.html'))));
 const precacheBytes = precacheSizes.reduce((bytes, file) => bytes + file.size, 0);
-console.log(`Precache: ${precacheBytes} bytes em ${urls.length} URLs, sem os WebP dos exercícios ou do Frango.`);
+console.log(`Precache: ${precacheBytes} bytes em ${urls.length} URLs, sem os WebP dos exercícios (as poses do Frango entram).`);
 const manifest = JSON.parse(await readFile('dist/manifest.webmanifest', 'utf8'));
 for (const field of ['id', 'start_url', 'scope']) assert.equal(manifest[field], base);
 for (const icon of manifest.icons) assert.ok(urls.includes(icon.src), `Ícone sem precache: ${icon.src}`);

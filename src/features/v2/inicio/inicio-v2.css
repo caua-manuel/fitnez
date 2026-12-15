@@ -43,8 +43,7 @@
 .ini-botao{align-self:flex-start;margin-top:8px;height:48px;padding:0 22px;border-radius:999px;border:0;background:var(--fz-brand);color:var(--fz-on-brand);display:flex;align-items:center;font-size:16px;font-weight:800;cursor:pointer}
 .ini a.ini-botao{color:var(--fz-on-brand)}
 .ini-arte{width:118px;flex-shrink:0;border-radius:24px;background:var(--fz-peach);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
-.ini-arte img{display:block}
-.ini-miniaturas{align-self:center;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0}
+.ini-arte img{display:block;flex-shrink:0;height:auto}
 .ini-link{align-self:flex-start;margin-top:4px;padding:8px 0;border:0;background:none;color:var(--fz-brand);font-size:14px;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .ini a.ini-link{color:var(--fz-brand)}
 .ini-ok{font-size:14px;font-weight:800;color:var(--fz-on-lime-soft)}

@@ -5,13 +5,18 @@ export type FrangoPose = 'acenando' | 'academia' | 'agua' | 'comemorando' | 'cor
   | 'estagio-4' | 'frente' | 'futebol' | 'icone' | 'jiujitsu' | 'ofensiva' | 'ofensiva-perdida'
   | 'pensando' | 'recorde' | 'refeicao' | 'saudade' | 'volei' | 'yoga';
 
-/** As imagens do Frango não entram no cache offline: sem internet (ou se falhar) a imagem some, sem erro no console. */
+/**
+ * As poses do Frango entram no cache offline (precache), então o mascote aparece também sem internet.
+ * Se a imagem falhar mesmo assim (cache ainda não pronto e sem rede), ela some, sem ícone quebrado nem erro no console.
+ */
 export function Frango({ pose, size, className, alt = '' }: { pose: FrangoPose; size: number; className?: string; alt?: string }) {
   const [falhou, setFalhou] = useState(false);
-  if (falhou || (typeof navigator !== 'undefined' && navigator.onLine === false)) return null;
+  if (falhou) return null;
   return <img
     src={`${import.meta.env.BASE_URL}img/frango/frango-${pose}.webp`}
     alt={alt} width={size} height={size} loading="lazy" decoding="async" className={className}
+    // As poses não são quadradas (de 213 × 320 a 320 × 286): o quadrado reserva o espaço e o desenho não estica.
+    style={{ objectFit: 'contain' }}
     onError={() => setFalhou(true)}
   />;
 }

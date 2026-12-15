@@ -16,6 +16,7 @@ import { DIAS_LONGOS, LETRA_DIA, diaDaSemana, minutosDoTreino } from '../../../d
 import { FREE_SESSION_ID } from '../../../domain/weekStreak';
 import { getWorkout, listWorkouts } from '../../../domain/workoutRecord';
 import { Frango, type FrangoPose } from '../../../ui/Frango';
+import { progressoDoFrango } from '../evolucao/progresso';
 import { showToast } from '../../../ui/UndoToast';
 import { Folha, Miniatura } from '../../../ui/v2/v2';
 import { useDietDay } from '../../dieta/useDietDay';
@@ -104,7 +105,7 @@ function CartaoTreino({ state, id, dia, primeiroDoPlano, onComecarPlano }: { sta
   : <a className="ini-botao" href={executar}>{w?.status === 'partial' ? 'Continuar treino' : 'Começar treino'}</a>;
  const nome = livre ? 'Treino livre' : sess!.name;
  return <Cartao rotulo={nome} chip={w?.status === 'done' ? 'Feito' : primeiroDoPlano ? 'Primeiro treino' : 'Hoje'} titulo={nome} linhas={[linha1, linha2]} acao={acao}
-  arte={<div className="ini-miniaturas">{ids.slice(0, 3).map(e => <Miniatura key={e} id={e} ex={plan.ex[e]} size={52} raio={16} />)}</div>} />;
+  arte={<Frango pose={progressoDoFrango(state, todayIso()).estagio.pose} size={124} />} />;
 }
 
 // ---------- resumos ----------

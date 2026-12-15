@@ -114,7 +114,11 @@ test('Início, dia de treino: topo, ofensiva, semana, cartão Hoje e resumos', a
  await expect(dias.nth(4)).toContainText('Sexta: planejado');
  await expect(hoje(page)).toContainText('6 exercícios · cerca de 50 min');
  await expect(hoje(page)).toContainText('Quadríceps, posterior e panturrilha');
- await expect(hoje(page).locator('img')).toHaveCount(3);
+ // Desenho r2/01: o cartão Hoje mostra o Frango do estágio atual (o mesmo do Perfil), não miniaturas dos exercícios.
+ const frango = hoje(page).locator('.ini-arte img');
+ await expect(hoje(page).locator('img')).toHaveCount(1);
+ await expect(frango).toHaveAttribute('src', /img\/frango\/frango-estagio-2\.webp$/);
+ await expect.poll(() => frango.evaluate(e => (e as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
  await expect(page.getByText('70,0 kg')).toBeVisible();
  await expect(page.getByRole('img', { name: 'Calorias: 1.180 de 2.300' })).toBeVisible();
  await expect(page.getByText('Faltam o lanche e o jantar')).toBeVisible();
@@ -241,7 +245,7 @@ test('Boas-vindas: "Montar meu plano" abre as perguntas e "Voltar" volta para a 
  await expect(page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' })).toBeVisible();
 });
 
-test('Frango sem internet: a imagem some e nada vai para o console', async ({ page, context }) => {
+test('Frango sem internet: a imagem vem do cache offline e nada vai para o console', async ({ page, context }) => {
  const erros: string[] = [];
  page.on('console', m => { if (m.type() === 'error') erros.push(m.text()); });
  await semear(page, 'sabado');
@@ -253,6 +257,9 @@ test('Frango sem internet: a imagem some e nada vai para o console', async ({ pa
  await page.goto('#treino');
  await page.goto('#inicio');
  await expect(page.getByRole('heading', { level: 1, name: 'Dia de recarregar' })).toBeVisible();
- await expect(page.locator('.ini-descanso-arte img')).toHaveCount(0);
+ // As poses do Frango estão no precache: sem internet o mascote continua na tela, carregado do cache.
+ const img = page.locator('.ini-descanso-arte img');
+ await expect(img).toBeVisible();
+ await expect.poll(() => img.evaluate(e => (e as HTMLImageElement).complete && (e as HTMLImageElement).naturalWidth > 0)).toBe(true);
  expect(erros).toEqual([]);
 });

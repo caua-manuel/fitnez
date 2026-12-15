@@ -65,7 +65,7 @@
 /* ---------- Detalhe (r2/05) ---------- */
 .v2-tela.td{gap:14px}
 .td-brilho{position:absolute;width:300px;height:280px;right:-80px;top:-60px;border-radius:50%;background:var(--fz-glow-lilac);filter:blur(50px);pointer-events:none}
-.td-editar{height:40px;padding:0 16px;border-radius:999px;background:var(--fz-card);display:flex;align-items:center;gap:6px;font-size:14px;font-weight:800;color:var(--fz-ink);box-shadow:var(--shadow-card);text-decoration:none}
+.td-editar{height:40px;padding:0 16px;border-radius:999px;background:var(--fz-card);display:flex;align-items:center;gap:6px;font-size:14px;font-weight:800;color:var(--fz-brand);box-shadow:var(--shadow-card);text-decoration:none}
 .td-cabeca{display:flex;flex-direction:column;gap:6px}
 .td-chips{display:flex;gap:6px;flex-wrap:wrap}
 .td-chips span{height:28px;padding:0 12px;border-radius:999px;background:var(--fz-card);display:flex;align-items:center;font-size:13px;font-weight:700}
