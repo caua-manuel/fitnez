@@ -47,3 +47,18 @@ Ficaram fora, como pedido:
 - os PNGs de `docs/antes-depois/depois/`;
 - os `docs/handoffs/v2/diff/*-resultado.json`. Mudou a quebra de linha e, no `t1` e no `t5`, também um número regenerado pelos testes. No `t1`, a PreviaDivisao foi de 1,6% para 1,7% depois da correção da T5.8; no `t5`, o Perfil foi de 5,9% para 5,6%, com a build `/fitnez/` e a configuração de push;
 - o `docs/handoffs/v2/diff/t5-Perfil.png`, regenerado pelo teste com a build `/fitnez/`.
+
+## T5.10: o Frango no Início e também sem internet (15/12/2026)
+
+- Commit `b6576a5`, tag `v2-t5.10-ok`.
+- Execução 49636721093 do GitHub Actions: https://github.com/caua-manuel/fitnez/actions/runs/49636721093. Os jobs "verificar-e-construir" e "publicar" passaram.
+- Relatório: [RELATORIO-T5.10.md](RELATORIO-T5.10.md).
+
+Conferência no endereço publicado, https://caua-manuel.github.io/fitnez/, num navegador limpo:
+
+- O arquivo principal no ar (`assets/index-BtQrvaCM.js`) é o mesmo da build local.
+- O `sw.js` publicado inclui as poses do Frango no precache.
+- Com o backup de teste importado, o cartão "Hoje" do Início mostra o `frango-estagio-2`, carregado.
+- Sem internet, depois de recarregar, o Frango continua no cartão, vindo do cache.
+
+![Início publicado](publicacao/t5.10-inicio.png)
