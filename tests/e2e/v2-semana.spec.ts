@@ -66,3 +66,47 @@ test('#23: o esporte do cartão do dia não se repete; botões com 48 px', async
  await expect(outra(page).getByRole('button')).toHaveText(['Vôlei', 'Corrida', 'Ontem…']);
  for (const b of await outra(page).getByRole('button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
 });
+
+// ---------- #24: "E hoje?" ----------
+// Rotina do desenho: seg Superior A, ter Pernas B, qui Pernas A, sex Superior B. Feitos: seg 1/12 e ter 2/12.
+const cartao = (page: Page, nome: string) => page.getByRole('region', { name: nome, exact: true });
+
+test('#24: sugere o treino com o motivo; começar em 1 toque', async ({ page }) => {
+ await semear(page);
+ const c = cartao(page, 'Pernas A');
+ await expect(c).toContainText('E hoje?');
+ await expect(c).toContainText(/Parado há \d+ dias\./);
+ await c.getByRole('link', { name: 'Começar treino' }).click();
+ await expect(page).toHaveURL(/#treino\/PA\/executar\?dia=2025-12-04/);
+});
+
+test('#24: trocar e começar outro custa 2 toques', async ({ page }) => {
+ await semear(page);
+ await cartao(page, 'Pernas A').getByRole('button', { name: 'Trocar' }).click();
+ await page.getByRole('dialog', { name: 'Treinar hoje' }).getByRole('link', { name: /^Superior B/ }).click();
+ await expect(page).toHaveURL(/#treino\/SB\/executar\?dia=2025-12-04/);
+});
+
+test('#24: faltou na quinta: na sexta e no sábado livre o treino volta, e a aba Treino diz o mesmo', async ({ page }) => {
+ await semear(page, backupT2('quinta'), new Date('2025-12-05T12:00:00'));
+ await expect(cartao(page, 'Pernas A')).toBeVisible();
+ await page.goto('#treino');
+ await expect(page.locator('.tm-card.hoje')).toContainText('Pernas A');
+ await page.clock.setFixedTime(new Date('2025-12-06T12:00:00'));
+ await page.goto('#inicio');
+ await page.reload();
+ await expect(cartao(page, 'Pernas A')).toBeVisible();
+ // O atalho do ícone abre o mesmo treino.
+ await page.goto('#treino/_/hoje');
+ await expect(page).toHaveURL(/#treino\/PA\/executar\?dia=2025-12-06/);
+});
+
+test('#24: a carga sugerida e as séries não mudam por causa da sugestão', async ({ page }) => {
+ await semear(page);
+ await page.goto('#treino/PA');
+ const antes = await page.locator('.td-lista').innerText();
+ await page.clock.setFixedTime(new Date('2025-12-06T12:00:00'));
+ await page.reload();
+ await expect(page.locator('.td-lista')).toBeVisible();
+ expect(await page.locator('.td-lista').innerText()).toBe(antes);
+});

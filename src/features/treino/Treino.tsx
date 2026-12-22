@@ -11,6 +11,7 @@ import { CartaoTreino } from './Cartao';
 import { Biblioteca, Carregando, EditarExercicio, EditarTreino, NovoTreino } from './lazy';
 import { Livre } from './Livre';
 import { FREE_SESSION_ID } from '../../domain/weekStreak';
+import { treinoDeHoje } from '../../domain/sugestao';
 import { getWorkout } from '../../domain/workoutRecord';
 import { Icon } from '../../ui/icons';
 import { WEEKDAYS, minutesLabel, plural, shortDay, statusOf, todayIso, weekDays } from './util';
@@ -69,8 +70,7 @@ function TreinoHoje() {
   if (!state) return;
   const day = todayIso(), plan = state.catalog.plan, rec = state.history.days[day];
   const phase = phaseOf(state.settings.start, day, rirSequence(plan));
-  const act = phase.kind === 'week' ? activityFor({ sched: state.settings.sched, weekday: phase.weekday, override: rec?.over, alt: plan.alt }) : null;
-  const id = act?.kind === 'gym' && plan.sess[act.sessionId] ? act.sessionId : null;
+  const id = phase.kind === 'week' ? treinoDeHoje(state, day) : null;
   const view = id && getWorkout(rec, id)?.status === 'done' ? 'concluido' : 'executar';
   // replace: o voltar do celular não cai de novo neste redirecionamento.
   window.location.replace(id ? hrefFor({ tab: 'treino', view, id, day }) : hrefFor({ tab: 'inicio' }));

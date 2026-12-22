@@ -181,9 +181,13 @@ test('Perfil: mudar a data de início grava a segunda-feira, desfaz e vale após
  await expect(page.getByRole('button', { name: 'Fiz a aula' })).toBeVisible();
 });
 
+// Issue #24: o domingo só é descanso quando os treinos da semana foram feitos (ter Lower, qua Upper A, sex Upper B).
+const feito = (id: string) => ({ workouts: { [id]: { sessionId: id, startedAt: 1, finishedAt: 2, status: 'done', sets: 3, volume: 100 } } });
+const SEMANA_EM_DIA = () => backupFull(START_SEMANA_4, { '2026-11-10': feito('LW'), '2026-11-11': feito('UA'), '2026-11-13': feito('UB') });
+
 test('Início: descanso mostra o cartão de descanso e o próximo treino; o checklist do condomínio saiu', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-11-15T12:00:00')); // domingo
- await page.goto('./'); await seed(page, START_SEMANA_4);
+ await page.goto('./'); await seed(page, START_SEMANA_4, SEMANA_EM_DIA());
  await expect(page.getByRole('heading', { name: 'Dia de recarregar', level: 1 })).toBeVisible();
  await expect(page.getByRole('region', { name: 'Sua semana' })).toBeVisible();
  await expect(page.getByRole('region', { name: 'Hoje é dia de descanso' })).toBeVisible();
@@ -199,7 +203,7 @@ test('Início: descanso mostra o cartão de descanso e o próximo treino; o chec
 test('Início: Treinar hoje abre uma folha acessível e devolve o foco', async ({ page }) => {
  // Substitui "Trocar treino" (saiu): a folha do dia de descanso tem o mesmo comportamento de acessibilidade.
  await page.clock.setFixedTime(new Date('2026-11-15T12:00:00')); // domingo
- await page.goto('./'); await seed(page, START_SEMANA_4);
+ await page.goto('./'); await seed(page, START_SEMANA_4, SEMANA_EM_DIA());
  const trigger = page.getByRole('button', { name: 'Treinar hoje' });
  await trigger.click();
  const dlg = page.getByRole('dialog', { name: 'Treinar hoje' });

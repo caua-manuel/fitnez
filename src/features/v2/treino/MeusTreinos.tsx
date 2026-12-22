@@ -8,6 +8,7 @@ import {
  DIAS_LONGOS, FILTROS_BIBLIOTECA, LETRA_DIA, diaDaSemana, minutosDoTreino, naProximaVez, nomeCurto, passaFiltro, quandoFoiFeito, rascunhoProprio, sessaoDoDia, ultimoFeito,
  type FiltroBiblioteca,
 } from '../../../domain/treinoV2';
+import { treinoDeHoje } from '../../../domain/sugestao';
 import { usePlanEditor } from '../../treino/planActions';
 import { normalize, todayIso } from '../../treino/util';
 import { ComoFazerSheet } from '../../treino/lazy';
@@ -48,7 +49,7 @@ function MeuPlano() {
  const sched = state.settings.sched;
  const dias = Array.from({ length: 7 }, (_, i) => { const id = sessaoDoDia(sched, i); return id && plan.sess[id] ? id : null; });
  const treinosNaSemana = dias.filter(Boolean).length;
- const idHoje = dias[diaHoje];
+ const idHoje = treinoDeHoje(state, hoje); // a mesma resposta do Início (issue #24)
  const ids = plan.order.filter(id => plan.sess[id]);
  const primeiroDia = inicioQueConta(state.settings, hoje);
  const feitoHoje = new Set(listWorkouts(state.history.days[hoje]).filter(w => w.status === 'done').map(w => w.sessionId));
