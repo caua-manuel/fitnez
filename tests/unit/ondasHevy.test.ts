@@ -8,7 +8,7 @@ import { platesPerSide, checkStoredPlates } from '../../src/domain/plates';
 import { groupRange, groupStatus, plannedSetsByGroup, weeklySetsByGroup } from '../../src/domain/weeklySets';
 import { SWAP_GROUPS, exercisesWithSwaps, setDaySwap, swapOptions, swapPrescription } from '../../src/domain/swap';
 import { warmupSets } from '../../src/domain/warmup';
-import { weekStreak } from '../../src/domain/weekStreak';
+import { planWorkoutsDone, weekMet, weeklyGoal } from '../../src/domain/weekStreak';
 import { EXERCISE_NOTE_MAX, GUIDE_SAFETY, EXERCISE_GUIDE, checkStoredExerciseNotes, guideFor, setExerciseNote } from '../../src/domain/exerciseNotes';
 import { countDoneSets, lastPerformance, sessionVolume, type SetEntry } from '../../src/domain/workout';
 import { ASSISTANT_EXERCISE_IDS } from '../../src/domain/onboarding';
@@ -206,26 +206,17 @@ describe('aquecimento sugerido (seção 5)', () => {
  it('7 agach sem histórico', () => expect(w('agach', null)).toEqual([]));
 });
 
-describe('weekStreak (seção 6)', () => {
- const start = '2026-11-02'; // segunda
- const sched = plan ? (seed as any).sched : [];
- const build = (perWeek: number[]) => {
-  const days: Record<string, DayRecord> = {};
-  perWeek.forEach((n, w) => { for (let i = 0; i < n; i++) { const d = new Date(Date.UTC(2026, 10, 2 + w * 7 + i)).toISOString().slice(0, 10); days[d] = { workouts: { UA: { sessionId: 'UA', startedAt: 1, status: 'done', sets: 1, volume: 1 } } }; } });
-  return days;
- };
- const lastDay = (weeks: number) => new Date(Date.UTC(2026, 10, 2 + weeks * 7 - 1)).toISOString().slice(0, 10);
- const run = (perWeek: number[], s = sched, today = lastDay(perWeek.length)) => weekStreak({ days: build(perWeek), sched: s, start, today });
- it('1', () => expect(run([3, 2, 3])).toEqual({ count: 3, show: true }));
- it('2 perdão e semana leve', () => expect(run([3, 3, 1, 1])).toEqual({ count: 3, show: true }));
- it('3', () => expect(run([3, 0, 0, 3])).toEqual({ count: 1, show: false }));
- it('4', () => expect(run([2, 0, 2, 0, 2])).toEqual({ count: 1, show: false }));
- it('5 semana atual em andamento', () => expect(run([3, 3, 1], sched, '2026-11-17')).toEqual({ count: 2, show: true }));
- it('6 meta 2', () => expect(run([1, 1, 1], [{ k: 'gym' }, { k: 'gym' }, { k: 'rest' }])).toEqual({ count: 3, show: true }));
- it('treino livre não conta e pré-semana é zero', () => {
-  const days: Record<string, DayRecord> = { '2026-11-03': { workouts: { livre: { sessionId: 'livre', startedAt: 1, status: 'done', sets: 1, volume: 1 } } } };
-  expect(weekStreak({ days, sched, start, today: '2026-11-09' }).count).toBe(0);
-  expect(weekStreak({ days, sched, start, today: '2026-10-01' }).count).toBe(0);
+describe('meta da semana do plano (seção 6), usada nos estágios do Frango', () => {
+ const sched = (seed as any).sched;
+ it('a rotina de exemplo tem 3 treinos; cumpre com 1 a menos', () => {
+  expect(weeklyGoal(sched)).toBe(3);
+  expect([3, 2, 1, 0].map(n => weekMet(n, 3, 0))).toEqual([true, true, false, false]);
+ });
+ it('na semana leve basta 1; com meta 2 basta 1; sem treino nunca cumpre', () => {
+  expect([weekMet(1, 3, 3), weekMet(0, 3, 3), weekMet(1, 2, 0), weekMet(0, 1, 0)]).toEqual([true, false, true, false]);
+ });
+ it('treino livre não conta para o plano', () => {
+  expect(planWorkoutsDone({ workouts: { livre: { sessionId: 'livre', startedAt: 1, status: 'done', sets: 1, volume: 1 } } })).toBe(0);
  });
 });
 

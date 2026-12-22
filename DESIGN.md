@@ -25,7 +25,7 @@ As vari?veis `--fz-*` ficam em `:root`. O tema escuro vale com `data-theme="dark
 | `on-pink` | `#3A0F2C` | `#3A0F2C` | texto sobre pink |
 | `peach` | `#FFEBDC` | `#2E2620` | fundo de ilustra??o de exerc?cio |
 | `flame` | `#FF8A00` | `#FFA43D` | arte e detalhes decorativos acompanhados de texto |
-| `flame-ink` | `#DB6A00` | `#FFA43D` | ?cones, contornos e marca??es da ofensiva e do dia de hoje |
+| `flame-ink` | `#DB6A00` | `#FFA43D` | ?cones, contornos e marca??es do dia de hoje |
 | `crest` | `#F2353B` | `#F2353B` | crista do Frango e da marca |
 | `glow-lilac` | `#A79FFF59` | `#A79FFF59` | brilho lil?s de fundo |
 | `glow-peach` | `#FFC4A266` | `#FFC4A266` | brilho p?ssego de fundo |

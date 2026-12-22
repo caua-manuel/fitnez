@@ -11,8 +11,6 @@
 .ini-topo-texto{display:flex;flex-direction:column;min-width:0}
 .ini-data{font-size:14px;line-height:19px;font-weight:700;color:var(--fz-ink-muted)}
 .ini-h1{font-size:34px;line-height:40px;font-weight:800;letter-spacing:-.4px;overflow-wrap:anywhere}
-.ini-chama{display:flex;align-items:center;gap:4px;height:40px;padding:0 12px;border-radius:24px;background:var(--fz-card);box-shadow:0 6px 24px rgba(97,85,245,0.08);font-size:16px;font-weight:800;flex-shrink:0}
-.ini-chama-icone{display:flex;color:var(--fz-flame)}
 
 .ini-atualizar{display:flex;align-items:center;gap:12px;padding:10px 10px 10px 14px;border-radius:20px;background:var(--fz-brand);color:var(--fz-on-brand)}
 .ini-atualizar svg{flex-shrink:0}
@@ -21,18 +19,6 @@
 .ini-atualizar-s{font-size:12px;line-height:16px;font-weight:700;opacity:.88}
 .ini-atualizar button{height:40px;padding:0 16px;border-radius:999px;border:0;background:var(--fz-card);color:var(--fz-on-brand-soft);font-size:14px;font-weight:800;flex-shrink:0}
 .ini-atualizar button:disabled{background:var(--fz-card);color:var(--fz-on-brand-soft);opacity:.6}
-
-.ini-semana{display:flex;justify-content:space-between;list-style:none;margin:0;padding:0}
-.ini-semana li{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;line-height:16px;color:var(--fz-ink-muted);font-weight:700}
-.ini-semana li.is-hoje{color:var(--fz-ink);font-weight:800}
-.ini-bola{width:34px;height:34px;border-radius:50%;border:3px solid var(--fz-field);box-sizing:border-box;display:flex;align-items:center;justify-content:center}
-.ini-bola.e-feito{border-color:var(--fz-brand);background:var(--fz-brand-soft)}
-.ini-semana li.is-hoje .ini-bola.e-feito{background:var(--fz-brand)} /* T5.5: dia de hoje feito preenchido, igual ao Concluído */
-.ini-bola.e-livre{border:3px dashed var(--fz-lavender)}
-.ini-bola.e-hoje{border-color:var(--fz-flame)}
-.ini-bola.e-planejado{border-color:var(--fz-field)}
-.ini-bola.e-perdido{border-color:var(--fz-ink-muted)}
-.ini-bola.e-protegido{border-color:var(--fz-lavender);color:var(--fz-brand)}
 
 .ini-card{position:relative;background:var(--fz-card);border-radius:24px;box-shadow:0 6px 24px rgba(97,85,245,0.08)}
 .ini-hoje{border-radius:32px;padding:20px;display:flex;gap:8px;overflow:hidden}

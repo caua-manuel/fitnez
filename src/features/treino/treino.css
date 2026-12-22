@@ -174,7 +174,7 @@
 .ex-pr{display:flex;align-items:center;gap:6px;margin:4px 0 2px 32px;font-size:.8125rem}.ex-pr svg{flex:none;color:var(--accent-brasa)}.ok-pr{margin:0;width:100%;font-size:.9375rem}
 .pl-seg>*{padding:0 2px;min-width:0;white-space:nowrap;font-size:.875rem}.pl-out{margin:0;font-size:1.125rem;font-weight:600}
 .xp h3{font-size:1rem;margin:8px 0}.xp p{margin:0}.xp-steps{margin:0;padding-left:1.25rem}.xp-note{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.sw-list,.sg-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}
-.sg-list{margin-bottom:12px}.sg-list li{display:grid;grid-template-columns:1fr auto;gap:4px}.sg-list .ex-bar{grid-column:1/-1}.sg-streak{margin:8px 0 0}
+.sg-list{margin-bottom:12px}.sg-list li{display:grid;grid-template-columns:1fr auto;gap:4px}.sg-list .ex-bar{grid-column:1/-1}
 /* Entrada do treino livre: linha simples, sem cartão com sombra */
 .tr-livre{display:flex;align-items:center;gap:12px;min-height:56px;margin:12px 0 4px;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-control);color:var(--foreground);text-decoration:none}
 .tr-livre>span{display:grid;flex:1;gap:2px;min-width:0}

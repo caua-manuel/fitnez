@@ -200,7 +200,7 @@ export function PrimeiroAcesso({ mode, onSair }: { mode: AssistantMode; onSair: 
      {LETRAS.map((l, d) => <Pilula key={d} ativo={a.days.includes(d)} desligada={ocupado(d, a.kind)} rotulo={DIAS[d]} onClick={() => tocarDia(a.kind, d)}>{l}</Pilula>)}
     </div>)}
    </div>
-   {nota('Os dias das outras atividades entram na semana e contam para a ofensiva.')}</>;
+   {nota('Os dias das outras atividades entram na semana e contam para a meta.')}</>;
   erro = !r.daysPerWeek || !r.duration ? 'Escolha os dias e o tempo para continuar.' : 'Escolha em quais dias faz cada atividade.';
  } else if (passo === 3) {
   corpo = <>{cabeca('Onde você vai treinar?', 'Os exercícios mudam conforme o que você tem à mão.')}

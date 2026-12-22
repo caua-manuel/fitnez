@@ -1,17 +1,19 @@
 import { useData } from '../../../app/DataProvider';
 import { hrefFor } from '../../../app/router';
 import { ESTAGIOS, SEMANAS_DO_PLANO, semanaMostrada } from '../../../domain/frango';
+import { resumoDaSemana, semanaDeAtividades } from '../../../domain/semanaAtividades';
 import { Frango } from '../../../ui/Frango';
 import { BotaoVoltar } from '../../../ui/v2/v2';
 import { todayIso } from '../../treino/util';
 import { progressoDoFrango } from './progresso';
 
-/** Evolução do Frango (html/r4/02): semana do plano, três números da ofensiva e a trilha dos 4 estágios. */
+/** Evolução do Frango (html/r4/02): semana do plano, a semana de atividades e a trilha dos 4 estágios. */
 export function EvolucaoFrango() {
  const { state } = useData();
  if (!state) return null;
- const { semanas, estagio, ofensiva } = progressoDoFrango(state, todayIso());
- const numeros: [number, string][] = [[ofensiva.atual, 'dias de ofensiva'], [ofensiva.maior, 'maior ofensiva'], [ofensiva.escudoDisponivel ? 1 : 0, 'escudo esta semana']];
+ const hoje = todayIso();
+ const { semanas, estagio } = progressoDoFrango(state, hoje);
+ const numeros: [string, string][] = [[resumoDaSemana(semanaDeAtividades({ days: state.history.days, today: hoje })), 'nesta semana'], [String(semanas), semanas === 1 ? 'semana cumprida' : 'semanas cumpridas']];
  return <div className="v2-pagina ev2">
   <div className="v2-tela ev2-tela">
    <div className="v2-topo"><BotaoVoltar href={hrefFor({ tab: 'evolucao' })} /><span className="v2-topo-titulo">Evolução do Frango</span><span className="v2-topo-espaco" /></div>
@@ -32,7 +34,7 @@ export function EvolucaoFrango() {
      </li>;
     })}
    </ol>
-   <p className="ev2-nota">Faltou um treino? O escudo da semana protege a ofensiva uma vez. Dias de descanso do plano nunca quebram.</p>
+   <p className="ev2-nota">Faltou um treino? Nada zera: o que você já fez continua contando.</p>
   </div>
  </div>;
 }

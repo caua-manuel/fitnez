@@ -6,7 +6,6 @@ import { Reveal } from '../../src/ui/motion/Reveal';
 import { AnimatedRing } from '../../src/ui/motion/AnimatedRing';
 import { countText, easeOut, formatNumber, valueAt } from '../../src/ui/motion/format';
 import { tiltFor } from '../../src/ui/motion/tilt';
-import { weekStrip } from '../../src/features/inicio/semana';
 import type { Plan } from '../../src/application/repository';
 
 describe('formato e contagem', () => {
@@ -52,24 +51,3 @@ describe('inclinação', () => {
   });
 });
 
-describe('faixa da semana', () => {
-  const sched = [{ k: 'bjj', gi: true }, { k: 'gym', s: 'LW' }, { k: 'gym', s: 'UA' }, { k: 'bjj', gi: false }, { k: 'gym', s: 'UB' }, { k: 'volei' }, { k: 'rest' }];
-  const plan = { sess: { LW: { name: 'Lower' }, UA: { name: 'Upper A' }, UB: { name: 'Upper B' } }, order: ['LW', 'UA', 'UB'], ex: {} } as unknown as Plan;
-  const days = { '2026-11-09': { acts: { bjj: true } }, '2026-11-10': { acts: { gym: true }, workouts: { LW: { sessionId: 'LW', startedAt: 1, finishedAt: 2, status: 'done', sets: 1, volume: 1 } } } };
-  it('mapeia a rotina da semana de quarta 2026-11-11 com feito, hoje, pendente e previsto', () => {
-    const w = weekStrip({ sched, plan, days: days as any, today: '2026-11-11' });
-    expect(w.map(d => d.day)).toEqual(['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15']);
-    expect(w[0].label).toBe('Segunda: Jiu-jitsu, feito');
-    expect(w[1].label).toBe('Terça: Lower, feito');
-    expect(w[2].label).toBe('Quarta: Upper A, hoje');
-    expect(w[3].label).toBe('Quinta: Jiu-jitsu, previsto');
-    expect(w[5].kind).toBe('jogo');
-    expect(w[6].label).toBe('Domingo: Descanso');
-  });
-  it('dia passado sem registro fica pendente; antes do plano tudo é previsto', () => {
-    expect(weekStrip({ sched, plan, days: {}, today: '2026-11-12' })[0].status).toBe('pendente');
-    const pre = weekStrip({ sched, plan, days: {}, today: '2026-11-12', preplan: true });
-    expect(pre[0].status).toBe('previsto');
-    expect(pre[3].status).toBe('hoje');
-  });
-});

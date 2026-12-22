@@ -107,7 +107,7 @@ test('b) avisos: somem em 5 s, somem ao trocar de tela e ficam acima do rodapé 
  await page.screenshot({ path: `${SHOTS}b-aviso-acima-do-rodape.png` });
 });
 
-test('c) Treino concluído: "Esta semana" é uma linha com os 7 dias', async ({ page }) => {
+test('c) Treino concluído: "Sua semana" é uma linha com 5 marcas', async ({ page }) => {
  await semear(page, DATA_DIETA, backupT4());
  await page.goto(hrefFor({ tab: 'treino', view: 'executar', id: 'PA', day: '2025-12-04' }));
  await page.getByLabel('Carga (kg), série 1').fill('20');
@@ -116,15 +116,16 @@ test('c) Treino concluído: "Esta semana" é uma linha com os 7 dias', async ({ 
  await pedirConclusao(page);
  await page.getByRole('dialog', { name: 'Concluir o treino?' }).getByRole('button', { name: 'Concluir assim mesmo', exact: true }).click();
  await expect(page.getByText('Treino concluído!')).toBeVisible();
- const dias = page.locator('.r1-result-week .in-sem');
- await expect(dias).toHaveCount(7);
+ const semana = page.getByRole('region', { name: 'Sua semana' });
+ // Seg, ter e o treino de hoje (quinta).
+ await expect(semana).toContainText('3 de 5');
+ const dias = semana.locator('.ss-marcas li');
+ await expect(dias).toHaveCount(5);
  const caixas = await dias.evaluateAll(els => els.map(e => e.getBoundingClientRect()).map(r => ({ y: r.y, x: r.x, h: r.height })));
  // Mesma linha: todos com o mesmo topo e da esquerda para a direita.
  for (const c of caixas) expect(Math.abs(c.y - caixas[0]!.y)).toBeLessThanOrEqual(1);
- for (let i = 1; i < 7; i++) expect(caixas[i]!.x).toBeGreaterThan(caixas[i - 1]!.x);
- expect(caixas[0]!.h).toBeLessThan(60);
- // As letras dos dias, como no desenho (S T Q Q S S D).
- await expect(page.locator('.r1-result-week .in-sem-dia')).toHaveText(['S', 'T', 'Q', 'Q', 'S', 'S', 'D']);
+ for (let i = 1; i < 5; i++) expect(caixas[i]!.x).toBeGreaterThan(caixas[i - 1]!.x);
+ expect(caixas[0]!.h).toBeLessThan(80);
  mkdirSync(SHOTS, { recursive: true });
  await page.locator('.r1-result-week').screenshot({ path: `${SHOTS}c-esta-semana.png` });
 });

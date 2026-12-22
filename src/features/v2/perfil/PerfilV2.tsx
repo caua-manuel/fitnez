@@ -5,6 +5,7 @@ import { isDemo } from '../../../app/demo';
 import { hrefFor } from '../../../app/router';
 import type { DayIso } from '../../../domain/calendar';
 import { linhaDoEstagio } from '../../../domain/frango';
+import { resumoDaSemana, semanaDeAtividades } from '../../../domain/semanaAtividades';
 import { shouldShowBackupReminder } from '../../../domain/userData';
 import { enableNotifications, notifySupport, type NotifySupport } from '../../../pwa/notifications';
 import { BackupReminder, formatInstant } from '../../../ui/components';
@@ -18,7 +19,7 @@ import { todayIso } from '../../treino/util';
 import { progressoDoFrango } from '../evolucao/progresso';
 import './perfil-v2.css';
 
-// Perfil do redesenho v2 (T5, html/r4/04): cabeçalho com o Frango e a ofensiva, Plano, Lembretes, Aparência, Seus dados
+// Perfil do redesenho v2 (T5, html/r4/04): cabeçalho com o Frango e a semana, Plano, Lembretes, Aparência, Seus dados
 // e o texto de privacidade. O que o Perfil antigo tinha e o desenho não mostra fica na seção "Mais", no fim.
 
 const LembretesPush = import.meta.env.VITE_PUSH_URL && import.meta.env.VITE_PUSH_PUBLIC_KEY
@@ -56,7 +57,7 @@ export default function PerfilV2({ offlineStatus }: { offlineStatus: string }) {
  const demo = isDemo();
  const conflict = initialization?.status === 'migration-conflict';
  const locked = busy || conflict;
- const { semanas, estagio, ofensiva } = progressoDoFrango(state, hoje);
+ const { semanas, estagio } = progressoDoFrango(state, hoje);
  const nome = (state.settings.profile?.name ?? '').trim();
  const { exportBackup, exportCsv } = exportacao({ repository, run, state, today: hoje });
  const tema = state.settings.theme ?? 'auto';
@@ -90,7 +91,7 @@ export default function PerfilV2({ offlineStatus }: { offlineStatus: string }) {
     <span className="pv2-txt pv2-gap2">
      <span className={nome ? 'pv2-nome' : 'pv2-nome vazio'}>{nome || 'Seu nome'}</span>
      <span className="pv2-sub pv2-13">{linhaDoEstagio(semanas)}</span>
-     <span className="pv2-ofensiva"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c3 4 7 7 7 12a7 7 0 0 1-14 0c0-3 2-6 4-8 1 2 2 3 3 3 0-3 0-5 0-7z" fill="currentColor" /></svg>{ofensiva.atual} {ofensiva.atual === 1 ? 'dia' : 'dias'} de ofensiva</span>
+     <span className="pv2-semana">{resumoDaSemana(semanaDeAtividades({ days: state.history.days, today: hoje }))} nesta semana</span>
     </span>
    </a>
 
