@@ -286,3 +286,21 @@ test('#30: esconder vale ao reabrir e volta pelo Perfil', async ({ page }) => {
  await page.goto('#inicio');
  await expect(refeicao(page, 'Lanche')).toBeVisible();
 });
+
+// ---------- #33: Frango por semanas alcançadas ----------
+test('#33: no fim do plano, a mensagem é a do que foi feito; sem treinar, não diz que completou', async ({ page }) => {
+ await semear(page, backupT2('quinta'), new Date('2026-03-02T12:00:00'));
+ const fim = page.getByRole('region', { name: 'Fim das 12 semanas' });
+ await expect(fim).toContainText(/Você tem \d+ semanas? alcançadas?\. Seus registros continuam guardados\./);
+ await expect(page.locator('main')).not.toContainText(/completou/i);
+});
+
+test('#33: plano terminado sem nenhum treino não ganha comemoração', async ({ page }) => {
+ const vazio = JSON.parse(backupT2('quinta'));
+ vazio.state.history.days = {};
+ await semear(page, JSON.stringify(vazio), new Date('2026-03-02T12:00:00'));
+ const fim = page.getByRole('region', { name: 'Fim das 12 semanas' });
+ await expect(fim).toContainText('Seus registros continuam guardados.');
+ await expect(fim).not.toContainText(/alcançad|completou/);
+ await expect(fim.locator('img')).toHaveAttribute('src', /frango-acenando/);
+});

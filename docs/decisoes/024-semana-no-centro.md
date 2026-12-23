@@ -19,5 +19,6 @@ A ofensiva contava dias planejados e zerava na segunda falta da semana. Ela só 
 
 - Saem a ofensiva, o escudo, a maior ofensiva e as "semanas seguidas", com o código que só servia a eles.
 - **O formato guardado não muda.** A conta sai de `workouts` e `acts`; backups antigos funcionam.
-- Os estágios do Frango continuam pela regra anterior (treinos do plano por semana) até a issue #33.
+- **Frango (issue #33, 23/12/2026):** cresce com as semanas em que a meta foi alcançada. Semanas anteriores a 28/12/2026 valem pela regra antiga ou pela nova, então nenhum estágio diminui na troca. Os limites continuam 2, 6 e 12 semanas, **pendentes da aprovação do dono**.
+- O fim das 12 semanas do plano não diz mais que a pessoa "completou" algo: mostra quantas semanas ela alcançou.
 - A escolha da meta por pessoa fica para a issue #34.

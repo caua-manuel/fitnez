@@ -42,7 +42,7 @@ function Evolucao() {
  const pts = peso.serie.length ? pontosDoGrafico(peso.serie, faixa) : [];
  const linha = pts.map(p => `${p.x},${p.y}`).join(' ');
  const datas = datasDoGrafico(faixa);
- const { semanas, estagio } = progressoDoFrango(state, hoje);
+ const { semanas, ultimas12, estagio } = progressoDoFrango(state, hoje);
  const novos = recordesDoPeriodo(recordesDeCarga(state.history.days, plan, hoje), periodo, hoje);
  // Séries da semana: a semana do plano em andamento; antes do início ou depois do fim, a semana de calendário.
  const fase = phaseOf(state.settings.start, hoje);
@@ -85,8 +85,8 @@ function Evolucao() {
     <span className="ev2-frango-img"><Frango pose={estagio.pose} size={64} alt={estagio.nome} /></span>
     <span className="ev2-col ev2-frango-txt">
      <span className="ev2-15">{linhaDoEstagio(semanas)}</span>
-     <span className="ev2-barra" role="progressbar" aria-label="Semanas do plano cumpridas" aria-valuemin={0} aria-valuemax={SEMANAS_DO_PLANO} aria-valuenow={semanas}><span style={{ width: `${(Math.min(semanas, SEMANAS_DO_PLANO) / SEMANAS_DO_PLANO) * 100}%` }} /></span>
-     <span className="ev2-mudo ev2-12">{textoDoProximo(semanas)}</span>
+     <span className="ev2-barra" role="progressbar" aria-label="Semanas alcançadas para o último estágio" aria-valuemin={0} aria-valuemax={SEMANAS_DO_PLANO} aria-valuenow={semanas}><span style={{ width: `${(Math.min(semanas, SEMANAS_DO_PLANO) / SEMANAS_DO_PLANO) * 100}%` }} /></span>
+     <span className="ev2-mudo ev2-12">{textoDoProximo(semanas)} · {ultimas12} de 12 nas últimas semanas</span>
     </span>
    </a>
    <section className="ev2-card ev2-series" aria-labelledby="ev2-series-t">
