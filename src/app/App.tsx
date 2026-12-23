@@ -84,7 +84,7 @@ export function App() {
  // Início: depois de apagar os dados na mesma aba, ou abrindo outra rota, caía no Início com o plano de exemplo.
  // Quem já tem histórico (ex.: usou o app antigo com "Decidir depois") não conta como sem plano: nunca esconde dados.
  // A exceção é o "Eu mesmo monto" (divisões prontas e montagem), que sai das Boas-vindas para montar o plano.
- const semPlano = Boolean(data.state) && !isStartConfirmed(data.state?.settings) && !hasUserData(data.state) && !isDemo() && data.initialization?.status !== 'migration-conflict';
+ const semPlano = Boolean(data.state) && !isStartConfirmed(data.state?.settings) && !hasUserData(data.state) && !data.state?.settings.semana && !isDemo() && data.initialization?.status !== 'migration-conflict';
  // Só fora do assistente: ele grava o plano e o cardápio em seguida, e uma gravação no meio faria o cardápio ser recusado.
  useAberturas(data, Boolean(data.state) && !semPlano && !assistant && !data.busy && !isDemo() && data.initialization?.status === 'ready');
  const montando = route.tab === 'treino' && MONTAGEM.includes(route.view);

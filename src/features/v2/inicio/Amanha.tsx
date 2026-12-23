@@ -11,7 +11,7 @@ export function Amanha({ state, hoje }: { state: StateV3; hoje: DayIso }) {
  return <section className="ini-outra" aria-label="Amanhã">
   <h2 className="ini-resumo-k">Amanhã</h2>
   <div className="ini-outra-botoes">
-   {opcoesDeAmanha(state.settings.sched).map(o => <button key={o.key} type="button" aria-pressed={escolha === o.key} onClick={() => void commit(s => { s.history.days[hoje] = combinar(s.history.days[hoje], o.key); return s; })}>
+   {opcoesDeAmanha(state.settings.sched, state.settings.semana).map(o => <button key={o.key} type="button" aria-pressed={escolha === o.key} onClick={() => void commit(s => { s.history.days[hoje] = combinar(s.history.days[hoje], o.key); return s; })}>
     {escolha === o.key ? <IconeV2 nome="check" size={16} peso={3} /> : null}{o.nome}</button>)}
   </div>
  </section>;

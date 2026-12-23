@@ -10,6 +10,8 @@ import { LABEL_NOTE, fmt, hasAllergy, isGeneratedDiet, metaAjustada, visibleMeal
 import { useDietDay } from '../../dieta/useDietDay';
 import { todayIso } from '../../treino/util';
 import { EditarOpcao, RefeicaoV2 } from './RefeicaoV2';
+import { semPlanoMontado } from '../../../domain/metaSemana';
+import { openAssistant } from '../../assistente/store';
 import { MetasV2 } from './MetasV2';
 import { FimDoDia } from './FimDoDia';
 import { AnelAgua, NOME, NOTA_ESTIMATIVA, litrosTexto } from './comum';
@@ -28,7 +30,18 @@ export default function DietaV2({ route }: { route: RotaDieta }) {
  if (route.view === 'fim-do-dia') return <FimDoDia dia={hoje} />;
  if (route.meal && route.manage) return <EditarOpcao meal={route.meal} dia={dia} hoje={hoje} opcao={route.option} />;
  if (route.meal) return <RefeicaoV2 meal={route.meal} dia={dia} hoje={hoje} />;
+ // Issue #34: sem plano montado, nada de cardápio nem meta de exemplo.
+ if (semPlanoMontado(state.settings)) return <SemCardapio />;
  return <DietaDia dia={dia} hoje={hoje} />;
+}
+
+function SemCardapio() {
+ return <div className="v2-pagina dv2"><div className="v2-tela dv2-tela">
+  <div className="dv2-topo"><h1 className="v2-h1 v2-h1-34">Dieta</h1></div>
+  <section className="dv2-card dv2-resumo-simples" aria-label="Sem cardápio"><p><strong>Você ainda não tem cardápio.</strong></p>
+   <p className="dv2-mudo">Responda algumas perguntas para receber opções para cada refeição. Dá para usar o app sem isso.</p>
+   <button type="button" className="v2-btn" onClick={() => openAssistant('refazer')}>Quero um cardápio</button></section>
+ </div></div>;
 }
 
 const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];

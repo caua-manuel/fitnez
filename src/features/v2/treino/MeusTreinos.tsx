@@ -13,6 +13,7 @@ import { usePlanEditor } from '../../treino/planActions';
 import { normalize, todayIso } from '../../treino/util';
 import { ComoFazerSheet } from '../../treino/lazy';
 import { Confirmar, IconeV2, MenuAcoes, Miniatura, Segmentado } from '../../../ui/v2/v2';
+import { openAssistant } from '../../assistente/store';
 import { catalogoDe, definirRascunho, limparEdicao, perfilDe } from './estado';
 import { listWorkouts } from '../../../domain/workoutRecord';
 import { inicioQueConta } from '../../../domain/planStart';
@@ -79,7 +80,7 @@ function MeuPlano() {
     <button type="button" className="tm-mais" aria-label={`Mais opções de ${s.name}`} onClick={() => setMenu(id)}><span aria-hidden="true">⋮</span></button>
    </div>;
   })}
-  {ids.length === 0 ? <p className="tm-vazio">Você ainda não tem treinos. Escolha uma divisão pronta ou monte a sua.</p> : null}
+  {ids.length === 0 ? <div className="tm-vazio"><p>Você ainda não tem treinos. Responda algumas perguntas, escolha uma divisão pronta ou monte a sua.</p><button type="button" className="v2-btn" onClick={() => openAssistant('refazer')}>Montar meu plano</button></div> : null}
   <a className="tm-card tm-divisoes" href={hrefFor({ tab: 'treino', view: 'divisoes' })}>
    <span className="tm-divisoes-texto">
     <span className="tm-card-nome">Divisões prontas</span>

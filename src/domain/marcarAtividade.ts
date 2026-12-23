@@ -1,5 +1,5 @@
 import type { DayRecord, Payload } from '../application/repository';
-import { sportLabelOf } from './dayActivity';
+import { nomeDoEsporte, type ConfigSemana } from './metaSemana';
 import { FREE_SESSION_ID } from './weekStreak';
 import { getWorkout, upsertWorkout } from './workoutRecord';
 
@@ -9,10 +9,11 @@ import { getWorkout, upsertWorkout } from './workoutRecord';
 export type EsporteKey = 'bjj' | 'volei' | 'esporte';
 const NOTA_AULA = 'aula-bjj';
 
-/** Jiu-jitsu e vôlei, mais o esporte da rotina com o nome dele. */
-export function opcoesDeEsporte(sched: readonly Payload[]): { key: EsporteKey; nome: string }[] {
- const outro = sched.find(d => d?.k === 'esporte');
- return [{ key: 'bjj', nome: 'Jiu-jitsu' }, { key: 'volei', nome: 'Vôlei' }, ...(outro ? [{ key: 'esporte' as const, nome: sportLabelOf(outro) }] : [])];
+/** Os esportes da pessoa: os escolhidos (issue #34) e os da rotina. Sem escolha, jiu-jitsu e vôlei, mais o da rotina. */
+export function opcoesDeEsporte(sched: readonly Payload[], semana?: ConfigSemana): { key: EsporteKey; nome: string }[] {
+ const naRotina = (k: EsporteKey) => sched.some(d => d?.k === k);
+ const tem = (k: EsporteKey) => naRotina(k) || (semana ? semana.atividades.includes(k) : k !== 'esporte');
+ return ([['bjj', 'Jiu-jitsu'], ['volei', 'Vôlei'], ['esporte', nomeDoEsporte({ sched, semana })]] as const).filter(([k]) => tem(k)).map(([key, nome]) => ({ key, nome }));
 }
 
 export function marcarEsporte(rec: DayRecord | undefined, key: EsporteKey, on: boolean): DayRecord {
@@ -32,6 +33,14 @@ export function marcarTreinoFeito(rec: DayRecord | undefined, sessionId: string,
  const antes = getWorkout(rec, sessionId);
  const next = upsertWorkout(rec, { ...antes, sessionId, startedAt: antes?.startedAt ?? agora, finishedAt: agora, status: 'done', sets: antes?.sets ?? 0, volume: antes?.volume ?? 0 });
  return sessionId === FREE_SESSION_ID ? next : { ...next, acts: { ...rec?.acts, gym: true } };
+}
+
+/** "Academia" para quem não tem treinos no plano: um treino livre feito, sem séries (issue #34). Desmarcar só tira esse. */
+export const academiaMarcada = (rec: DayRecord | undefined): boolean => { const w = getWorkout(rec, FREE_SESSION_ID); return w?.status === 'done' && w.sets === 0; };
+export function desmarcarAcademia(rec: DayRecord | undefined): DayRecord {
+ const { workout, workouts, ...resto } = rec ?? {};
+ const outros = Object.fromEntries(Object.entries(workouts ?? {}).filter(([id]) => id !== FREE_SESSION_ID)), ficou = Object.values(outros);
+ return ficou.length ? { ...resto, workouts: outros, workout: workout && workout.sessionId !== FREE_SESSION_ID ? workout : ficou[ficou.length - 1] } : resto;
 }
 
 const CAMPOS = ['acts', 'feel', 'notes', 'workout', 'workouts'] as const;

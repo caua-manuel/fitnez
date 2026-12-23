@@ -21,7 +21,7 @@ export const ESTAGIOS: readonly Estagio[] = [
 /** Primeira semana que vale só pela regra nova (segunda-feira). */
 export const TROCA_DE_REGRA: DayIso = '2026-12-28';
 
-interface Historico { days: Record<string, DayRecord>; sched: readonly Payload[]; start: DayIso; today: DayIso }
+interface Historico { days: Record<string, DayRecord>; sched: readonly Payload[]; start: DayIso; today: DayIso; /** Meta de cada semana (segunda-feira); sem informar, 5. */ meta?: (segunda: DayIso) => number }
 
 /** Regra antiga: segundas das semanas do plano com os treinos feitos (meta − 1; 1 na semana leve). No máximo 12, só antes da troca. */
 function semanasDoPlano({ days, sched, start, today }: Historico): DayIso[] {
@@ -38,7 +38,7 @@ function semanasDoPlano({ days, sched, start, today }: Historico): DayIso[] {
 export function semanasAlcancadas(h: Historico): DayIso[] {
  const porSemana = new Map<DayIso, number>();
  for (const d of Object.keys(h.days)) if (d <= h.today && atividadesDoDia(h.days[d]).length) { const seg = mondayOf(d); porSemana.set(seg, (porSemana.get(seg) ?? 0) + 1); }
- return [...new Set([...semanasDoPlano(h), ...[...porSemana].filter(([, n]) => n >= META_SEMANA).map(([seg]) => seg)])].sort();
+ return [...new Set([...semanasDoPlano(h), ...[...porSemana].filter(([seg, n]) => n >= (h.meta?.(seg) ?? META_SEMANA)).map(([seg]) => seg)])].sort();
 }
 
 /** Quantas das últimas 12 semanas (contando a atual) foram alcançadas: o resultado de 90 dias da V2. */

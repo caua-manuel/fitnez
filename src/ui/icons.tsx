@@ -21,13 +21,9 @@ import { Flame } from '@phosphor-icons/react/dist/csr/Flame';
 import { ForkKnife } from '@phosphor-icons/react/dist/csr/ForkKnife';
 import { Drop } from '@phosphor-icons/react/dist/csr/Drop';
 import { BeerStein } from '@phosphor-icons/react/dist/csr/BeerStein';
-import { CloudArrowUp } from '@phosphor-icons/react/dist/csr/CloudArrowUp';
-import { GearSix } from '@phosphor-icons/react/dist/csr/GearSix';
 import { Moon } from '@phosphor-icons/react/dist/csr/Moon';
-import { Sun } from '@phosphor-icons/react/dist/csr/Sun';
 import { Info } from '@phosphor-icons/react/dist/csr/Info';
 import { ClockCounterClockwise } from '@phosphor-icons/react/dist/csr/ClockCounterClockwise';
-import { SlidersHorizontal } from '@phosphor-icons/react/dist/csr/SlidersHorizontal';
 import { DotsThreeVertical } from '@phosphor-icons/react/dist/csr/DotsThreeVertical';
 import { FloppyDisk } from '@phosphor-icons/react/dist/csr/FloppyDisk';
 import { Scales } from '@phosphor-icons/react/dist/csr/Scales';
@@ -43,7 +39,7 @@ import { DownloadSimple } from '@phosphor-icons/react/dist/csr/DownloadSimple';
 export type IconName =
  | 'inicio' | 'treino' | 'dieta' | 'evolucao' | 'perfil' | 'sino' | 'editar' | 'relogio' | 'seta' | 'marca'
  | 'calendario' | 'play' | 'plus' | 'alvo' | 'chevron' | 'voltar' | 'busca' | 'fogo' | 'garfo' | 'agua'
- | 'shake' | 'nuvem' | 'engrenagem' | 'lua' | 'sol' | 'info' | 'historico' | 'filtro' | 'mais' | 'salvar' | 'balanca' | 'fita' | 'circulo'
+ | 'shake' | 'lua' | 'info' | 'historico' | 'mais' | 'salvar' | 'balanca' | 'fita' | 'circulo'
  | 'lixeira' | 'troca' | 'copiar' | 'compartilhar' | 'adicionar' | 'baixar';
 
 /** Aparência Phosphor: duotone (decorativo, padrão), regular/bold (legibilidade em tamanhos pequenos) e fill (item ativo). */
@@ -53,8 +49,8 @@ const glyphs: Record<IconName, ComponentType<PhosphorProps>> = {
  inicio: House, treino: Barbell, dieta: BowlFood, evolucao: ChartBar, perfil: User, sino: Bell, editar: PencilSimple,
  relogio: Clock, seta: CaretRight, marca: Check, calendario: CalendarBlank, play: Play, plus: Plus, alvo: Target,
  chevron: CaretDown, voltar: ArrowLeft, busca: MagnifyingGlass, fogo: Flame, garfo: ForkKnife, agua: Drop, shake: BeerStein,
- nuvem: CloudArrowUp, engrenagem: GearSix, lua: Moon, sol: Sun, info: Info, historico: ClockCounterClockwise,
- filtro: SlidersHorizontal, mais: DotsThreeVertical, salvar: FloppyDisk, balanca: Scales, fita: Ruler, circulo: Circle,
+ lua: Moon, info: Info, historico: ClockCounterClockwise,
+ mais: DotsThreeVertical, salvar: FloppyDisk, balanca: Scales, fita: Ruler, circulo: Circle,
  lixeira: Trash, troca: ArrowsLeftRight, copiar: CopySimple, compartilhar: Export, adicionar: PlusSquare, baixar: DownloadSimple,
 };
 

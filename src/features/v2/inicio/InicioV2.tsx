@@ -4,12 +4,14 @@ import { useData } from '../../../app/DataProvider';
 import { hrefFor } from '../../../app/router';
 import type { DayRecord, StateV3 } from '../../../application/repository';
 import { addDays, mondayOf, phaseOf, rirSequence, type DayIso } from '../../../domain/calendar';
-import { activityFor, sportLabelOf, type Activity } from '../../../domain/dayActivity';
+import { activityFor, type Activity } from '../../../domain/dayActivity';
 import { treinoDaRotina } from '../../../domain/divisoes';
 import { adiadoTexto, motivoDaSugestao, esporteDeHoje, sugerirTreino, sugestaoDeHoje, type Adiado } from '../../../domain/sugestao';
 import { dataDoTopo, gruposDoTreino, saudacao } from '../../../domain/inicioV2';
 import { marcarEsporte, restaurarMarcacao, type EsporteKey } from '../../../domain/marcarAtividade';
 import { semanasTexto } from '../../../domain/frango';
+import { nomeDoEsporte, semPlanoMontado } from '../../../domain/metaSemana';
+import { openAssistant } from '../../assistente/store';
 import { inicioQueConta } from '../../../domain/planStart';
 import { combinadoPara, diaFechado, responder, type Resposta } from '../../../domain/respostaDoDia';
 import { FEEL_VALUES, feelAriaLabel, feelLegend } from '../../../domain/jiujitsu';
@@ -113,7 +115,8 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
  const hoje = todayIso();
  const plan = state.catalog.plan;
  const rec: DayRecord = state.history.days[hoje] ?? {};
- const phase = phaseOf(state.settings.start, hoje, rirSequence(plan));
+ const semTreinos = semPlanoMontado(state.settings); // semana sem plano (issue #34): não há 12 semanas para contar
+ const phase = semTreinos ? { kind: 'week' as const, weekday: diaDaSemana(hoje) } : phaseOf(state.settings.start, hoje, rirSequence(plan));
  const hojeIdx = diaDaSemana(hoje);
  const nome = (state.settings.profile?.name as string | undefined) ?? null;
  const treinosHoje = listWorkouts(rec).filter(w => w.sessionId === FREE_SESSION_ID || plan.sess[w.sessionId]);
@@ -151,7 +154,7 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
   // O combinado na véspera vale mais do que a rotina (ADR 026).
   const esporte = esporteDeHoje(state, hoje), daRotina = activityFor({ sched: state.settings.sched, weekday: phase.weekday, override: rec.over, alt: plan.alt });
   const act: Activity = daRotina.kind === esporte ? daRotina : esporte === 'bjj' ? { kind: 'bjj', gi: false } : esporte === 'volei' ? { kind: 'volei' }
-   : esporte === 'esporte' ? { kind: 'esporte', label: sportLabelOf(state.settings.sched.find(d => d?.k === 'esporte')) } : daRotina.kind === 'gym' ? daRotina : { kind: 'rest' };
+   : esporte === 'esporte' ? { kind: 'esporte', label: nomeDoEsporte(state.settings) } : daRotina.kind === 'gym' ? daRotina : { kind: 'rest' };
   if (diaFechado(state.history.days, hoje)) conteudo = <button type="button" className="ini-card ini-fechado" onClick={() => dizer('vou')}>
    <span className="ini-proximo-texto"><span className="ini-proximo-nome">Fechado. Até amanhã.</span><span className="ini-resumo-s">Mudou de ideia? Toque para reabrir.</span></span><Frango pose="descansando" size={56} /></button>;
   else if (act.kind === 'gym' || act.kind === 'rest') {
@@ -162,8 +165,9 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
     <span className="ini-proximo-texto"><span className="ini-proximo-nome">Dia feito.</span><span className="ini-resumo-s">Quer treinar também? Toque para escolher.</span></span><Frango pose="comemorando" size={56} /></button>;
    else if (rec.over && plan.sess[rec.over]) conteudo = <CartaoTreino state={state} id={rec.over} dia={hoje} />;
    else if (sug.tipo === 'treino') conteudo = <CartaoTreino state={state} id={sug.id} dia={hoje} sugestao={{ dias: sug.dias, adiado: sug.adiado, trocar: () => setEscolher(true), naoHoje }} />;
-   else if (sug.tipo === 'sem-treinos') conteudo = <section className="ini-card ini-hoje" aria-label="Plano"><div className="ini-hoje-texto"><span className="ini-chip">E hoje?</span><h2 className="ini-hoje-nome">Seu plano ainda não tem treinos</h2>
-    <a className="ini-botao" href={hrefFor({ tab: 'treino', view: 'divisoes' })}>Montar um treino</a></div></section>;
+   else if (sug.tipo === 'sem-treinos') conteudo = <section className="ini-card ini-hoje" aria-label="Plano"><div className="ini-hoje-texto"><span className="ini-chip">E hoje?</span><h2 className="ini-hoje-nome">Marque o que você fizer</h2>
+    <span className="ini-linha">Quer um treino pronto, com cargas e séries?</span>
+    <div className="ini-respostas"><button type="button" onClick={() => semTreinos ? openAssistant('refazer') : void (window.location.hash = hrefFor({ tab: 'treino', view: 'divisoes' }))}>Montar um treino</button>{naoHoje}</div></div></section>;
    else if (sug.tipo === 'pernas') conteudo = <section className="ini-card ini-hoje" aria-label="Hoje, sem academia"><div className="ini-hoje-texto">
     <span className="ini-chip">E hoje?</span><h2 className="ini-hoje-nome">Hoje, sem academia</h2><span className="ini-linha">{adiadoTexto(plan, sug.adiado)}</span>
     <div className="ini-respostas"><button type="button" aria-haspopup="dialog" onClick={() => setEscolher(true)}>Treinar hoje</button>{naoHoje}</div></div><div className="ini-arte"><Frango pose="descansando" size={118} /></div></section>;
@@ -223,7 +227,7 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
    {conteudo}
    <FizOutraCoisa state={state} hoje={hoje} noCartao={noCartao} />
    <Amanha state={state} hoje={hoje} />
-   <ProximaRefeicao state={state} hoje={hoje} />
+   {semTreinos ? null : <ProximaRefeicao state={state} hoje={hoje} />}
   </div>
   {escolher ? <Folha titulo="Treinar hoje" onClose={() => setEscolher(false)}>
    <div className="ini-escolha">

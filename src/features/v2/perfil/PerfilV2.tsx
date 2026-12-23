@@ -5,6 +5,8 @@ import { isDemo } from '../../../app/demo';
 import { hrefFor } from '../../../app/router';
 import type { DayIso } from '../../../domain/calendar';
 import { linhaDoEstagio } from '../../../domain/frango';
+import { metaDaSemana } from '../../../domain/metaSemana';
+import { SuaSemanaPerfil } from './SuaSemanaPerfil';
 import { resumoDaSemana, semanaDeAtividades } from '../../../domain/semanaAtividades';
 import { shouldShowBackupReminder } from '../../../domain/userData';
 import { enableNotifications, notifySupport, type NotifySupport } from '../../../pwa/notifications';
@@ -49,7 +51,7 @@ const Texto = ({ titulo, sub, perigo = false, id }: { titulo: string; sub?: stri
 
 export default function PerfilV2({ offlineStatus }: { offlineStatus: string }) {
  const { state, protection, busy, run, repository, commit, initialization } = useData();
- const [folha, setFolha] = useState<null | 'backup' | 'csv'>(null);
+ const [folha, setFolha] = useState<null | 'backup' | 'csv' | 'semana'>(null);
  const [notify, setNotify] = useState<NotifySupport>(() => notifySupport());
  const [comida, setComida] = useState(mostraComida);
  const [notifyNote, setNotifyNote] = useState('');
@@ -93,11 +95,12 @@ export default function PerfilV2({ offlineStatus }: { offlineStatus: string }) {
     <span className="pv2-txt pv2-gap2">
      <span className={nome ? 'pv2-nome' : 'pv2-nome vazio'}>{nome || 'Seu nome'}</span>
      <span className="pv2-sub pv2-13">{linhaDoEstagio(semanas)}</span>
-     <span className="pv2-semana">{resumoDaSemana(semanaDeAtividades({ days: state.history.days, today: hoje }))} nesta semana</span>
+     <span className="pv2-semana">{resumoDaSemana(semanaDeAtividades({ days: state.history.days, today: hoje, meta: metaDaSemana(state.settings, hoje) }))} nesta semana</span>
     </span>
    </a>
 
    <Grupo id="pv2-plano" titulo="Plano">
+    <button type="button" className="pv2-linha" aria-haspopup="dialog" onClick={() => setFolha('semana')}><Texto titulo="Sua semana" sub={`Meta de ${metaDaSemana(state.settings, hoje)} por semana, e o que você faz`} /><Seta /></button>
     <button type="button" className="pv2-linha" onClick={() => openAssistant('refazer')}>
      {state.settings.onboarding ? <Texto titulo="Refazer meu plano" sub="Responder as perguntas de novo" /> : <Texto titulo="Montar meu plano" sub="Responder algumas perguntas" />}<Seta />
     </button>
@@ -150,6 +153,7 @@ export default function PerfilV2({ offlineStatus }: { offlineStatus: string }) {
    <button type="button" className="v2-btn-contorno pv2-largo" disabled={locked || !protection?.lastBackupGeneratedAt} onClick={() => void run(() => repository.confirmBackup({ expectedRevision: state.revision }), 'Backup confirmado. O lembrete volta em 7 dias.')}>Já guardei o backup</button>
    <p className="pv2-sub">Para restaurar um backup, use “Backup e restauração”, em Mais, no fim do Perfil.</p>
   </Folha> : null}
+  {folha === 'semana' ? <SuaSemanaPerfil state={state} hoje={hoje} onClose={() => setFolha(null)} /> : null}
   {folha === 'csv' ? <Folha titulo="Exportar planilha (CSV)" onClose={() => setFolha(null)}>
    <p className="v2-folha-texto">Baixe suas cargas, medidas ou dieta em CSV para abrir numa planilha. O arquivo é gerado neste aparelho e só sai dele se você o enviar. Não substitui o backup, e não dá para importá-lo de volta.</p>
    <div className="pv2-acoes pv2-coluna">

@@ -1,6 +1,7 @@
 import type { StateV3 } from '../../../application/repository';
 import type { DayIso } from '../../../domain/calendar';
 import { estagioDe, nasUltimas12, semanasAlcancadas } from '../../../domain/frango';
+import { metaEm } from '../../../domain/metaSemana';
 import { inicioQueConta } from '../../../domain/planStart';
 
 /**
@@ -10,6 +11,6 @@ import { inicioQueConta } from '../../../domain/planStart';
 export function progressoDoFrango(state: StateV3, hoje: DayIso) {
  const s = state.settings;
  const inicio = inicioQueConta(s, hoje);
- const lista = semanasAlcancadas({ days: state.history.days, sched: s.sched, start: inicio || hoje, today: hoje });
+ const lista = semanasAlcancadas({ days: state.history.days, sched: s.sched, start: inicio || hoje, today: hoje, meta: seg => metaEm(s.semana, seg) });
  return { semanas: lista.length, ultimas12: nasUltimas12(lista, hoje), estagio: estagioDe(lista.length) };
 }

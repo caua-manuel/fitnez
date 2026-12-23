@@ -1,5 +1,6 @@
 import type { DayRecord, Payload } from '../application/repository';
 import { addDays, type DayIso } from './calendar';
+import { fazAcademia, type ConfigSemana } from './metaSemana';
 import { opcoesDeEsporte, type EsporteKey } from './marcarAtividade';
 import { atividadesDoDia } from './semanaAtividades';
 import { listWorkouts } from './workoutRecord';
@@ -30,5 +31,5 @@ export function diaFechado(days: Record<DayIso, DayRecord>, today: DayIso): bool
  return (rec?.resp ?? (combinadoPara(days, today) === 'nao' ? 'nao' : 'vou')) === 'nao';
 }
 
-export const opcoesDeAmanha = (sched: readonly Payload[]): { key: Amanha; nome: string }[] =>
- [{ key: 'academia', nome: 'Academia' }, ...opcoesDeEsporte(sched), { key: 'nao', nome: 'Não' }];
+export const opcoesDeAmanha = (sched: readonly Payload[], semana?: ConfigSemana): { key: Amanha; nome: string }[] =>
+ [...(fazAcademia({ sched, semana }) ? [{ key: 'academia' as const, nome: 'Academia' }] : []), ...opcoesDeEsporte(sched, semana), { key: 'nao', nome: 'Não' }];

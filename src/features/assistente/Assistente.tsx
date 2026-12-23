@@ -4,6 +4,7 @@ import { hrefFor } from '../../app/router';
 import { closeAssistant } from './store';
 import { isDemo } from '../../app/demo';
 import { BoasVindas } from '../v2/inicio/BoasVindas';
+import { DuasTelas } from '../v2/primeiro-acesso/DuasTelas';
 import { PrimeiroAcesso } from '../v2/primeiro-acesso/PrimeiroAcesso';
 import { lerProgresso } from '../v2/primeiro-acesso/respostas';
 import { hasUserData } from '../../domain/userData';
@@ -24,7 +25,7 @@ const abrirDivisoes = () => {
 // T3 (ADR 023): as perguntas e o Plano pronto são as telas novas de src/features/v2/primeiro-acesso. Daqui ficam só as
 // Boas-vindas (T2). T5.5: o passo "Instale o app primeiro" saiu do começo do app; o convite para instalar fica só no
 // cartão do Treino concluído (e em Perfil).
-type Screen = 'boas-vindas' | 'perguntas';
+type Screen = 'boas-vindas' | 'semana' | 'perguntas';
 
 export function Assistente({ mode }: { mode: AssistantMode }) {
  const { state } = useData();
@@ -44,7 +45,8 @@ export function Assistente({ mode }: { mode: AssistantMode }) {
  </div> : null;
 
  if (screen === 'perguntas') return <PrimeiroAcesso mode={mode} onSair={() => (refazer ? closeAssistant() : setScreen('boas-vindas'))} />;
+ if (screen === 'semana') return <DuasTelas onSair={() => setScreen('boas-vindas')} />;
  // T2 (html/r2/03): a tela nova. "Usar o plano padrão", "Decidir depois" e "Adicionar à tela de início" saíram daqui (Funções sem lugar).
- return <><BoasVindas onMontar={() => setScreen('perguntas')} onEuMesmo={abrirDivisoes} exemplo={!isDemo() && !hasUserData(state)} aviso={AVISO_FIXO} iphone={iphone}
+ return <><BoasVindas onComecar={() => setScreen('semana')} onMontar={() => setScreen('perguntas')} onEuMesmo={abrirDivisoes} exemplo={!isDemo() && !hasUserData(state)} aviso={AVISO_FIXO} iphone={iphone}
   onBackup={isDemo() ? undefined : () => setRestaurar(true)} />{restaurar ? <RestaurarBackup onClose={() => setRestaurar(false)} onRestaurado={closeAssistant} /> : null}</>;
 }

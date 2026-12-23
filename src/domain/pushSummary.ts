@@ -1,8 +1,8 @@
 import type { DayRecord, ReminderTimes, StateV3 } from '../application/repository';
 import { addDays, mondayOf, type DayIso } from './calendar';
-import { sportLabelOf } from './dayActivity';
 import { opcoesDoDia } from './dietaV2';
 import { visibleMeals, type DietDay, type DietOption, type MealKey } from './diet';
+import { nomeDoEsporte as nomeDoEsporteDe } from './metaSemana';
 import { nomeParaEscolher, proximaRefeicao } from './proximaRefeicao';
 import { combinadoPara, diaFechado } from './respostaDoDia';
 import { atividadesDoDia, semanaDeAtividades } from './semanaAtividades';
@@ -24,7 +24,7 @@ const cortar = (t: string) => t.length > TEXTO_MAX ? `${t.slice(0, TEXTO_MAX - 1
 const minusculo = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 
 function nomeDoEsporte(state: StateV3, k: 'bjj' | 'volei' | 'esporte'): string {
- return k === 'bjj' ? 'jiu-jitsu' : k === 'volei' ? 'vôlei' : minusculo(sportLabelOf(state.settings.sched.find(d => d?.k === 'esporte')));
+ return k === 'bjj' ? 'jiu-jitsu' : k === 'volei' ? 'vôlei' : minusculo(nomeDoEsporteDe(state.settings));
 }
 
 export function textoDoTreino(state: StateV3, day: DayIso, hora: string): string {

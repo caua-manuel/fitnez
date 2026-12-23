@@ -4,6 +4,7 @@ import { useData } from '../../../app/DataProvider';
 import { FOOD_DISLIKES_MAX, validateOnboardingAnswers } from '../../../domain/onboarding';
 import type { DaysPerWeek, Duration, Experience, FixedKind, Goal, Lifestyle, Place, Sex } from '../../../domain/onboarding';
 import { EQUIPMENT, PAIN_REGIONS, type Equipment, type PainRegion } from '../../../domain/planEngine';
+import { semPlanoMontado } from '../../../domain/metaSemana';
 import { APARELHOS, type Aparelho } from '../../../domain/primeiroAcesso';
 import { Frango } from '../../../ui/Frango';
 import { Folha, IconeV2 } from '../../../ui/v2/v2';
@@ -148,7 +149,7 @@ export function PrimeiroAcesso({ mode, onSair }: { mode: AssistantMode; onSair: 
    <p className="pa-erro" role="alert">Alguma resposta ficou inválida. Volte e confira.</p>
    <button type="button" className="v2-btn" onClick={voltar}>Voltar</button>
   </div></div>;
-  return <div onKeyDown={onKey}><PlanoPronto answers={checado.value} aparelhos={r.aparelhos} refazer={refazer} titulo={titulo}
+  return <div onKeyDown={onKey}><PlanoPronto answers={checado.value} aparelhos={r.aparelhos} refazer={refazer && !semPlanoMontado(state.settings)} titulo={titulo}
    onVoltar={alvo => setPasso(alvo)} onFeito={limparProgresso} /></div>;
  }
 
