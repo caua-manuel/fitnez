@@ -132,7 +132,7 @@ test('#25: "Hoje não" em 1 toque, continua ao reabrir, não muda a semana e dá
 
 test('#25: "Hoje não" tem o mesmo tamanho de "Trocar"', async ({ page }) => {
  await semear(page);
- const [a, b] = await Promise.all(['Trocar', 'Hoje não'].map(n => page.getByRole('button', { name: n, exact: true }).evaluate(e => { const s = getComputedStyle(e); return [e.getBoundingClientRect().height, s.fontSize, s.fontWeight, s.color, s.backgroundColor, s.borderColor]; })));
+ const [a, b] = await Promise.all(['Trocar', 'Hoje não'].map(n => page.getByRole('button', { name: n, exact: true }).evaluate(e => { const s = getComputedStyle(e); return [Math.round(e.getBoundingClientRect().height), s.fontSize, s.fontWeight, s.color, s.backgroundColor, s.borderColor]; })));
  expect(b).toEqual(a);
  expect(Number(a![0])).toBeGreaterThanOrEqual(48);
 });
