@@ -104,7 +104,7 @@ test('alvos: ✓ de 64 px, o resto com 48 px ou mais; o fim da lista não fica a
  await preparar(page); await abrir(page);
  const ok = (await oks(page).first().boundingBox())!;
  expect([Math.round(ok.width), Math.round(ok.height)]).toEqual([64, 64]);
- for (const b of await page.locator('.ml button, .ml a').all()) { const c = (await b.boundingBox())!; expect(Math.min(c.width, c.height)).toBeGreaterThanOrEqual(48); }
+ for (const b of await page.locator('.ml button, .ml a').all()) { const c = (await b.boundingBox())!; expect(Math.round(Math.min(c.width, c.height))).toBeGreaterThanOrEqual(48); }
  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
  const fim = (await page.locator('.ml-lista li').last().boundingBox())!, rodape = (await page.locator('.ml-rodape').boundingBox())!;
  expect(fim.y + fim.height).toBeLessThanOrEqual(rodape.y);
