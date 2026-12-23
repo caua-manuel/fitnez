@@ -163,7 +163,7 @@ async function evolucao(page: Page) {
  // Evolução do Frango e Recordes (html/r4/02 e 03).
  await page.getByRole('link', { name: /semanas? alcançadas?/ }).click();
  await expect(page).toHaveURL(/evolucao.frango$/);
- await expect(page.getByRole('heading', { level: 1, name: /^Semana [0-9]+ de 12$/ })).toBeVisible();
+ await expect(page.getByRole('heading', { level: 1, name: /^[0-9]+ semanas? alcançadas?$/ })).toBeVisible();
  await captura(page, 'evolucao-do-frango');
  await page.getByRole('link', { name: 'Voltar' }).click();
  await page.getByRole('link', { name: /Recordes/ }).click();
