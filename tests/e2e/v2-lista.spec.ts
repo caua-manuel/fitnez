@@ -119,3 +119,34 @@ test('terminar com exercício faltando pede confirmação e registra o resto com
  await expect(page.getByText('Treino concluído!')).toBeVisible();
  expect((await hoje(page)).workouts[TREINO].skipped).toHaveLength(8);
 });
+
+// ---------- #28 ----------
+const SEGUNDO = plano.sess[TREINO].ex[1] as string; // agachamento: faixa do plano, pernas (passo de 5 kg)
+
+test('#28: "Fiz mais" custa 1 toque, soma 1 em cada série e some no topo da faixa', async ({ page }) => {
+ const h = historico() as Record<string, any>, topo = Number(/(\d+)\s*$/.exec(plano.ex[SEGUNDO].r[0])![1]);
+ h[ANTES].log[SEGUNDO] = h[ANTES].log[SEGUNDO].map((s: object) => ({ ...s, reps: String(topo - 1) }));
+ await preparar(page, h); await abrir(page);
+ await oks(page).nth(1).click();
+ const mais = page.getByRole('button', { name: `Fiz mais: +1 repetição por série em ${plano.ex[SEGUNDO].n}` });
+ await mais.click();
+ await expect(mais).toHaveCount(0);
+ await expect.poll(async () => (await hoje(page)).log[SEGUNDO].map((s: { reps: string }) => s.reps)).toEqual(h[ANTES].log[SEGUNDO].map(() => String(topo)));
+});
+
+test('#28: corrigir a carga em um passo custa 3 toques, sem teclado; vírgula mantida', async ({ page }) => {
+ await preparar(page); await abrir(page);
+ await page.getByRole('button', { name: `Ajustar ${plano.ex[SEGUNDO].n}` }).click();
+ const folha = page.getByRole('dialog', { name: plano.ex[SEGUNDO].n });
+ // Abrir não põe o cursor num campo: no iPhone, isso abriria o teclado.
+ await page.waitForTimeout(400);
+ expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('INPUT');
+ await folha.getByRole('button', { name: 'Mais carga' }).click();
+ await expect(folha.getByLabel('Carga (kg)')).toHaveValue('30'); // o histórico passou do topo da faixa: a sugestão já era 25, e o passo de pernas é 5
+ await folha.getByRole('button', { name: 'Feito' }).click();
+ await expect.poll(async () => (await hoje(page)).log[SEGUNDO][0].kg).toBe('30');
+ await page.getByRole('button', { name: `Ajustar ${plano.ex[SEGUNDO].n}` }).click();
+ await folha.getByLabel('Carga (kg)').fill('22.5');
+ await folha.getByRole('button', { name: 'Feito' }).click();
+ await expect.poll(async () => (await hoje(page)).log[SEGUNDO][0].kg).toBe('22,5');
+});

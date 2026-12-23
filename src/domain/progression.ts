@@ -24,6 +24,9 @@ function validSets(sets: SetEntry[]): Valid[] {
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
+/** Quanto a carga sobe de uma vez (ESPECIFICACAO §3): 5 kg em pernas, 2,5 kg no resto. */
+export const incrementoDeCarga = (lower: boolean): number => lower ? 5 : 2.5;
+
 // Sugestão apenas: não grava nem preenche carga. Dupla progressão (ESPECIFICACAO §3).
 export function suggestNext(input: { ex: Exercise; week: number; history: SetEntry[][]; lower: boolean }): Suggestion {
  const { ex, week, lower } = input;
@@ -49,6 +52,6 @@ export function suggestNext(input: { ex: Exercise; week: number; history: SetEnt
  }
 
  const hitTop = range !== null && last.length >= plan.sets && last.every(s => s.reps >= range.max);
- if (hitTop) return { kg: round(kg + (lower ? 5 : 2.5)), reps: plan.reps, reason: 'subir', stagnant: false };
+ if (hitTop) return { kg: round(kg + incrementoDeCarga(lower)), reps: plan.reps, reason: 'subir', stagnant: false };
  return { kg: round(kg), reps: plan.reps, reason: 'manter', stagnant };
 }

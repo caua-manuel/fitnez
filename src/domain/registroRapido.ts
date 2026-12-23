@@ -1,7 +1,7 @@
 import type { Exercise } from '../application/repository';
-import type { Suggestion } from './progression';
+import { incrementoDeCarga, repRange, type Suggestion } from './progression';
 import { confirmSet, placeholderFor } from './setPlaceholder';
-import { isWarm, type SetEntry } from './workout';
+import { isWarm, parseNumber, setsForWeek, type SetEntry } from './workout';
 
 // Registro com 1 toque por exercício (issue #27, ADR 025). O ✓ quer dizer "fiz como sugerido": cada série recebe o mesmo valor
 // que o ✓ da série já gravaria. Aquecimento não entra.
@@ -39,4 +39,22 @@ export function resumoDoExercicio(rows: readonly SetEntry[], ctx: Contexto): { k
  if (!c.ok || reps.some(r => !r)) return { kg: placeholderFor({ ...ctx, today: rows, index: 0 }).kg, reps: `${trabalho.length} × ${placeholderFor({ ...ctx, today: rows, index: 0 }).dica.reps}`, feito };
  const texto = new Set(reps).size === 1 ? `${reps.length} × ${reps[0]}` : `${reps.slice(0, -1).join(', ')} e ${reps.at(-1)}`;
  return { kg: vistas[0]?.kg || null, reps: texto, feito };
+}
+
+/** "Fiz mais" (issue #28): +1 repetição em cada série feita, até o topo da faixa da semana. Nada a somar: null. */
+export function fizMais(rows: readonly SetEntry[], ex: Exercise, week: number): SetEntry[] | null {
+ const topo = repRange(setsForWeek(ex, week).reps)?.max;
+ const pode = (r: SetEntry) => { const n = parseNumber(r.reps); return !isWarm(r) && r.done && n !== null && topo !== undefined && n < topo; };
+ if (ex.m === 's' || ex.m === 'kgs' || !rows.some(pode)) return null;
+ return rows.map(r => pode(r) ? { ...r, reps: String(parseNumber(r.reps)! + 1) } : { ...r });
+}
+
+/** Passo dos botões − e +: o mesmo aumento que a progressão já usa (2,5 kg; 5 kg em pernas). */
+export function passoDaCarga(kg: string, sentido: 1 | -1, pernas: boolean): string {
+ const n = Math.max(0, (parseNumber(kg) ?? 0) + sentido * incrementoDeCarga(pernas));
+ return String(Math.round(n * 100) / 100).replace('.', ',');
+}
+export function passoDasRepeticoes(reps: string, sentido: 1 | -1, faixa = ''): string {
+ const n = parseNumber(reps);
+ return String(n === null ? repRange(faixa)?.min ?? 1 : Math.max(1, Math.round(n) + sentido));
 }
