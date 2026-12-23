@@ -11,6 +11,8 @@ import { CartaoTreino } from './Cartao';
 import { Biblioteca, Carregando, EditarExercicio, EditarTreino, NovoTreino } from './lazy';
 import { Livre } from './Livre';
 import { FREE_SESSION_ID } from '../../domain/weekStreak';
+import { ModoLista } from './execucao/ModoLista';
+import { gravarModo, lerModo, type Modo } from './execucao/modo';
 import { treinoDeHoje } from '../../domain/sugestao';
 import { getWorkout } from '../../domain/workoutRecord';
 import { Icon } from '../../ui/icons';
@@ -78,13 +80,20 @@ function TreinoHoje() {
  return <p className="loading" role="status">Abrindo o treino de hoje…</p>;
 }
 
+/** Lista (1 toque por exercício) ou série por série; o treino livre é sempre série por série. */
+function Execucao({ id, day, picked }: { id: string; day?: string; picked?: string }) {
+ const [modo, setModo] = useState<Modo>(() => (id === FREE_SESSION_ID ? 'serie' : lerModo()));
+ const mudar = (m: Modo) => { gravarModo(m); setModo(m); };
+ return modo === 'lista' ? <ModoLista id={id} day={day} serieASerie={() => mudar('serie')} /> : <Executar id={id} day={day} picked={picked} emLista={id === FREE_SESSION_ID ? undefined : () => mudar('lista')} />;
+}
+
 export function Treino({ route }: { route: Extract<Route, { tab: 'treino' }> }) {
  const [tab, setTab] = useState<Tab>(lastTab);
  const choose = (t: Tab) => { lastTab = t; setTab(t); };
  const id = route.id;
  if (ehTreinoV2(route)) return <Suspense fallback={<Carregando />}><TreinoV2 route={route} /></Suspense>;
  const content = route.view === 'hoje' ? <TreinoHoje />
-  : route.view === 'executar' && id ? <Executar key={`${id}|${route.day ?? ''}|${route.ex ?? ''}`} id={id} day={route.day} picked={id === FREE_SESSION_ID ? route.ex : undefined} />
+  : route.view === 'executar' && id ? <Execucao key={`${id}|${route.day ?? ''}|${route.ex ?? ''}`} id={id} day={route.day} picked={id === FREE_SESSION_ID ? route.ex : undefined} />
   : route.view === 'detalhe' && id === FREE_SESSION_ID ? <Livre />
   : route.view === 'detalhe' && id ? <Detalhe id={id} />
   : route.view === 'concluido' && id ? <Concluido id={id} day={route.day} />

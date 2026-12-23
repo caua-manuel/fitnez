@@ -16,6 +16,7 @@ export default defineConfig({
  retries: process.env.CI ? 1 : 0,
  timeout: 45000, expect: { timeout: 10000 },
  reporter: [['list'], ['html', { open: 'never' }]],
- use: { baseURL: url, browserName: 'chromium', locale: 'pt-BR', trace: 'retain-on-failure', screenshot: 'only-on-failure' },
+ // Os testes da execução foram escritos para o "série por série"; a lista (issue #27) tem os dela em v2-lista.spec.ts.
+ use: { storageState: { cookies: [], origins: [{ origin: new URL(url).origin, localStorage: [{ name: 'treino12:modo-treino', value: 'serie' }, { name: 'treino12:demo:modo-treino', value: 'serie' }] }] }, baseURL: url, browserName: 'chromium', locale: 'pt-BR', trace: 'retain-on-failure', screenshot: 'only-on-failure' },
  webServer: { command: `${npm} run preview -- --port ${port}`, url, reuseExistingServer: true },
 });
