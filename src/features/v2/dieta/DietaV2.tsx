@@ -1,11 +1,12 @@
+import { useState } from 'react';
 import { useData } from '../../../app/DataProvider';
 import { hrefFor, type Route } from '../../../app/router';
 import { addDays, type DayIso } from '../../../domain/calendar';
-import type { MealKey } from '../../../domain/diet';
+import type { DietOption, MealKey } from '../../../domain/diet';
 import { isExampleTarget } from '../../../domain/dietTargets';
-import { HORARIO, avisoSemEstimativa, comiOutraCoisa, linhaDaRefeicao, opcaoParaRegistrar, opcoesDoDia, tipoDoDiaTexto } from '../../../domain/dietaV2';
+import { HORARIO, avisoSemEstimativa, comiOutraCoisa, linhaDaRefeicao, nomeParaEscolher, opcaoParaRegistrar, opcoesDoDia, tipoDoDiaTexto } from '../../../domain/dietaV2';
 import { showToast } from '../../../ui/UndoToast';
-import { IconeV2 } from '../../../ui/v2/v2';
+import { Folha, IconeV2 } from '../../../ui/v2/v2';
 import { LABEL_NOTE, fmt, hasAllergy, isGeneratedDiet, metaAjustada, visibleMeals } from '../../dieta/dietData';
 import { useDietDay } from '../../dieta/useDietDay';
 import { todayIso } from '../../treino/util';
@@ -70,6 +71,7 @@ const MACROS = [{ k: 'p', t: 'protein', nome: 'Proteína', cor: 'brand' }, { k: 
 function DietaDia({ dia, hoje }: { dia: DayIso; hoje: DayIso }) {
  const { state } = useData();
  const { dd, catalog, type, target, totals, update, mark, snapshotMeal, restoreMeal } = useDietDay(dia);
+ const [aberta, setAberta] = useState<MealKey | null>(null);
  if (!state) return null;
  const esconder = state.settings.onboarding?.hideDietNumbers === true;
  const exemplo = state.settings.onboarding?.dietTargetsDisabled === true || isExampleTarget(state.settings);
@@ -82,14 +84,14 @@ function DietaDia({ dia, hoje }: { dia: DayIso; hoje: DayIso }) {
  const irPara = (d: DayIso) => { window.location.hash = hrefFor({ tab: 'dieta', day: d === hoje ? undefined : d }); };
  const link = (m: MealKey) => hrefFor({ tab: 'dieta', meal: m, day: ehHoje ? undefined : dia });
  const maisAgua = () => { const antes = dd.water; update(d => ({ ...d, water: d.water + 1 })); showToast('Água: + 500 ml', () => update(d => ({ ...d, water: antes }))); };
- // "Registrar": com a opção já escolhida (ou a única, T5.2), registra na hora (com Desfazer); sem escolha, abre a refeição.
+ // "Registrar": com a opção já escolhida (ou a única, T5.2), registra na hora (com Desfazer); sem escolha, uma folha com os
+ // pratos, onde um toque registra (antes abria a refeição: escolher e confirmar eram mais dois toques).
+ const comer = (m: MealKey, op: DietOption, texto: string) => { const foto = snapshotMeal(m); setAberta(null); mark(m, op); showToast(`${NOME[m]}: ${texto}`, () => restoreMeal(m, foto)); };
  const registrar = (m: MealKey) => {
-  const op = opcaoParaRegistrar(opcoesDoDia(catalog[m], type), dd.pick[m]);
-  if (!op) { window.location.hash = link(m); return; }
-  const foto = snapshotMeal(m);
-  mark(m, op);
-  showToast(`${NOME[m]}: registrado`, () => restoreMeal(m, foto));
+  const ops = opcoesDoDia(catalog[m], type), op = opcaoParaRegistrar(ops, dd.pick[m]);
+  if (op) comer(m, op, 'registrado'); else if (ops.length) setAberta(m); else window.location.hash = link(m);
  };
+ const pratos = aberta ? opcoesDoDia(catalog[aberta], type) : [];
 
  return <div className="v2-pagina dv2">
   <div className="dv2-brilho" aria-hidden="true" />
@@ -141,5 +143,12 @@ function DietaDia({ dia, hoje }: { dia: DayIso; hoje: DayIso }) {
    {isGeneratedDiet(catalog) && hasAllergy(state) ? <p className="dv2-nota" role="note">{LABEL_NOTE}</p> : null}
    <p className="dv2-nota">{NOTA_ESTIMATIVA}</p>
   </div>
+  {aberta ? <Folha titulo={`O que você comeu no ${NOME[aberta].toLowerCase()}?`} onClose={() => setAberta(null)}>
+   <div className="dv2-pratos">
+    {pratos.map((o, i) => { const nome = nomeParaEscolher(o, i, pratos.length); return <button key={o.key} type="button" onClick={() => comer(aberta, o, nome)}>{nome}</button>; })}
+    {isGeneratedDiet(catalog) && hasAllergy(state) ? <p className="dv2-nota" role="note">{LABEL_NOTE}</p> : null}
+    <a href={link(aberta)}>Ver as porções</a>
+   </div>
+  </Folha> : null}
  </div>;
 }

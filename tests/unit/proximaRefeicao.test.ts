@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nomeParaEscolher, proximaRefeicao } from '../../src/domain/proximaRefeicao';
+import { amanhaPrimeiro, nomeParaEscolher, proximaRefeicao } from '../../src/domain/proximaRefeicao';
 import type { DietDay, DietOption, MealKey } from '../../src/domain/diet';
 
 // Issue #30: qual refeição mostrar no Início, pela hora e pelo que já foi registrado.
@@ -22,6 +22,13 @@ describe('próxima refeição', () => {
   expect(p('13:45', dia(['pos']), true)).toBe('almoco');
  });
  it('refeição fora do cardápio da pessoa não aparece', () => { expect(p('16:00', dia(), true, ['cafe', 'almoco', 'jantar'])).toBe('jantar'); });
+});
+describe('ordem no Início', () => {
+ it('"Amanhã" vem antes da comida quando o dia já teve resposta ou a partir das 18h', () => {
+  expect(amanhaPrimeiro({ respondido: false, minuto: 12 * 60 })).toBe(false);
+  expect(amanhaPrimeiro({ respondido: true, minuto: 12 * 60 })).toBe(true);
+  expect(amanhaPrimeiro({ respondido: false, minuto: 18 * 60 })).toBe(true);
+ });
 });
 describe('nome da opção', () => {
  const o = (name: string, items: string[]) => ({ key: 'A', name, items, kcal: 1, p: 1, c: 1, g: 1 }) as DietOption;

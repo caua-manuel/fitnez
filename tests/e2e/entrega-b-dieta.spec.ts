@@ -89,9 +89,10 @@ test('Dieta: marcar refeição atualiza anel e totais na hora; trocar opção at
  expect(await noHScroll(page)).toBe(true);
 });
 
-test('Dieta: check da lista sem opção abre a refeição; com opção marca direto', async ({ page }) => {
+test('Dieta: check da lista sem opção mostra os pratos; com opção marca direto', async ({ page }) => {
  await seed(page);
  await page.getByRole('button', { name: 'Registrar almoço' }).click();
+ await page.getByRole('dialog').getByRole('link', { name: 'Ver as porções' }).click();
  await expect(page).toHaveURL(/#dieta\/almoco/);
  await opcao(page, 0).click();
  await page.getByRole('link', { name: 'Voltar para a Dieta' }).click();
@@ -197,9 +198,10 @@ test('Dieta: tema escuro sem rolagem horizontal nas cinco telas', async ({ page 
  for (const h of ['#dieta', '#dieta/almoco', '#dieta/almoco/gerenciar', '#dieta/metas', '#dieta/fim-do-dia']) { await page.goto(h); await expect(page.locator('main h1')).toBeVisible(); expect(await noHScroll(page)).toBe(true); }
 });
 
-test('Dieta: Registrar marca direto com aviso e Desfazer; Desmarcar também avisa; sem opção abre a refeição', async ({ page }) => {
+test('Dieta: Registrar marca direto com aviso e Desfazer; Desmarcar também avisa; sem opção mostra os pratos', async ({ page }) => {
  await seed(page);
  await page.getByRole('button', { name: 'Registrar café da manhã' }).click();
+ await page.getByRole('dialog').getByRole('link', { name: 'Ver as porções' }).click();
  await expect(page).toHaveURL(/#dieta\/cafe$/);
  await opcao(page, 0).click();
  await page.getByRole('link', { name: 'Voltar para a Dieta' }).click();

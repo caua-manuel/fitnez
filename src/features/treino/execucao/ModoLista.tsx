@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useData } from '../../../app/DataProvider';
 import { hrefFor } from '../../../app/router';
-import { ajustarExercicio, concluirExercicio, desfazerExercicio, fizMais, passoDaCarga, passoDasRepeticoes, resumoDoExercicio } from '../../../domain/registroRapido';
+import { ajustarExercicio, cargaTexto, concluirExercicio, desfazerExercicio, fizMais, passoDaCarga, passoDasRepeticoes, resumoDoExercicio } from '../../../domain/registroRapido';
 import { restRemaining, type SavedRest } from '../../../domain/restTimer';
 import { canFinish, pending, progress, queue } from '../../../domain/sessionFlow';
 import { extraSwapOptions, setDaySwap, swapOptions } from '../../../domain/swap';
@@ -136,7 +136,7 @@ export function ModoLista({ id, day: dayParam, serieASerie }: { id: string; day?
     return <li key={e} className={r.feito ? 'feito' : undefined}>
      <button type="button" className="ml-ex" aria-haspopup="dialog" aria-label={`Ajustar ${ex.n}`} onClick={() => setAjuste(e)}>
       <span className="ml-nome">{ex.n}</span>
-      <span className="ml-info num">{r.reps}{ex.m === 's' || ex.m === 'kgs' ? ' s' : ''}{r.kg && hasKgField(ex) ? ` · ${r.kg} kg` : ''}</span>
+      <span className="ml-info num">{r.reps}{ex.m === 's' || ex.m === 'kgs' ? ' s' : ''}{hasKgField(ex) ? cargaTexto(r.kg, ex) : ''}</span>
       {originalDe(e) !== e ? <span className="ml-nota">no lugar de {nome(originalDe(e))}</span> : null}
       {nota ? <span className="ml-nota">{nota}</span> : null}
      </button>

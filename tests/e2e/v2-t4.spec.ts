@@ -62,10 +62,11 @@ test('2. escolher a opção B do lanche e registrar', async ({ page }) => {
  await expect(refeicoes(page)).toContainText('360 kcal · 26 g proteína');
 });
 
-test('3. "Registrar" sem opção escolhida abre a refeição; "Comi fora" registra na hora e aceita nome e calorias depois', async ({ page }) => {
+test('3. "Registrar" sem opção escolhida mostra os pratos, e a refeição abre dali; "Comi fora" registra na hora e aceita nome e calorias depois', async ({ page }) => {
  await semear(page, DATA_DIETA);
  await page.goto('#dieta');
  await page.getByRole('button', { name: 'Registrar jantar' }).click();
+ await page.getByRole('dialog').getByRole('link', { name: 'Ver as porções' }).click();
  await expect(page).toHaveURL(/#dieta\/jantar$/);
  await expect(page.getByRole('button', { name: 'Comi esta opção' })).toHaveAttribute('aria-disabled', 'true');
  await page.getByRole('button', { name: 'Comi fora' }).click();
@@ -155,12 +156,12 @@ test('7. água soma 500 ml por toque e o Desfazer volta', async ({ page }) => {
 test('8. Fim do dia registra o jantar com um toque', async ({ page }) => {
  await semear(page, DATA_FIM_DO_DIA, { copos: 4 });
  await page.goto('#dieta/fim-do-dia');
- await expect(page.getByRole('heading', { level: 1, name: 'Faltam 2 refeições' })).toBeVisible();
+ await expect(page.getByRole('heading', { level: 1, name: 'O que você comeu hoje?' })).toBeVisible();
  await expect(page.getByText('Lembrete das 20h30')).toHaveCount(0); // issue #30: aparecia mesmo sem lembrete ligado
  const jantar = page.getByRole('region', { name: 'Jantar' });
  await jantar.getByRole('button', { name: 'Omelete' }).click();
  await expect(jantar.getByRole('button', { name: 'Omelete' })).toHaveAttribute('aria-pressed', 'true');
- await expect(page.getByRole('heading', { level: 1, name: 'Falta 1 refeição' })).toBeVisible();
+ await expect(page.getByRole('heading', { level: 1, name: 'O que você comeu hoje?' })).toBeVisible();
  await page.getByRole('region', { name: 'Água' }).getByRole('button', { name: '+ 500 ml' }).click();
  await expect(page.getByRole('region', { name: 'Água' })).toContainText('Meta de água batida');
  await page.getByRole('link', { name: 'Fechar o dia' }).click();

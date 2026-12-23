@@ -140,7 +140,7 @@ async function dieta(page: Page) {
  await captura(page, 'metas');
  await page.getByRole('link', { name: 'Voltar para a Dieta' }).click();
  await page.goto('#dieta/fim-do-dia');
- await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^(Faltam \d refeições|Falta 1 refeição|Dia anotado)$/);
+ await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^(O que você comeu hoje\?|Dia anotado)$/);
  await captura(page, 'fim-do-dia');
 }
 

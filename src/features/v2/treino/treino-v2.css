@@ -45,6 +45,9 @@
 .v2-tela .tm-livre{height:48px;border-radius:999px;border:2px solid var(--fz-lavender);color:var(--fz-brand);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;text-decoration:none}
 .v2-tela .tm-novo{height:48px;border-radius:999px;background:var(--fz-brand-soft);color:var(--fz-on-brand-soft);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;text-decoration:none}
 .tm-criar{align-self:center;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:800;color:var(--fz-brand)}
+.tm-comecar{display:flex;padding:18px;flex-direction:column;align-items:stretch;gap:8px;font-size:14px;font-weight:600;color:var(--fz-ink-muted)}
+.tm-comecar .tm-card-nome{color:var(--fz-ink)}
+.tm-comecar .v2-btn{margin-top:8px}
 .tm-vazio{font-size:14px;font-weight:600;color:var(--fz-ink-muted)}
 
 /* busca e filtros (segmento Biblioteca e tela Biblioteca) */

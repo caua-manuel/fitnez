@@ -151,7 +151,7 @@ async function fimDaPagina(page: Page) {
   const abas = document.querySelector('.abas')!.getBoundingClientRect();
   let fim = 0;
   for (const el of document.querySelectorAll<HTMLElement>('main#conteudo *')) {
-   if (el.closest('.abas, .visually-hidden, .ui-toast-wrap')) continue;
+   if (el.closest('.abas, .visually-hidden, .ui-toast-wrap, .save-status')) continue;
    const proprio = [...el.childNodes].some(n => n.nodeType === Node.TEXT_NODE && n.textContent!.trim()) || /^(IMG|SVG|INPUT|BUTTON|A|SELECT|TEXTAREA)$/i.test(el.tagName);
    if (!proprio) continue;
    const st = getComputedStyle(el);

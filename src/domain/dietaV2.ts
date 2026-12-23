@@ -120,6 +120,20 @@ export function nomeDaOpcao(option: Pick<DietOption, 'name'> & { items?: readonl
  return total === 1 ? nomeDoPrato({ items: [...(option.items ?? [])] }) || letra : letra;
 }
 
+/** Nome para escolher ou registrar: o da opção ou, quando seria só "Opção A", o prato montado pelos itens. */
+export function nomeParaEscolher(o: Pick<DietOption, 'name'> & { items?: readonly string[] }, indice: number, total: number): string {
+ const nome = nomeDaOpcao(o, indice, total);
+ return /^Opção \S+$/.test(nome) ? nomeDoPrato({ items: [...(o.items ?? [])] }) || nome : nome;
+}
+/** Os pratos da refeição numa linha: "Iogurte com aveia, sanduíche ou sopa"; com mais de 3, "… e mais 2". */
+function pratosDaRefeicao(options: readonly DietOption[]): string {
+ const pratos = [...new Set(options.map((o, i) => nomeParaEscolher(o, i, options.length)))];
+ if (pratos.length <= 1) return pratos[0] ?? 'Sem opções no cardápio';
+ if (pratos.some(n => /,| ou /.test(n))) return pratos.length > 3 ? `${pratos[0]} · ${pratos[1]} · e mais ${pratos.length - 2}` : pratos.join(' · ');
+ const nomes = pratos.map((n, i) => i ? minuscula(n) : n);
+ return nomes.length > 3 ? `${nomes[0]}, ${nomes[1]} e mais ${nomes.length - 2}` : `${nomes.slice(0, -1).join(', ')} ou ${nomes[nomes.length - 1]}`;
+}
+
 /** Opção que "Registrar" e "Comi esta opção" usam: a escolhida, ou a única que existe. */
 export function opcaoParaRegistrar<T extends DietOption>(options: readonly T[], pick: string | undefined): T | undefined {
  return options.find(o => o.key === pick) ?? (options.length === 1 ? options[0] : undefined);
@@ -155,8 +169,7 @@ export function porcaoTexto(item: string): string {
 export interface LinhaDaRefeicao { titulo: string; detalhe: string; registrada: boolean; escolhida: DietOption | null }
 /**
  * Linha da refeição na Dieta do dia (`options` já do tipo de dia, de `opcoesDoDia`): registrada mostra o que foi comido
- * ("480 kcal · 32 g proteína"); escolhida sem registro mostra a opção; sem escolha, as duas opções ("Iogurte com aveia ou
- * sanduíche"), a única opção, ou "Opção do dia ainda não escolhida".
+ * ("480 kcal · 32 g proteína"); escolhida sem registro mostra a opção; sem escolha, os nomes dos pratos.
  */
 export function linhaDaRefeicao(options: readonly DietOption[], day: DietDay, meal: MealKey): LinhaDaRefeicao {
  const escolhida = options.find(o => o.key === day.pick[meal]) ?? null;
@@ -168,12 +181,11 @@ export function linhaDaRefeicao(options: readonly DietOption[], day: DietDay, me
   // Registrada: vale o nome do que foi comido (editar a opção depois não muda o dia registrado). Só quando esse nome é o
   // do tipo de dia (cardápio gerado), o nome vem da opção do cardápio, que tem os itens (a cópia registrada não tem).
   const nomeComido = comida.name?.trim();
-  const titulo = outra || (registrada && nomeComido && !NOMES_DO_DIA.includes(nomeComido)) ? comida.name : nomeDaOpcao(i >= 0 ? options[i] : comida, Math.max(0, i), options.length);
+  const titulo = outra || (registrada && nomeComido && !NOMES_DO_DIA.includes(nomeComido)) ? comida.name : nomeParaEscolher(i >= 0 ? options[i]! : comida, Math.max(0, i), options.length);
   const detalhe = outra ? detalheDaOutra(day.consumed![meal]!) : `${nf.format(Math.round(comida.kcal))} kcal · ${nf.format(Math.round(comida.p))} g proteína`;
   return { titulo, detalhe, registrada, escolhida: outra ? null : options.find(o => o.key === comida.key) ?? escolhida };
  }
- const titulo = options.length === 2 ? `${nomeDaOpcao(options[0], 0, 2)} ou ${minuscula(nomeDaOpcao(options[1], 1, 2))}` : options.length === 1 ? nomeDaOpcao(options[0], 0, 1) : 'Opção do dia ainda não escolhida';
- return { titulo, detalhe: resumoDasOpcoes(options), registrada, escolhida: null };
+ return { titulo: pratosDaRefeicao(options), detalhe: resumoDasOpcoes(options), registrada, escolhida: null };
 }
 
 /** Fora do cardápio só se sabe a caloria digitada; proteína e o resto ninguém informou. */

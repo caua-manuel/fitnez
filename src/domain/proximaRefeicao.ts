@@ -1,5 +1,6 @@
-import type { DietDay, DietOption, MealKey } from './diet';
-import { nomeDaOpcao, nomeDoPrato } from './dietaV2';
+import type { DietDay, MealKey } from './diet';
+
+export { nomeParaEscolher } from './dietaV2';
 
 // Próxima refeição no Início (issue #30). Só escolhe o que mostrar: não muda cardápio, porções nem metas, e refeição que
 // passou da hora some sem aviso.
@@ -14,8 +15,5 @@ export function proximaRefeicao({ meals, dia, minuto, treinou }: { meals: readon
  return ORDEM.find(m => livre(m) && minuto < ATE[m]) ?? null;
 }
 
-/** Nome para o botão: o da opção ou, quando seria só "Opção A", o prato montado pelos itens. */
-export function nomeParaEscolher(o: DietOption, indice: number, total: number): string {
- const nome = nomeDaOpcao(o, indice, total);
- return /^Opção \S+$/.test(nome) ? nomeDoPrato({ items: [...(o.items ?? [])] }) || nome : nome;
-}
+/** No Início, combinar amanhã vem antes da comida quando o dia já teve resposta, ou à noite (a partir das 18h). */
+export const amanhaPrimeiro = ({ respondido, minuto }: { respondido: boolean; minuto: number }): boolean => respondido || minuto >= 18 * 60;

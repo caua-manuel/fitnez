@@ -84,7 +84,7 @@ test('3. Evolução do Frango: estágio, a semana e a trilha', async ({ page }) 
  await expect(trilha.nth(1)).toHaveAttribute('aria-current', 'step');
  await expect(trilha.nth(1)).toContainText('Frango focado');
  await expect(trilha.nth(1)).toContainText('Você está aqui');
- await expect(trilha.nth(2)).toContainText('Ainda bloqueado');
+ await expect(trilha.nth(2)).toContainText(/Libera com \d+ semanas/);
  await expect(trilha.nth(2)).toContainText('Libera com 6 semanas');
  await expect(trilha.nth(3)).toContainText('Libera com 12 semanas');
  // Pose em silhueta (opacidade) só nos estágios bloqueados.
@@ -162,14 +162,15 @@ test('5. Perfil: troca o tema, faz backup e abre "Refazer meu plano"', async ({ 
  await expect(pa(page).getByRole('heading', { level: 1 })).toBeVisible();
 });
 
-test('6. Perfil: o que não está no desenho fica em "Mais" (restaurar backup, editar perfil, data de início)', async ({ page }) => {
+test('6. Perfil: cada item no grupo do assunto (Você, Plano, Seus dados); "Mais" fica com o resto', async ({ page }) => {
  await semear(page);
  await page.goto('#perfil');
  const mais = page.getByRole('region', { name: 'Mais' });
- await expect(mais.getByRole('button', { name: /^Backup e restauração/ })).toBeVisible();
- await expect(mais.getByRole('button', { name: /^Editar perfil/ })).toBeVisible();
- await expect(mais.getByRole('button', { name: /^Meu plano/ })).toBeVisible();
- await expect(mais.getByRole('link', { name: /^Metas de dieta/ })).toBeVisible();
+ await expect(page.getByRole('region', { name: 'Seus dados' }).getByRole('button', { name: /^Restaurar um backup/ })).toBeVisible();
+ await expect(page.getByRole('region', { name: 'Você' }).getByRole('button', { name: /^Editar perfil/ })).toBeVisible();
+ await expect(page.getByRole('region', { name: 'Plano' }).getByRole('button', { name: /^Meu plano/ })).toBeVisible();
+ await expect(page.getByRole('region', { name: 'Você' }).getByRole('link', { name: /^Metas de dieta/ })).toBeVisible();
+ await expect(mais.getByRole('link', { name: /^Mais dados da Evolução/ })).toBeVisible();
  await expect(mais.getByRole('button', { name: /^Dados neste aparelho/ })).toBeVisible();
  await expect(mais).toContainText('Calorias, cargas e metas são estimativas e não substituem nutricionista, médico ou educador físico.');
  // Apagar todos os dados abre a confirmação de sempre, em duas etapas.

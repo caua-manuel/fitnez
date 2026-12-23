@@ -31,8 +31,8 @@ export function EvolucaoFrango() {
      const aqui = e === estagio, bloqueado = e.desde > semanas;
      return <li key={e.pose} className={aqui ? 'ev2-card ev2-estagio aqui' : 'ev2-card ev2-estagio'} aria-current={aqui ? 'step' : undefined}>
       <span className="ev2-estagio-img"><Frango pose={e.pose} size={64} alt={e.nome} className={bloqueado ? 'bloqueado' : undefined} /></span>
-      <span className="ev2-col ev2-cresce"><span className="ev2-16">{e.nome}</span><span className="ev2-mudo ev2-12">{bloqueado ? 'Ainda bloqueado' : e.desde === 0 ? 'Começo' : `${e.desde} semanas`}</span></span>
-      {aqui ? <span className="ev2-selo aqui">Você está aqui</span> : bloqueado ? <span className="ev2-mudo ev2-12 ev2-forte">Libera com {e.desde} semanas</span> : <span className="ev2-selo">Conquistado</span>}
+      <span className="ev2-col ev2-cresce"><span className="ev2-16">{e.nome}</span><span className="ev2-mudo ev2-12">{bloqueado ? `Libera com ${e.desde} semanas` : e.desde === 0 ? 'Começo' : `${e.desde} semanas`}</span></span>
+      {aqui ? <span className="ev2-selo aqui">Você está aqui</span> : bloqueado ? null : <span className="ev2-selo">Conquistado</span>}
      </li>;
     })}
    </ol>

@@ -42,7 +42,7 @@ describe('a) opções da refeição para o tipo de dia de hoje', () => {
   const registrada = linhaDaRefeicao(opcoesDoDia(gerado, 'academia'), dia({ eaten: { cafe: true }, consumed: { cafe: { key: 't1', name: 'Dia de treino', kcal: 510, p: 32, c: 0, g: 0 } } }), 'cafe');
   expect(registrada).toMatchObject({ titulo: 'Ovo com pão francês', detalhe: '510 kcal · 32 g proteína', registrada: true });
   const duas = linhaDaRefeicao(opcoesDoDia([...gerado, op('B', '', 400)], 'descanso'), dia(), 'cafe');
-  expect(duas.titulo).toBe('Opção A ou opção B');
+  expect(duas.titulo).toBe('x'); // os dois pratos têm o mesmo nome: aparece uma vez, sem 'Opção A ou opção B'
  });
 });
 
