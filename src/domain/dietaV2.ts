@@ -1,5 +1,6 @@
 import type { AnyDayType } from './dayActivity';
 import type { DietDay, DietOption, MealKey } from './diet';
+import { semEstimativa, type Consumed } from './diet';
 import { LIMITS, type DietTargetDays } from './dietTargets';
 
 // Regras das telas novas da Dieta (T4 do redesenho v2, html/r3). Nenhuma meta ou número de dieta muda aqui:
@@ -168,15 +169,20 @@ export function linhaDaRefeicao(options: readonly DietOption[], day: DietDay, me
   // do tipo de dia (cardápio gerado), o nome vem da opção do cardápio, que tem os itens (a cópia registrada não tem).
   const nomeComido = comida.name?.trim();
   const titulo = outra || (registrada && nomeComido && !NOMES_DO_DIA.includes(nomeComido)) ? comida.name : nomeDaOpcao(i >= 0 ? options[i] : comida, Math.max(0, i), options.length);
-  return { titulo, detalhe: `${nf.format(Math.round(comida.kcal))} kcal · ${nf.format(Math.round(comida.p))} g proteína`, registrada, escolhida: outra ? null : options.find(o => o.key === comida.key) ?? escolhida };
+  const detalhe = outra ? detalheDaOutra(day.consumed![meal]!) : `${nf.format(Math.round(comida.kcal))} kcal · ${nf.format(Math.round(comida.p))} g proteína`;
+  return { titulo, detalhe, registrada, escolhida: outra ? null : options.find(o => o.key === comida.key) ?? escolhida };
  }
  const titulo = options.length === 2 ? `${nomeDaOpcao(options[0], 0, 2)} ou ${minuscula(nomeDaOpcao(options[1], 1, 2))}` : options.length === 1 ? nomeDaOpcao(options[0], 0, 1) : 'Opção do dia ainda não escolhida';
  return { titulo, detalhe: resumoDasOpcoes(options), registrada, escolhida: null };
 }
 
-/** "Comi outra coisa": nome e kcal opcional, guardados como a cópia consumida de hoje (`consumed`), chave "outra". */
+/** Fora do cardápio só se sabe a caloria digitada; proteína e o resto ninguém informou. */
+export const detalheDaOutra = (c: Consumed): string => semEstimativa(c) ? 'sem estimativa' : `${nf.format(Math.round(c.kcal))} kcal`;
+export const avisoSemEstimativa = (n: number): string | null => n > 0 ? `${n} ${n === 1 ? 'refeição' : 'refeições'} sem estimativa` : null;
+
+/** "Comi fora": nome e kcal opcional, guardados como a cópia consumida de hoje (`consumed`), chave "outra". */
 export function comiOutraCoisa(day: DietDay, meal: MealKey, nome: string, kcal: number | null): DietDay {
- const name = nome.trim() || 'Outra coisa';
+ const name = nome.trim() || 'Comi fora';
  return { ...day, eaten: { ...day.eaten, [meal]: true }, consumed: { ...day.consumed, [meal]: { key: 'outra', name, kcal: kcal && kcal > 0 ? Math.round(kcal) : 0, p: 0, c: 0, g: 0 } } };
 }
 

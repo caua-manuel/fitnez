@@ -3,7 +3,7 @@ import { hrefFor, type Route } from '../../../app/router';
 import { addDays, type DayIso } from '../../../domain/calendar';
 import type { MealKey } from '../../../domain/diet';
 import { isExampleTarget } from '../../../domain/dietTargets';
-import { HORARIO, linhaDaRefeicao, opcaoParaRegistrar, opcoesDoDia, tipoDoDiaTexto } from '../../../domain/dietaV2';
+import { HORARIO, avisoSemEstimativa, comiOutraCoisa, linhaDaRefeicao, opcaoParaRegistrar, opcoesDoDia, tipoDoDiaTexto } from '../../../domain/dietaV2';
 import { showToast } from '../../../ui/UndoToast';
 import { IconeV2 } from '../../../ui/v2/v2';
 import { LABEL_NOTE, fmt, hasAllergy, isGeneratedDiet, metaAjustada, visibleMeals } from '../../dieta/dietData';
@@ -64,6 +64,8 @@ function DietaDia({ dia, hoje }: { dia: DayIso; hoje: DayIso }) {
  const ehHoje = dia === hoje;
  // T5.3: o treino feito mudou a meta do dia (ex.: fez Lower num dia de Upper): uma linha curta diz isso.
  const ajuste = esconder ? null : metaAjustada(state, dia, hoje);
+ const cegas = esconder ? null : avisoSemEstimativa(totals.semEstimativa);
+ const comiFora = (m: MealKey) => { const foto = snapshotMeal(m); update(d => comiOutraCoisa(d, m, '', null)); showToast(`${NOME[m]}: comi fora`, () => restoreMeal(m, foto)); };
  const irPara = (d: DayIso) => { window.location.hash = hrefFor({ tab: 'dieta', day: d === hoje ? undefined : d }); };
  const link = (m: MealKey) => hrefFor({ tab: 'dieta', meal: m, day: ehHoje ? undefined : dia });
  const maisAgua = () => { const antes = dd.water; update(d => ({ ...d, water: d.water + 1 })); showToast('Água: + 500 ml', () => update(d => ({ ...d, water: antes }))); };
@@ -102,6 +104,7 @@ function DietaDia({ dia, hoje }: { dia: DayIso; hoje: DayIso }) {
       </div>; })}
     </div>
    </section>}
+   {cegas ? <p className="dv2-ajuste dv2-mudo dv2-p" role="note">{cegas}</p> : null}
    <section className="dv2-card dv2-agua" aria-label="Água">
     <AnelAgua litros={dd.water * 0.5} meta={target.waterL} />
     <span className="dv2-agua-texto"><span className="dv2-agua-v num">{litrosTexto(dd.water * 0.5)} de {litrosTexto(target.waterL)} L</span><span className="dv2-mudo dv2-p">Água</span></span>
@@ -117,7 +120,8 @@ function DietaDia({ dia, hoje }: { dia: DayIso; hoje: DayIso }) {
        {esconder ? null : <span className="dv2-mudo dv2-p num">{l.detalhe}</span>}
       </a>
       {l.registrada ? <span className="dv2-ok" role="img" aria-label={`${NOME[m]}: registrada`}><IconeV2 nome="check" size={16} peso={3} /></span>
-       : <button type="button" className="dv2-registrar" aria-label={`Registrar ${NOME[m].toLowerCase()}`} onClick={() => registrar(m)}>Registrar</button>}
+       : <span className="dv2-ref-acoes"><button type="button" className="dv2-registrar" aria-label={`Registrar ${NOME[m].toLowerCase()}`} onClick={() => registrar(m)}>Registrar</button>
+        <button type="button" className="dv2-registrar fora" aria-label={`Comi fora: ${NOME[m].toLowerCase()}`} onClick={() => comiFora(m)}>Comi fora</button></span>}
      </div>;
     })}
    </div>

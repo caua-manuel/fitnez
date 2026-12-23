@@ -120,3 +120,12 @@ describe('weekSummary: semana vazia e metas próprias', () => {
   expect(b).toEqual(a);
  });
 });
+
+describe('dia com refeição sem estimativa (issue #29)', () => {
+ it('não conta como "na meta", "fora" nem "sem registro"', () => {
+  const s = demo(), antes = weekSummaryOf(s, { today: TODAY, week: 1 })!, dia = Array.from({ length: 7 }, (_, n) => addDays(antes.from, n)).find(d => Object.keys((s.history.days[d]?.diet as { eaten?: object } | undefined)?.eaten ?? {}).length)!;
+  s.history.days[dia]!.diet = { eaten: { almoco: true }, consumed: { almoco: { key: 'outra', name: 'Comi fora', kcal: 0, p: 0, c: 0, g: 0 } } };
+  const depois = weekSummaryOf(s, { today: TODAY, week: 1 })!.diet!;
+  expect([depois.considered, depois.registered, depois.unregistered]).toEqual([antes.diet!.considered - 1, antes.diet!.registered - 1, antes.diet!.unregistered]);
+ });
+});

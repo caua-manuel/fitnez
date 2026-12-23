@@ -157,7 +157,10 @@ export function weekSummary(input: WeekSummaryInput): WeekSummary | null {
    const act = activityFor({ sched: input.sched as Payload[], weekday: i, override: rec?.over, alt: plan.alt });
    const sessionId = act.kind === 'gym' ? act.sessionId : act.kind === 'volei' ? act.altSessionId : undefined;
    const type = anyDayTypeOf(act, sessionId ? plan.sess[sessionId]?.name : undefined);
-   const status = dietDayStatus(dayTotals(dietDayOf(rec?.diet), catalog), dayTargetFor(type, day, input.targets));
+   const totais = dayTotals(dietDayOf(rec?.diet), catalog);
+   // Dia com refeição sem estimativa não dá para julgar: não conta a favor nem contra (issue #29).
+   if (totais.semEstimativa) { considered--; continue; }
+   const status = dietDayStatus(totais, dayTargetFor(type, day, input.targets));
    if (status === 'sem-registro') continue;
    registered++;
    if (status === 'na-meta') onTarget++;

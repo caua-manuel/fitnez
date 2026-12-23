@@ -216,6 +216,23 @@ test('#26: app vazio continua nas Boas-vindas e não registra nada', async ({ pa
  expect((await readDb(page)).meta.aberturas).toBeUndefined();
 });
 
+// ---------- #29: "Comi fora" ----------
+test('#29: com a Dieta aberta, "Comi fora" registra em 1 toque, sem 0 kcal, e dá para desfazer', async ({ page }) => {
+ await semear(page);
+ await page.goto('#dieta');
+ const anel = page.locator('.dv2-anel');
+ const antes = await anel.getAttribute('aria-label');
+ await page.getByRole('button', { name: 'Comi fora: jantar' }).click();
+ const linha = page.getByRole('listitem').filter({ has: page.getByRole('img', { name: 'Jantar: registrada' }) });
+ await expect(linha).toContainText('sem estimativa');
+ await expect(linha).not.toContainText(/\b0 (kcal|g)/);
+ await expect(page.getByText('1 refeição sem estimativa')).toBeVisible();
+ await expect(anel).toHaveAttribute('aria-label', antes!);
+ await expect(page.locator('main')).not.toContainText(/compens|comeu pouco|comeu menos/i);
+ await page.getByRole('button', { name: 'Desfazer' }).click();
+ await expect(page.getByRole('button', { name: 'Comi fora: jantar' })).toBeVisible();
+});
+
 // Regressão: o registro de abertura gravava entre o plano e o cardápio do primeiro acesso. Com a máquina lenta, as leituras
 // se cruzavam e o cardápio era recusado por conflito. A ordem certa é plano, cardápio e só então a abertura.
 test('#26: no primeiro acesso, a abertura só é gravada depois do plano e do cardápio', async ({ page }) => {

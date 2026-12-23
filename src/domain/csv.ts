@@ -1,5 +1,5 @@
 import type { DayRecord, Payload, Plan } from '../application/repository';
-import { dayTotals, type Consumed, type DietDay, type DietOption, type MealKey } from './diet';
+import { dayTotals, semEstimativa, type Consumed, type DietDay, type DietOption, type MealKey } from './diet';
 import { listWorkouts } from './workoutRecord';
 
 // Exportação CSV (funções puras). Sem relógio, sem DOM e sem acesso a dados: a interface entrega o estado e a data de hoje.
@@ -126,7 +126,7 @@ export function exportDietCsv(days: Record<string, DayRecord> | null | undefined
    if (!pick && !marked && !copy) continue;
    const fromCatalog = Array.isArray(cat[meal]) ? cat[meal].find(o => isObject(o) && o.key === pick) : undefined;
    const src: Partial<Consumed> | undefined = eaten ? copy ?? fromCatalog : fromCatalog ?? copy;
-   mealRows.push([date, MEAL_NAME[meal], text(src?.key) || pick, text(src?.name), finite(src?.kcal), finite(src?.p), finite(src?.c), finite(src?.g), eaten ? YES : NO, null, null]);
+   mealRows.push([date, MEAL_NAME[meal], text(src?.key) || pick, text(src?.name), ...(eaten && src?.key === 'outra' ? [semEstimativa(src as Consumed) ? null : finite(src.kcal), null, null, null] : [finite(src?.kcal), finite(src?.p), finite(src?.c), finite(src?.g)]), eaten ? YES : NO, null, null]);
   }
   if (!mealRows.length && diet.water <= 0 && !diet.crea) continue;
   const total = dayTotals(diet, cat);
