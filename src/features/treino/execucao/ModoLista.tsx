@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useData } from '../../../app/DataProvider';
 import { hrefFor } from '../../../app/router';
-import { ajustarExercicio, concluirExercicio, desfazerExercicio, resumoDoExercicio } from '../../../domain/registroRapido';
+import { ajustarExercicio, concluirExercicio, desfazerExercicio, fizMais, passoDaCarga, passoDasRepeticoes, resumoDoExercicio } from '../../../domain/registroRapido';
 import { restRemaining, type SavedRest } from '../../../domain/restTimer';
 import { canFinish, pending, progress, queue } from '../../../domain/sessionFlow';
 import { extraSwapOptions, setDaySwap, swapOptions } from '../../../domain/swap';
-import { muscleGroupOf } from '../../../domain/muscleGroups';
+import { isLower, muscleGroupOf } from '../../../domain/muscleGroups';
 import { isWarm, parseNumber, setsForWeek } from '../../../domain/workout';
 import { getWorkout, removePartialWorkout, upsertWorkout } from '../../../domain/workoutRecord';
 import { restEndHaptic } from '../../../pwa/haptics';
@@ -132,7 +132,7 @@ export function ModoLista({ id, day: dayParam, serieASerie }: { id: string; day?
    <button type="button" aria-label="Mais opções do treino" aria-haspopup="dialog" onClick={() => setMenu(true)}><span aria-hidden="true">⋮</span></button>
   </header>
   <ul className="ml-lista" aria-label="Exercícios do treino">
-   {queue(ids, fluxo).map(e => { const r = resumoDoExercicio(linhas[e]!, ctx[e]!), ex = plan.ex[e]!, nota = ex.nota ?? plan.ex[originalDe(e)]?.nota;
+   {queue(ids, fluxo).map(e => { const r = resumoDoExercicio(linhas[e]!, ctx[e]!), ex = plan.ex[e]!, nota = ex.nota ?? plan.ex[originalDe(e)]?.nota, mais = r.feito ? fizMais(linhas[e]!, ex, week) : null;
     return <li key={e} className={r.feito ? 'feito' : undefined}>
      <button type="button" className="ml-ex" aria-haspopup="dialog" aria-label={`Ajustar ${ex.n}`} onClick={() => setAjuste(e)}>
       <span className="ml-nome">{ex.n}</span>
@@ -141,6 +141,7 @@ export function ModoLista({ id, day: dayParam, serieASerie }: { id: string; day?
       {nota ? <span className="ml-nota">{nota}</span> : null}
      </button>
      <button type="button" className="ml-ok" aria-pressed={r.feito} aria-label={`${ex.n}: feito`} onClick={() => tocar(e)}>{r.feito ? <IconeV2 nome="check" size={28} peso={3} /> : null}</button>
+     {mais ? <button type="button" className="ml-mais" aria-label={`Fiz mais: +1 repetição por série em ${ex.n}`} onClick={() => { void salvar({ ...linhas, [e]: mais }); setAnuncio(`${ex.n}: ${resumoDoExercicio(mais, ctx[e]!).reps}.`); }}>Fiz mais (+1 rep)</button> : null}
     </li>; })}
   </ul>
   {erro ? <p className="ex-problem" role="alert">Não foi possível salvar agora. Toque de novo para tentar outra vez.</p> : null}
@@ -153,7 +154,7 @@ export function ModoLista({ id, day: dayParam, serieASerie }: { id: string; day?
   {ajuste ? <Ajuste nome={nome(ajuste)} comKg={hasKgField(plan.ex[ajuste]!)} kgOpcional={plan.ex[ajuste]!.m !== 'kg'} tempo={plan.ex[ajuste]!.m === 's' || plan.ex[ajuste]!.m === 'kgs'}
    inicial={(() => { const w = linhas[ajuste]!.find(s => !isWarm(s)), c = concluirExercicio(linhas[ajuste]!, ctx[ajuste]!), p = c.ok ? c.rows.find(s => !isWarm(s)) : w; return { kg: p?.kg ?? '', reps: p?.reps ?? '' }; })()}
    faixa={setsForWeek(plan.ex[ajuste]!, week).reps} salvar={(kg, reps) => ajustar(ajuste, kg, reps)} fechar={() => setAjuste(null)}
-   abrir={tipo => { setFolha({ tipo, ex: ajuste }); setAjuste(null); }} podeTrocar={!linhas[ajuste]!.some(s => s.done)} /> : null}
+   abrir={tipo => { setFolha({ tipo, ex: ajuste }); setAjuste(null); }} podeTrocar={!linhas[ajuste]!.some(s => s.done)} pernas={isLower(muscleGroupOf(ajuste, plan.ex[ajuste]!))} /> : null}
   {folha?.tipo === 'guia' ? <ComoFazerSheet exId={folha.ex} name={nome(folha.ex)} group={muscleGroupOf(folha.ex, plan.ex[folha.ex]!) ?? undefined} dicas={[plan.ex[folha.ex]?.t ?? ''].filter(Boolean)} onClose={() => setFolha(null)} /> : null}
   {folha?.tipo === 'historico' ? <HistoricoRapido exId={folha.ex} day={day} onClose={() => setFolha(null)} onMore={() => setFolha(null)} /> : null}
   {folha?.tipo === 'trocar' ? (() => { const o = originalDe(folha.ex); return <TrocarExercicio title={`Trocar ${nome(o)} só hoje`} catalog={plan.ex}
@@ -165,10 +166,18 @@ export function ModoLista({ id, day: dayParam, serieASerie }: { id: string; day?
  </div>;
 }
 
+/** Campo com − e + de 56 px; o teclado continua como opção (issue #28). */
+function Passo({ rotulo, nome, modo, exemplo, valor, mudar, passo }: { rotulo: string; nome: string; modo: 'decimal' | 'numeric'; exemplo?: string; valor: string; mudar: (v: string) => void; passo: (d: 1 | -1) => void }) {
+ return <div className="ml-passo"><label htmlFor={`ml-${modo}`}>{rotulo}</label><div>
+  <button type="button" aria-label={`Menos ${nome}`} onClick={() => passo(-1)}>−</button>
+  <input id={`ml-${modo}`} className="num" inputMode={modo} autoComplete="off" placeholder={exemplo} value={valor} onChange={e => mudar(e.target.value)} />
+  <button type="button" aria-label={`Mais ${nome}`} onClick={() => passo(1)}>+</button></div></div>;
+}
+
 /** Ajuste do exercício: o que foi feito vale para todas as séries. */
-function Ajuste({ nome, comKg, kgOpcional, tempo, inicial, faixa, salvar, fechar, abrir, podeTrocar }: {
+function Ajuste({ nome, comKg, kgOpcional, tempo, inicial, faixa, salvar, fechar, abrir, podeTrocar, pernas }: {
  nome: string; comKg: boolean; kgOpcional: boolean; tempo: boolean; inicial: { kg: string; reps: string }; faixa: string;
- salvar: (kg: string, reps: string) => void; fechar: () => void; abrir: (t: 'guia' | 'historico' | 'trocar') => void; podeTrocar: boolean;
+ salvar: (kg: string, reps: string) => void; fechar: () => void; abrir: (t: 'guia' | 'historico' | 'trocar') => void; podeTrocar: boolean; pernas: boolean;
 }) {
  const [kg, setKg] = useState(inicial.kg), [reps, setReps] = useState(inicial.reps), [erro, setErro] = useState('');
  const enviar = (e: FormEvent) => {
@@ -179,8 +188,8 @@ function Ajuste({ nome, comKg, kgOpcional, tempo, inicial, faixa, salvar, fechar
  };
  return <Folha titulo={nome} onClose={fechar} rotuloFechar="Cancelar" rodape={<button type="submit" form="ml-ajuste" className="v2-btn">Feito</button>}>
   <form id="ml-ajuste" className="ml-ajuste" onSubmit={enviar} noValidate>
-   {comKg ? <label className="v2-campo">{kgOpcional ? 'Carga extra (kg)' : 'Carga (kg)'}<input className="num" inputMode="decimal" autoComplete="off" value={kg} onChange={e => setKg(e.target.value)} /></label> : null}
-   <label className="v2-campo">{tempo ? 'Tempo por série (s)' : 'Repetições por série'}<input className="num" inputMode="numeric" autoComplete="off" placeholder={faixa} value={reps} onChange={e => setReps(e.target.value)} /></label>
+   {comKg ? <Passo rotulo={kgOpcional ? 'Carga extra (kg)' : 'Carga (kg)'} nome="carga" modo="decimal" valor={kg} mudar={setKg} passo={d => setKg(passoDaCarga(kg, d, pernas))} /> : null}
+   <Passo rotulo={tempo ? 'Tempo por série (s)' : 'Repetições por série'} nome={tempo ? 'tempo' : 'repetições'} modo="numeric" exemplo={faixa} valor={reps} mudar={setReps} passo={d => setReps(passoDasRepeticoes(reps, d, faixa))} />
    {erro ? <p className="ex-problem" role="alert">{erro}</p> : null}
    <div className="ml-extras">
     <button type="button" onClick={() => abrir('guia')}>Como fazer</button>

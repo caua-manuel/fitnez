@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ajustarExercicio, concluirExercicio, desfazerExercicio, resumoDoExercicio, type Contexto } from '../../src/domain/registroRapido';
+import { ajustarExercicio, concluirExercicio, desfazerExercicio, fizMais, passoDaCarga, passoDasRepeticoes, resumoDoExercicio, type Contexto } from '../../src/domain/registroRapido';
 import { suggestNext } from '../../src/domain/progression';
 import { confirmSet, placeholderFor } from '../../src/domain/setPlaceholder';
 import type { SetEntry } from '../../src/domain/workout';
@@ -44,5 +44,34 @@ describe('desfazer, ajustar e resumo', () => {
   expect(resumoDoExercicio(vazias(), ctx([s('40', '8'), s('40', '7'), s('40', '6')])).reps).toBe('8, 7 e 6');
   expect(resumoDoExercicio(vazias(), ctx([]))).toEqual({ kg: null, reps: '3 × 6–8', feito: false });
   expect(resumoDoExercicio([s('40', '7'), s('40', '7'), s('40', '7')], ctx([]))).toMatchObject({ reps: '3 × 7', feito: true });
+ });
+});
+
+// Issue #28
+describe('Fiz mais', () => {
+ it('soma 1 repetição por série, até o topo da faixa; no topo, some', () => {
+  expect(fizMais([s('40', '7'), s('40', '8'), s('40', '6')], ex(), 0)).toEqual([s('40', '8'), s('40', '8'), s('40', '7')]);
+  expect(fizMais([s('40', '8'), s('40', '8'), s('40', '8')], ex(), 0)).toBeNull();
+ });
+ it('só depois de feito, e não para tempo', () => {
+  expect(fizMais(vazias(), ex(), 0)).toBeNull();
+  expect(fizMais([s('', '30')], { ...ex('s'), r: ['30–40', '30–40', '30–40'] }, 0)).toBeNull();
+ });
+ it('aquecimento não muda', () => {
+  const w: SetEntry = { kg: '20', reps: '5', done: true, kind: 'warm' };
+  expect(fizMais([w, s('40', '7')], ex(), 0)).toEqual([w, s('40', '8')]);
+ });
+ it('com todas no topo, a próxima sessão sugere a carga maior; sem "Fiz mais", ela nunca sobe', () => {
+  const sessao = (h: SetEntry[][], mais: boolean) => { const c = { ex: ex(), week: 0, previous: h.at(-1)!, suggestion: suggestNext({ ex: ex(), week: 0, history: h, lower: false }) }; const r = concluirExercicio(vazias(), c); if (!r.ok) throw Error(); return mais ? fizMais(r.rows, ex(), 0) ?? r.rows : r.rows; };
+  const rodar = (mais: boolean) => { const h = [[s('40', '6'), s('40', '6'), s('40', '6')]]; for (let i = 0; i < 4; i++) h.push(sessao(h, mais)); return h.map(x => `${x[0]!.kg}x${x[0]!.reps}`); };
+  expect(rodar(false)).toEqual(['40x6', '40x6', '40x6', '40x6', '40x6']);
+  expect(rodar(true)).toEqual(['40x6', '40x7', '40x8', '42,5x7', '42,5x8']);
+ });
+});
+describe('passo da carga', () => {
+ it('usa o mesmo da progressão: 2,5 kg em cima e 5 kg nas pernas; nunca abaixo de 0; sem valor começa no passo', () => {
+  expect(passoDaCarga('40', 1, false)).toBe('42,5'); expect(passoDaCarga('40', 1, true)).toBe('45');
+  expect(passoDaCarga('2,5', -1, true)).toBe('0'); expect(passoDaCarga('', 1, false)).toBe('2,5');
+  expect(passoDasRepeticoes('7', 1)).toBe('8'); expect(passoDasRepeticoes('1', -1)).toBe('1'); expect(passoDasRepeticoes('', 1, '6–8')).toBe('6');
  });
 });

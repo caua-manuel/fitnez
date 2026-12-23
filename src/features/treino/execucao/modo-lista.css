@@ -6,7 +6,7 @@
 .ml-topo small{font-size:13px;font-weight:700;color:var(--fz-ink-muted)}
 .ml-topo>a,.ml-topo>button{display:flex;align-items:center;justify-content:center;width:48px;height:48px;flex-shrink:0;padding:0;border:0;border-radius:50%;background:var(--fz-card);color:var(--fz-ink);font-size:20px;font-weight:800}
 .ml-lista{display:flex;flex-direction:column;gap:10px;list-style:none;margin:0;padding:0}
-.ml-lista li{display:flex;align-items:center;gap:8px;padding:8px;border-radius:24px;background:var(--fz-card)}
+.ml-lista li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border-radius:24px;background:var(--fz-card)}
 .ml-lista li.feito{background:var(--fz-lime-soft)}
 .ml-ex{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;min-height:64px;justify-content:center;padding:4px 8px;border:0;background:none;color:inherit;text-align:left}
 .ml-nome{font-size:17px;line-height:22px;font-weight:800;overflow-wrap:anywhere}
@@ -20,6 +20,11 @@
 .ml-descanso{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 6px 6px 16px;border-radius:20px;background:var(--fz-brand-soft);color:var(--fz-on-brand-soft);font-weight:800}
 .ml-descanso strong{font-size:22px}
 .ml-descanso button{min-height:48px;padding:0 16px;border:0;border-radius:999px;background:var(--fz-card);color:var(--fz-ink);font-weight:800}
+.ml-mais{flex:1 0 100%;min-height:48px;border:2px solid var(--fz-lime);border-radius:16px;background:var(--fz-card);color:var(--fz-ink);font-size:15px;font-weight:800}
+.ml-passo{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700}
+.ml-passo>div{display:grid;grid-template-columns:56px 1fr 56px;gap:8px}
+.ml-passo button,.ml-passo input{height:56px;min-width:0;box-sizing:border-box;border-radius:18px;font-size:22px;font-weight:800;text-align:center}
+.ml-passo button{padding:0;border:0;background:var(--fz-brand-soft);color:var(--fz-on-brand-soft)}
 .ml-ajuste{display:flex;flex-direction:column;gap:14px}
 .ml-extras{display:flex;flex-wrap:wrap;gap:8px}
 .ml-extras button{min-height:48px;padding:0 16px;border:2px solid var(--fz-lavender);border-radius:999px;background:transparent;color:var(--fz-ink);font-size:14px;font-weight:800}
