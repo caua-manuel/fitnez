@@ -157,7 +157,7 @@ test('5. Perfil: troca o tema, faz backup e abre "Refazer meu plano"', async ({ 
  await csv.getByRole('button', { name: 'Fechar' }).click();
  // Plano: Eu mesmo monto leva às Divisões (T3); Refazer abre a pergunta 1 do primeiro acesso (T1).
  await expect(page.getByRole('link', { name: /Eu mesmo monto/ })).toHaveAttribute('href', '#treino/divisoes');
- await expect(page.getByText('Seus dados ficam só neste aparelho. Os lembretes guardam no servidor apenas o endereço de notificação e os horários.')).toBeVisible();
+ await expect(page.getByText('Seus dados ficam só neste aparelho. Se você ligar os lembretes, o servidor guarda só o endereço de notificação, os horários e o último dia em que o app foi aberto.')).toBeVisible();
  await page.getByRole('button', { name: /Refazer meu plano/ }).click();
  await pergunta(page, 1);
  await expect(pa(page).getByRole('heading', { level: 1 })).toBeVisible();

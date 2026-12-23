@@ -9,3 +9,9 @@ Os limites adotam janelas fixas e globais de 30 chamadas por hora por hash e 120
 Texto aprovado para o Perfil e o README: “Se você ligar os lembretes, o Fitnez guarda num servidor apenas o endereço de notificação do aparelho e os horários escolhidos. Nada do seu treino ou da sua dieta sai do aparelho.”
 
 O dono gera as chaves, configura e publica o Worker, fornece a URL e a chave pública no build e executa o teste com o iPhone físico. Veja a [especificação](../especificacoes/lembretes-push.md) e a [cobertura do plano grátis](https://developers.cloudflare.com/workers/platform/pricing/).
+
+## Mudança de 23/12/2026 (issue #31)
+
+O servidor apaga inscrições sem atualização há 60 dias, e o app só atualizava ao mudar a configuração: o lembrete parava mesmo com o app em uso. O app agora renova a inscrição ao abrir, no máximo 1 vez por dia e só com lembrete ligado. Com isso, o campo "última atualização", que já existia no servidor, passa a mostrar o último dia em que o app foi aberto.
+
+Texto proposto para o Perfil e o README, **pendente da aprovação do dono**: “Se você ligar os lembretes, o servidor guarda só o endereço de notificação, os horários e o último dia em que o app foi aberto.”
