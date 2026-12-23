@@ -8,8 +8,10 @@ import { activityFor } from '../../../domain/dayActivity';
 import { treinoDaRotina } from '../../../domain/divisoes';
 import { visibleMeals } from '../../../domain/diet';
 import { parseMeasure } from '../../../domain/evolution';
+import { adiadoTexto, motivoDaSugestao, sugerirTreino, sugestaoDeHoje, type Adiado } from '../../../domain/sugestao';
 import { dataDoTopo, faltamRefeicoes, gruposDoTreino, litros, saudacao } from '../../../domain/inicioV2';
 import { marcarEsporte, restaurarMarcacao, type EsporteKey } from '../../../domain/marcarAtividade';
+import { inicioQueConta } from '../../../domain/planStart';
 import { FEEL_VALUES, feelAriaLabel, feelLegend } from '../../../domain/jiujitsu';
 import { DIAS_LONGOS, diaDaSemana, minutosDoTreino } from '../../../domain/treinoV2';
 import { FREE_SESSION_ID } from '../../../domain/weekStreak';
@@ -65,7 +67,8 @@ function Cartao({ chip, titulo, linhas, acao, arte, children, rotulo }: { chip: 
  </section>;
 }
 
-function CartaoTreino({ state, id, dia, primeiroDoPlano, onComecarPlano }: { state: StateV3; id: string; dia: DayIso; primeiroDoPlano?: boolean; onComecarPlano?: () => void }) {
+function CartaoTreino({ state, id, dia, primeiroDoPlano, onComecarPlano, sugestao }: { state: StateV3; id: string; dia: DayIso; primeiroDoPlano?: boolean; onComecarPlano?: () => void;
+ /** "E hoje?" (issue #24): o motivo da sugestão e a troca. */ sugestao?: { dias: number | null; adiado: Adiado | null; trocar: () => void } }) {
  const plan = state.catalog.plan;
  const livre = id === FREE_SESSION_ID;
  const sess = livre ? null : plan.sess[id];
@@ -87,8 +90,12 @@ function CartaoTreino({ state, id, dia, primeiroDoPlano, onComecarPlano }: { sta
   : w?.status === 'done' ? <a className="ini-botao" href={hrefFor({ tab: 'treino', view: 'concluido', id, day: dia })}>Ver resultado</a>
   : <a className="ini-botao" href={executar}>{w?.status === 'partial' ? 'Continuar treino' : 'Começar treino'}</a>;
  const nome = livre ? 'Treino livre' : sess!.name;
- return <Cartao rotulo={nome} chip={w?.status === 'done' ? 'Feito' : primeiroDoPlano ? 'Primeiro treino' : 'Hoje'} titulo={nome} linhas={[linha1, linha2]} acao={acao}
-  arte={<Frango pose={progressoDoFrango(state, todayIso()).estagio.pose} size={124} />} />;
+ return <Cartao rotulo={nome} chip={w?.status === 'done' ? 'Feito' : primeiroDoPlano ? 'Primeiro treino' : sugestao ? 'E hoje?' : 'Hoje'} titulo={nome} linhas={[linha1, linha2]}
+  acao={sugestao ? <>{acao}<button type="button" className="ini-link" aria-haspopup="dialog" onClick={sugestao.trocar}>Trocar</button></> : acao}
+  arte={<Frango pose={progressoDoFrango(state, todayIso()).estagio.pose} size={124} />}>
+  {sugestao ? <p className="ini-motivo">{motivoDaSugestao(sugestao.dias)}</p> : null}
+  {sugestao?.adiado ? <p className="ini-linha">{adiadoTexto(plan, sugestao.adiado)}</p> : null}
+ </Cartao>;
 }
 
 // ---------- resumos ----------
@@ -177,14 +184,22 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
   </div><div className="ini-arte"><Frango pose="comemorando" size={118} /></div></section>;
  } else {
   const act = activityFor({ sched: state.settings.sched, weekday: phase.weekday, override: rec.over, alt: plan.alt });
-  if (act.kind === 'gym') conteudo = <><CartaoTreino state={state} id={act.sessionId} dia={hoje} />{outros(act.sessionId)}</>;
-  else if (act.kind === 'rest') {
+  if (act.kind === 'gym' || act.kind === 'rest') {
+   // Issue #24: o treino não vem mais do dia da semana. O que já foi aberto ou feito hoje vem antes de qualquer sugestão.
+   const sug = sugestaoDeHoje(state, hoje);
    if (treinosHoje.length) conteudo = outros(null);
+   else if (rec.over && plan.sess[rec.over]) conteudo = <CartaoTreino state={state} id={rec.over} dia={hoje} />;
+   else if (sug.tipo === 'treino') conteudo = <CartaoTreino state={state} id={sug.id} dia={hoje} sugestao={{ dias: sug.dias, adiado: sug.adiado, trocar: () => setEscolher(true) }} />;
+   else if (sug.tipo === 'sem-treinos') conteudo = <section className="ini-card ini-hoje" aria-label="Plano"><div className="ini-hoje-texto"><span className="ini-chip">E hoje?</span><h2 className="ini-hoje-nome">Seu plano ainda não tem treinos</h2>
+    <a className="ini-botao" href={hrefFor({ tab: 'treino', view: 'divisoes' })}>Montar um treino</a></div></section>;
+   else if (sug.tipo === 'pernas') conteudo = <section className="ini-card ini-hoje" aria-label="Hoje, sem academia"><div className="ini-hoje-texto">
+    <span className="ini-chip">E hoje?</span><h2 className="ini-hoje-nome">Hoje, sem academia</h2><span className="ini-linha">{adiadoTexto(plan, sug.adiado)}</span>
+    <button type="button" className="ini-link" aria-haspopup="dialog" onClick={() => setEscolher(true)}>Treinar hoje</button></div><div className="ini-arte"><Frango pose="descansando" size={118} /></div></section>;
    else {
     titulo = 'Dia de recarregar';
     descanso = true;
     let proximo: { dia: number; id: string } | null = null;
-    for (let n = 1; n <= 7 && !proximo; n++) { const d = addDays(hoje, n); const id = gymAt(diaDaSemana(d)); if (id && phaseOf(state.settings.start, d, rirSequence(plan)).kind === 'week') proximo = { dia: diaDaSemana(d), id }; }
+    for (let n = 1; n <= 7 && !proximo; n++) { const d = addDays(hoje, n); const id = gymAt(diaDaSemana(d)); if (id && phaseOf(state.settings.start, d, rirSequence(plan)).kind === 'week') { const s = sugerirTreino({ plan, sched: state.settings.sched, days: state.history.days, today: d, inicio: inicioQueConta(state.settings, hoje) }); proximo = { dia: diaDaSemana(d), id: s.tipo === 'treino' ? s.id : id }; } }
     const prox = proximo ? plan.sess[proximo.id]! : null;
     const primeiroEx = prox?.ex.find(e => plan.ex[e]);
     conteudo = <>
