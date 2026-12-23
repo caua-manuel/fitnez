@@ -1,7 +1,8 @@
 import { useData } from '../../../app/DataProvider';
 import { hrefFor } from '../../../app/router';
 import { ESTAGIOS, semanasTexto } from '../../../domain/frango';
-import { META_SEMANA, resumoDaSemana, semanaDeAtividades } from '../../../domain/semanaAtividades';
+import { metaDaSemana } from '../../../domain/metaSemana';
+import { resumoDaSemana, semanaDeAtividades } from '../../../domain/semanaAtividades';
 import { Frango } from '../../../ui/Frango';
 import { BotaoVoltar } from '../../../ui/v2/v2';
 import { todayIso } from '../../treino/util';
@@ -12,14 +13,15 @@ export function EvolucaoFrango() {
  const { state } = useData();
  if (!state) return null;
  const hoje = todayIso();
+ const meta = metaDaSemana(state.settings, hoje);
  const { semanas, ultimas12, estagio } = progressoDoFrango(state, hoje);
- const numeros: [string, string][] = [[resumoDaSemana(semanaDeAtividades({ days: state.history.days, today: hoje })), 'nesta semana'], [`${ultimas12} de 12`, 'últimas 12 semanas']];
+ const numeros: [string, string][] = [[resumoDaSemana(semanaDeAtividades({ days: state.history.days, today: hoje, meta })), 'nesta semana'], [`${ultimas12} de 12`, 'últimas 12 semanas']];
  return <div className="v2-pagina ev2">
   <div className="v2-tela ev2-tela">
    <div className="v2-topo"><BotaoVoltar href={hrefFor({ tab: 'evolucao' })} /><span className="v2-topo-titulo">Evolução do Frango</span><span className="v2-topo-espaco" /></div>
    <div className="ev2-col ev2-gap2">
     <h1 className="v2-h1 v2-h1-28">{semanasTexto(semanas)}</h1>
-    <span className="v2-sub">Uma semana conta quando você chega a {META_SEMANA} atividades.</span>
+    <span className="v2-sub">Uma semana conta quando você chega a {meta} {meta === 1 ? 'atividade' : 'atividades'}.</span>
    </div>
    <dl className="ev2-numeros">
     {numeros.map(([n, t]) => <div key={t} className="ev2-card ev2-numero"><dt className="ev2-mudo ev2-12">{t}</dt><dd className="num">{n}</dd></div>)}

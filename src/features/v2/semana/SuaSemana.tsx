@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { StateV3 } from '../../../application/repository';
 import type { DayIso } from '../../../domain/calendar';
-import { atividadeCurta } from '../../../domain/dayActivity';
+import { metaDaSemana, nomeDoEsporte } from '../../../domain/metaSemana';
 import { resumoDaSemana, semanaDeAtividades, type Atividade } from '../../../domain/semanaAtividades';
 import './sua-semana.css';
 
@@ -18,14 +18,14 @@ const ICONE: Record<Atividade, ReactNode> = {
 };
 
 export function SuaSemana({ state, hoje }: { state: StateV3; hoje: DayIso }) {
- const semana = semanaDeAtividades({ days: state.history.days, today: hoje });
- // O nome do esporte ("Futebol", "Corrida") mora na rotina; o registro do dia guarda só que foi feito.
- const esporte = atividadeCurta(state.settings.sched.find(d => d?.k === 'esporte'))?.longo ?? 'Esporte';
+ const semana = semanaDeAtividades({ days: state.history.days, today: hoje, meta: metaDaSemana(state.settings, hoje) });
+ // O nome do esporte ("Futebol", "Corrida") mora na rotina ou em "Sua semana"; o registro do dia guarda só que foi feito.
+ const esporte = nomeDoEsporte(state.settings);
  const NOME: Record<Atividade, string> = { academia: 'Academia', jiu: 'Jiu-jitsu', volei: 'Vôlei', esporte };
  const vazias = Math.max(0, semana.meta - semana.feitos);
  return <section className="ss" aria-label="Sua semana">
   <div className="ss-topo"><h2>Sua semana</h2><span className="num">{resumoDaSemana(semana)}</span></div>
-  <ol className="ss-marcas" aria-label="Atividades da semana">
+  <ol className="ss-marcas" style={{ gridTemplateColumns: `repeat(${Math.max(5, semana.meta)}, minmax(0, 1fr))` }} aria-label="Atividades da semana">
    {semana.dias.slice(0, semana.meta).map(d => <li key={d.day}>
     <span className="ss-bola feita" aria-hidden="true">{ICONE[d.atividades[0]!]}</span>
     <span className="ss-nome" aria-hidden="true">{NOME[d.atividades[0]!]}</span>

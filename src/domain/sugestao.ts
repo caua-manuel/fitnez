@@ -1,6 +1,7 @@
 import type { DayRecord, Payload, Plan, StateV3 } from '../application/repository';
 import { addDays, mondayOf, type DayIso } from './calendar';
 import { atividadeCurta } from './dayActivity';
+import { metaDaSemana } from './metaSemana';
 import { isLower, muscleGroupOf } from './muscleGroups';
 import { inicioQueConta } from './planStart';
 import { combinadoPara, diaFechado } from './respostaDoDia';
@@ -36,10 +37,11 @@ function ultimaVez(days: Record<DayIso, DayRecord>, id: string, antes: DayIso): 
  return Object.keys(days).filter(d => d < antes && isDone(days[d], id)).sort().at(-1) ?? null;
 }
 
-export function sugerirTreino({ plan, sched, days, today, inicio, amanha, combinado = false }: {
+export function sugerirTreino({ plan, sched, days, today, inicio, amanha, meta, combinado = false }: {
  plan: Plan; sched: readonly Payload[]; days: Record<DayIso, DayRecord>; today: DayIso;
  /** Primeiro dia que conta do plano (inicioQueConta): antes dele nada ficou para trás. */ inicio: DayIso;
  /** Há atividade amanhã? Sem informar, vale a rotina. */ amanha?: boolean;
+ /** Meta da semana; sem informar, 5. */ meta?: number;
  /** Academia combinada na véspera: vale mesmo em dia livre ou com a semana completa. */ combinado?: boolean;
 }): Sugestao {
  const daRotina = (i: number): string | null => { const d = sched[i]; return d?.k === 'gym' && typeof d.s === 'string' && plan.sess[d.s] ? d.s : null; };
@@ -54,7 +56,7 @@ export function sugerirTreino({ plan, sched, days, today, inicio, amanha, combin
  const naSemana = previstos.filter(Boolean).length || candidatos.length;
  const ateHoje = naRotina.size ? previstos.filter((id, i) => id && i <= hoje && addDays(segunda, i) >= inicio).length : naSemana;
  // Dia de academia: até completar os treinos do plano na semana. Dia livre: só se algum ficou para trás.
- if (!combinado && (semanaDeAtividades({ days, today }).completa || feitos >= (previstos[hoje] ? naSemana : ateHoje))) return { tipo: 'descanso' };
+ if (!combinado && (semanaDeAtividades({ days, today, meta }).completa || feitos >= (previstos[hoje] ? naSemana : ateHoje))) return { tipo: 'descanso' };
 
  const pernasOntem = listWorkouts(days[addDays(today, -1)]).some(w => w.status === 'done' && pernas(plan, w.sessionId).tem);
  const atividadeAmanha = amanha ?? atividadeCurta(sched[(hoje + 1) % 7]) !== null;
@@ -73,7 +75,7 @@ export function sugerirTreino({ plan, sched, days, today, inicio, amanha, combin
 
 export function sugestaoDeHoje(state: StateV3, today: DayIso): Sugestao {
  const { days } = state.history, escolha = days[today]?.amanha;
- return sugerirTreino({ plan: state.catalog.plan, sched: state.settings.sched, days, today, inicio: inicioQueConta(state.settings, today),
+ return sugerirTreino({ plan: state.catalog.plan, sched: state.settings.sched, days, today, inicio: inicioQueConta(state.settings, today), meta: metaDaSemana(state.settings, today),
   amanha: escolha === undefined ? undefined : escolha !== 'nao' && escolha !== 'academia', combinado: combinadoPara(days, today) === 'academia' });
 }
 

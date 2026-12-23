@@ -8,3 +8,9 @@
 .ss-bola.feita{border:0;background:var(--fz-lime);color:var(--fz-on-lime)}
 .ss-nome{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;font-weight:700;color:var(--fz-ink-muted)}
 .ss .ss-feita{margin:0;font-size:14px;line-height:19px;font-weight:800;color:var(--fz-on-lime-soft)}
+/* Escolha da semana (issue #34) */
+.es-chips{display:flex;flex-wrap:wrap;gap:8px}
+.es-metas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.es-chip{display:flex;align-items:center;justify-content:center;gap:6px;min-height:56px;padding:0 18px;border:2px solid var(--fz-lavender);border-radius:20px;background:var(--fz-card);color:var(--fz-ink);font:inherit;font-size:17px;font-weight:800;cursor:pointer}
+.es-metas .es-chip{min-height:64px;padding:0;font-size:22px}
+.es-chip[aria-pressed=true]{border-color:var(--fz-lime);background:var(--fz-lime);color:var(--fz-on-lime)}

@@ -7,8 +7,8 @@ import './inicio-v2.css';
 // "Usar o plano padrão" e "Decidir depois" saíram (Funções sem lugar, RELATORIO-T2).
 const SETA = <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>;
 
-export function BoasVindas({ onMontar, onEuMesmo, exemplo, aviso, iphone, onBackup }: {
- onMontar: () => void; onEuMesmo: () => void;
+export function BoasVindas({ onComecar, onMontar, onEuMesmo, exemplo, aviso, iphone, onBackup }: {
+ /** Issue #34: duas telas e a semana já funciona; as perguntas ficam para quem pede treino ou cardápio. */ onComecar: () => void; onMontar: () => void; onEuMesmo: () => void;
  /** A demonstração só aparece quando ainda não há dados da pessoa (regra que já existia). */
  exemplo: boolean;
  /** Aviso de saúde que já ficava nas boas-vindas (texto de saúde não muda). */
@@ -35,11 +35,16 @@ export function BoasVindas({ onMontar, onEuMesmo, exemplo, aviso, iphone, onBack
    <p className="bv-aviso">{aviso}</p>
   </div>
   <div className="bv-espaco" />
-  <button type="button" className="bv-principal" onClick={onMontar}>
-   <span className="bv-t">Montar meu plano</span>
-   <span className="bv-s">Respondo umas perguntas e você recebe treino e dieta prontos</span>
+  <button type="button" className="bv-principal" onClick={onComecar}>
+   <span className="bv-t">Começar</span>
+   <span className="bv-s">Duas escolhas e sua semana está pronta</span>
   </button>
   <div className="bv-opcoes">
+   <button type="button" className="bv-opcao" onClick={onMontar}>
+    <span className="bv-icone"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12" /></svg></span>
+    <span className="bv-textos"><span className="bv-t">Montar meu plano</span><span className="bv-s">8 perguntas: treino e dieta prontos</span></span>
+    {SETA}
+   </button>
    <button type="button" className="bv-opcao" onClick={onEuMesmo}>
     <span className="bv-icone"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M14 6l4 4" /></svg></span>
     <span className="bv-textos"><span className="bv-t">Eu mesmo monto</span><span className="bv-s">Escolho os exercícios, séries e dias</span></span>

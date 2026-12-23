@@ -304,3 +304,68 @@ test('#33: plano terminado sem nenhum treino não ganha comemoração', async ({
  await expect(fim).not.toContainText(/alcançad|completou/);
  await expect(fim.locator('img')).toHaveAttribute('src', /frango-acenando/);
 });
+
+// ---------- #34: primeiro acesso em duas telas ----------
+async function comecarLeve(page: Page) {
+ await page.clock.install({ time: new Date('2026-12-22T12:00:00') });
+ await page.goto('./');
+ let toques = 0; const tocar = async (nome: string | RegExp) => { await page.getByRole('button', typeof nome === 'string' ? { name: nome, exact: true } : { name: nome }).click(); toques++; };
+ await tocar(/^Começar/); await tocar('Academia'); await tocar('Jiu-jitsu'); await tocar('Continuar'); await tocar('4 vezes por semana');
+ await expect(semana(page)).toContainText('0 de 4');
+ return toques;
+}
+const fiz = (page: Page) => page.getByRole('region', { name: 'O que você fez hoje?' });
+
+test('#34: semana pronta em 5 toques, sem digitar; a primeira atividade custa 1', async ({ page }) => {
+ expect(await comecarLeve(page)).toBe(5);
+ await fiz(page).getByRole('button', { name: 'Academia' }).click();
+ await expect(semana(page)).toContainText('1 de 4');
+ await fiz(page).getByRole('button', { name: 'Academia' }).click();
+ await expect(semana(page)).toContainText('0 de 4');
+ await fiz(page).getByRole('button', { name: 'Jiu-jitsu' }).click();
+ await page.reload();
+ await expect(semana(page)).toContainText('1 de 4');
+ await expect(page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' })).toHaveCount(0);
+});
+
+test('#34: sem plano, nenhuma tela mostra treino ou cardápio de exemplo', async ({ page }) => {
+ await comecarLeve(page);
+ await expect(page.getByRole('region', { name: /^Próxima refeição/ })).toHaveCount(0);
+ for (const [rota, texto] of [['#inicio', 'Marque o que você fizer'], ['#treino', 'Você ainda não tem treinos'], ['#dieta', 'Você ainda não tem cardápio']] as const) {
+  await page.goto(rota);
+  await expect(page.locator('main')).toContainText(texto);
+  await expect(page.locator('main')).not.toContainText(/Upper [AB]|Lower( B)? *·|Hoje é|kcal|Ovos, pão/);
+ }
+ // Doze semanas depois continua a mesma tela: não há plano para terminar.
+ await page.clock.setFixedTime(new Date('2027-04-20T12:00:00'));
+ await page.goto('#inicio'); await page.reload();
+ await expect(page.locator('main')).toContainText('Marque o que você fizer');
+});
+
+test('#34: pedir um treino passa pelas 8 perguntas, com as de segurança, e mantém a meta', async ({ page }) => {
+ await comecarLeve(page);
+ await page.getByRole('button', { name: 'Montar um treino' }).click();
+ await expect(page.getByRole('heading', { level: 1, name: 'Qual é o seu objetivo?' })).toBeVisible();
+ let seguranca = false;
+ await responderT3(page, async tela => { if (tela === 'Q6') seguranca = await page.getByRole('heading', { name: 'Alguma dessas se aplica a você?' }).isVisible(); });
+ expect(seguranca).toBe(true);
+ await expect(page.getByRole('button', { name: /^Começa em/ })).toContainText('Hoje, 22/12');
+ await page.getByRole('button', { name: 'Começar', exact: true }).click();
+ await expect(semana(page)).toContainText('0 de 4');
+ await expect(page.getByRole('region', { name: /^Próxima refeição/ })).toBeVisible();
+ await page.goto('#treino');
+ await expect(page.locator('.tm-card-link').first()).toBeVisible();
+});
+
+test('#34: a meta muda no Perfil; quem já usava o app não vê o primeiro acesso e fica com 5', async ({ page }) => {
+ await semear(page);
+ await expect(semana(page)).toContainText('2 de 5');
+ await page.goto('#perfil');
+ await page.getByRole('button', { name: /^Sua semana/ }).click();
+ const folha = page.getByRole('dialog', { name: 'Sua semana' });
+ await folha.getByRole('button', { name: '3 vezes por semana' }).click();
+ await folha.getByRole('button', { name: 'Salvar' }).click();
+ await expect(page.getByText('2 de 3 nesta semana')).toBeVisible();
+ await page.goto('#inicio');
+ await expect(semana(page)).toContainText('2 de 3');
+});
