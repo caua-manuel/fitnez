@@ -2,19 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import { formatarRepeticoes } from './execucao/formatarRepeticoes';
 import { useData } from '../../app/DataProvider';
 import { hrefFor } from '../../app/router';
-import { isLower, muscleGroupOf } from '../../domain/muscleGroups';
+import { muscleGroupOf } from '../../domain/muscleGroups';
 import { rirSequence } from '../../domain/calendar';
-import { suggestNext } from '../../domain/progression';
 import { adjustRest, restRemaining, type SavedRest } from '../../domain/restTimer';
 import { canFinish, currentSetIndex, exerciseStatus, moveLater, nextPending, pending, progress, queue, skipExercise, skipSet, unskipExercise, unskipSet } from '../../domain/sessionFlow';
-import { countDoneSets, parseNumber, sessionVolume, setsForWeek } from '../../domain/workout';
-import { confirmSet, lastWorkingSession, placeholderFor, workingHistory } from '../../domain/setPlaceholder';
+import { countDoneSets, parseNumber, setsForWeek } from '../../domain/workout';
+import { confirmSet, placeholderFor } from '../../domain/setPlaceholder';
 import type { Placeholder } from '../../domain/setPlaceholder';
 import { personalRecords, recordForSet } from '../../domain/records';
-import { exercisesWithSwaps, extraSwapOptions, setDaySwap, swapOptions, swapPrescription } from '../../domain/swap';
+import { exercisesWithSwaps, extraSwapOptions, setDaySwap, swapOptions } from '../../domain/swap';
 import { exerciseSourceId } from '../../domain/exerciseImages';
 import { TrocarExercicio } from './TrocarExercicio';
-import { GENERAL_WARMUP_TEXT, WARMUP_TEXT, warmupSets } from '../../domain/warmup';
+import { GENERAL_WARMUP_TEXT, WARMUP_TEXT } from '../../domain/warmup';
 import { BARBELL_EXERCISES } from '../../domain/plates';
 import type { MenuItem } from '../../ui/Menu';
 import { Sheet } from '../../ui/Sheet';
@@ -24,8 +23,7 @@ import { AnilhasSheet } from './Anilhas';
 import { recordLine } from './recordText';
 import type { SetEntry } from '../../domain/workout';
 import { getWorkout, listWorkouts, overlappingExercises, removePartialWorkout, upsertWorkout } from '../../domain/workoutRecord';
-import type { WorkoutMeta } from '../../domain/workoutRecord';
-import type { Exercise, StateV3 } from '../../application/repository';
+import type { Exercise } from '../../application/repository';
 import { notifyRestEnd } from '../../pwa/notifications';
 import { recordHaptic, restEndHaptic } from '../../pwa/haptics';
 import { setAnnouncement } from './announce';
@@ -36,6 +34,7 @@ import { Glyph } from './glyphs';
 import { TopoExecucao, FotoExercicio } from './execucao/Elementos';
 import { Descanso } from './execucao/Descanso';
 import { Series } from './execucao/Series';
+import { DEFAULT_REST, dayExIds, exContext, fecharLinhas, freshRows, gravarTreino, hasKgField, initialRows, plannedSets, weighted } from './execucao/registro';
 import { ListaTreino } from './execucao/ListaTreino';
 import { CancelarTreino, ConcluirTreino } from './execucao/Confirmacoes';
 import { elapsed, matchingOpen, readRest, writeOpen, writeRest } from './execucao/sessaoAberta';
@@ -45,50 +44,10 @@ import { applyDraft, draftKey, readDraft, writeDraft } from './rascunho';
 import './treino.css';
 import './execucao/execucao.css';
 
-const DEFAULT_REST = 90;
-const weighted = (ex: Exercise) => ex.m === 'kg' || ex.m === 'kgs';
-const hasKgField = (ex: Exercise) => ex.m === 'kg' || ex.m === 'kgs' || ex.m === 'bw';
 const kgLabel = (ex: Exercise) => ex.m === 'bw' ? 'Carga extra (kg)' : 'Carga (kg)';
 const repsLabel = (ex: Exercise) => ex.m === 's' ? 'Tempo (s)' : 'Repetições';
 // Saiu da tela (T2, R2 seção 0.3): mora na folha "Como fazer", seção "Como registrar".
 const COMO_REGISTRAR = 'Os números em cinza são a sugestão. Toque na caixa da série para registrar assim, ou digite o que fez.';
-
-/** Sugestão, "Antes" e aquecimento sugerido de um exercício no dia (tudo do domínio). */
-function exContext(state: StateV3, exIds: string[], exId: string, day: string, week: number) {
- const plan = state.catalog.plan, days = state.history.days, ex = plan.ex[exId]!;
- const suggestion = suggestNext({ ex, week, history: workingHistory(days, exId, day), lower: isLower(muscleGroupOf(exId, ex)) });
- const previous = lastWorkingSession(days, exId, day)?.sets ?? [];
- const base = placeholderFor({ ex, week, suggestion, previous, today: [], index: 0 }).kg;
- const pos = exIds.indexOf(exId);
- const earlier = exIds.slice(0, pos < 0 ? 0 : pos).filter(e => plan.ex[e]).map(e => ({ id: e, ex: plan.ex[e]! }));
- const warm = warmupSets({ exId, ex, baseKg: base === null ? null : parseNumber(base), earlier });
- return { suggestion, previous, warm };
-}
-
-/** Séries previstas hoje (com troca, as séries do original). */
-function plannedSets(state: StateV3, day: string, exId: string, week: number): number {
- const plan = state.catalog.plan, swaps = (state.history.days[day]?.swaps ?? {}) as Record<string, string>;
- const from = Object.keys(swaps).find(k => swaps[k] === exId);
- return from && plan.ex[from] ? swapPrescription(plan.ex[from]!, plan.ex[exId]!, week).sets : setsForWeek(plan.ex[exId]!, week).sets;
-}
-
-function freshRows(state: StateV3, exIds: string[], exId: string, day: string, week: number): SetEntry[] {
- const warm = exContext(state, exIds, exId, day, week).warm.map((): SetEntry => ({ kg: '', reps: '', done: false, kind: 'warm' }));
- return [...warm, ...Array.from({ length: plannedSets(state, day, exId, week) }, () => ({ kg: '', reps: '', done: false }))];
-}
-
-function initialRows(state: StateV3, exIds: string[], day: string, week: number): Record<string, SetEntry[]> {
- const rec = state.history.days[day];
- const out: Record<string, SetEntry[]> = {};
- for (const exId of exIds) {
-  const saved = rec?.log?.[exId];
-  if (Array.isArray(saved) && saved.length > 0) out[exId] = saved.map(r => ({ kg: String(r.kg ?? ''), reps: String(r.reps ?? ''), done: r.done === true, ...(r.kind === 'warm' ? { kind: 'warm' as const } : {}), ...(r.skip === true ? { skip: true as const } : {}) }));
-  else out[exId] = freshRows(state, exIds, exId, day, week);
- }
- return out;
-}
-
-const dayExIds = (state: StateV3, id: string, day: string, picked?: string) => id === FREE_SESSION_ID ? freeExercises(state, day, picked) : exercisesWithSwaps(state.catalog.plan.sess[id]?.ex ?? [], state.history.days[day]).filter(e => state.catalog.plan.ex[e]);
 
 /** Botão de anilhas da série ativa (exercício com barra): mostra a carga que vai montar, digitada ou sugerida. */
 function PlatesButton({ kg, name, onClick }: { kg: string; name: string; onClick: () => void }) {
@@ -100,7 +59,7 @@ function PlatesButton({ kg, name, onClick }: { kg: string; name: string; onClick
  </div>;
 }
 
-export function Executar({ id, day: dayParam, picked }: { id: string; day?: string; picked?: string }) {
+export function Executar({ id, day: dayParam, picked, emLista }: { id: string; day?: string; picked?: string; /** Volta para a lista (issue #27); o treino livre não tem. */ emLista?: () => void }) {
  const { state, commit } = useData();
  const day = dayParam ?? todayIso();
  const startedRef = useRef<number>(0);
@@ -234,29 +193,10 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
  const doneSets = countDoneSets(all);
 
  const persist = async (next: Record<string, SetEntry[]>, finish: boolean, flags = flow): Promise<boolean> => {
-  const entries = exIds.map(e => next[e] ?? []);
-  const sets = countDoneSets(entries), volume = sessionVolume(entries);
   const idle = pausedMs + (pausedAt !== null ? Date.now() - pausedAt : 0);
-  const finishedAt = Date.now() - (finish ? idle : 0);
+  const finishedAt = finish ? Date.now() - idle : undefined;
   const ok = await commit(draft => {
-   const rec = draft.history.days[day] ?? {};
-   const log = { ...(rec.log ?? {}) };
-   for (const e of exIds) {
-    const r = next[e] ?? [];
-    const planned = plannedSets(state, day, e, week);
-    if (r.some(s => s.done || s.skip || s.kg !== '' || s.reps !== '') || r.length !== planned || log[e] || reshaped.current.has(e) || flags.skipped.includes(e) || flags.later.includes(e)) log[e] = r.map(s => ({ ...s }));
-   }
-   const prev = getWorkout(rec, id);
-   const meta: WorkoutMeta = {
-    ...prev, ...flags,
-    sessionId: id, startedAt: prev?.startedAt ?? startedRef.current,
-    status: finish || prev?.status === 'done' ? 'done' : 'partial', sets, volume,
-   };
-   if (finish) meta.finishedAt = finishedAt; else if (prev?.finishedAt) meta.finishedAt = prev.finishedAt;
-   // Treino livre não marca o dia de academia (não conta na sequência).
-   const acts = finish && !free ? { ...(rec.acts ?? {}), gym: true } : rec.acts;
-   // Só o treino `id` muda: os demais treinos do dia ficam como estão.
-   draft.history.days[day] = { ...upsertWorkout({ ...rec, log }, meta), ...(acts ? { acts } : {}) };
+   draft.history.days[day] = gravarTreino(draft.history.days[day] ?? {}, { state, id, day, week, exIds, rows: next, flow: flags, startedAt: startedRef.current, finishedAt, reshaped: reshaped.current });
    return draft;
   });
   setSaveError(!ok);
@@ -375,13 +315,7 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
  const finish = async (data = rows, flags = flow) => {
   if (!canFinish(data) || busy) return;
   setAskFinish(false); setBusy(true);
-  const next = { ...data };
-  let finalFlags = flags;
-  for (const e of exIds) {
-   const entries = data[e] ?? [];
-   if (!entries.some(s => s.done && s.kind !== 'warm')) finalFlags = skipExercise(finalFlags, e);
-   next[e] = entries.map(s => s.done || s.skip ? s : { ...s, skip: true });
-  }
+  const { rows: next, flow: finalFlags } = fecharLinhas(exIds, data, flags);
   const ok = await persist(next, true, finalFlags);
   setBusy(false);
   if (ok) { clearSession(); window.location.hash = hrefFor({ tab: 'treino', view: 'concluido', id, day }); }
@@ -502,6 +436,7 @@ export function Executar({ id, day: dayParam, picked }: { id: string; day?: stri
  };
  const options: MenuItem[] = [
   { label: pausedAt === null ? 'Pausar cronômetro' : 'Retomar cronômetro', onClick: togglePause },
+  ...(emLista ? [{ label: 'Registrar em lista', onClick: () => { flushDraft.current(); emLista(); } }] : []),
   ...menu,
   ...(free ? [{ label: 'Adicionar exercício', onClick: () => { setShowList(false); setAddQ(''); setOpen('add'); } }] : []),
   ...(day === todayIso() && doneSets === 0 ? [{ label: 'Cancelar treino de hoje', danger: true, onClick: () => { setShowList(false); setAskCancel(true); } }] : []),

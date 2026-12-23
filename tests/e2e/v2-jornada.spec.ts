@@ -47,7 +47,8 @@ test('jornada completa a partir do app vazio', async ({ page }) => {
  // T5.6: armazenamento vazio e a raiz do app (/Projeto-Treino/), sem hash e sem abrir uma rota direto.
  await page.goto(resolveBasePath({ VITE_BASE_PATH: process.env.VITE_BASE_PATH }));
  expect(new URL(page.url()).hash).toBe('');
- expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
+ // A configuração dos testes só deixa a marca do "série por série" (issue #27).
+ expect(await page.evaluate(() => Object.keys(localStorage).filter(k => !k.endsWith('modo-treino')).length + sessionStorage.length)).toBe(0);
  await primeiroAcesso(page);
 
  await page.goto('#inicio');
