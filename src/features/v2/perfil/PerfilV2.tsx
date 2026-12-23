@@ -16,6 +16,7 @@ import { ApagarDados } from '../../perfil/ApagarDados';
 import { exportacao } from '../../perfil/exportar';
 import { PerfilMais } from '../../perfil/Perfil';
 import { todayIso } from '../../treino/util';
+import { gravarComida, mostraComida } from '../inicio/comidaNoInicio';
 import { progressoDoFrango } from '../evolucao/progresso';
 import './perfil-v2.css';
 
@@ -50,6 +51,7 @@ export default function PerfilV2({ offlineStatus }: { offlineStatus: string }) {
  const { state, protection, busy, run, repository, commit, initialization } = useData();
  const [folha, setFolha] = useState<null | 'backup' | 'csv'>(null);
  const [notify, setNotify] = useState<NotifySupport>(() => notifySupport());
+ const [comida, setComida] = useState(mostraComida);
  const [notifyNote, setNotifyNote] = useState('');
  const [notifyBusy, setNotifyBusy] = useState(false);
  if (!state) return null;
@@ -122,6 +124,8 @@ export default function PerfilV2({ offlineStatus }: { offlineStatus: string }) {
       {TEMAS.map(([valor, rotulo]) => <button key={valor} type="button" aria-pressed={tema === valor} disabled={locked} onClick={() => setTema(valor)}>{rotulo}</button>)}
      </div>
     </div>
+    <div className="pv2-linha"><Texto titulo="Próxima refeição no Início" sub="Neste aparelho" id="pv2-comida" />
+     <button type="button" role="switch" className="pv2-switch" aria-checked={comida} aria-labelledby="pv2-comida" onClick={() => { gravarComida(!comida); setComida(!comida); }} /></div>
    </Grupo>
 
    <Grupo id="pv2-dados" titulo="Seus dados">

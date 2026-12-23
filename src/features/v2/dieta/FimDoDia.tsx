@@ -32,7 +32,7 @@ export function FimDoDia({ dia }: { dia: DayIso }) {
  return <div className="v2-pagina dv2">
   <div className="dv2-brilho dv2-brilho-pessego" aria-hidden="true" />
   <div className="v2-tela com-rodape dv2-tela dv2-tela-fim">
-   <div className="v2-topo"><BotaoVoltar href={hrefFor({ tab: 'dieta' })} label="Voltar para a Dieta" /><span className="dv2-selo">Lembrete das 20h30</span></div>
+   <div className="v2-topo"><BotaoVoltar href={hrefFor({ tab: 'dieta' })} label="Voltar para a Dieta" /><span className="v2-topo-espaco" /></div>
    <div className="dv2-fim-cabeca">
     <Frango pose="refeicao" size={130} alt="Frango satisfeito com uma tigela de comida" />
     <h1 className="dv2-fim-h">{faltam === 0 ? 'Dia anotado' : faltam === 1 ? 'Falta 1 refeição' : `Faltam ${faltam} refeições`}</h1>

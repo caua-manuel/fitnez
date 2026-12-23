@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dataDoTopo, emLista, faltamRefeicoes, gruposDoTreino, litros, saudacao } from '../../src/domain/inicioV2';
+import { dataDoTopo, emLista, gruposDoTreino, litros, saudacao } from '../../src/domain/inicioV2';
 import type { Plan } from '../../src/application/repository';
 
 describe('Início v2: textos', () => {
@@ -33,12 +33,6 @@ describe('Início v2: textos', () => {
   expect(gruposDoTreino(plan, 'SA')).toBe('Peito e ombros');
   expect(gruposDoTreino(plan, 'V')).toBe('');
   expect(gruposDoTreino(plan, 'nada')).toBe('');
- });
-
- it('refeições que faltam', () => {
-  expect(faltamRefeicoes(['lanche', 'jantar'])).toBe('Faltam o lanche e o jantar');
-  expect(faltamRefeicoes(['jantar'])).toBe('Falta o jantar');
-  expect(faltamRefeicoes([])).toBe('Todas as refeições marcadas');
  });
 
  it('litros com vírgula', () => {

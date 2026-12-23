@@ -158,12 +158,8 @@ test('6) o texto do fim da tela fica acima da barra de abas, com respiro, em tod
  }
 });
 
-test('7) água no mesmo formato no Início, na Dieta e no Fim do dia (L com vírgula)', async ({ page }) => {
+test('7) água no mesmo formato na Dieta e no Fim do dia (L com vírgula)', async ({ page }) => {
  await semear(page, DATA_DIETA, backupT51());
- await page.goto('#inicio');
- const inicio = page.locator('.ini-resumo-v').filter({ hasText: /L/ }).first();
- await expect(inicio).toHaveText(/^\d+(,\d)? L de \d+(,\d)? L$/);
- await expect(inicio).not.toContainText(',0 L');
  await page.goto('#dieta');
  await expect(page.locator('.dv2-agua-v')).toHaveText(/^\d+(,\d)? de \d+(,\d)? L$/);
  await page.goto('#dieta/fim-do-dia');
