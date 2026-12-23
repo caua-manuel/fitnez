@@ -9,6 +9,7 @@ import { treinoDaRotina } from '../../../domain/divisoes';
 import { adiadoTexto, motivoDaSugestao, esporteDeHoje, sugerirTreino, sugestaoDeHoje, type Adiado } from '../../../domain/sugestao';
 import { dataDoTopo, gruposDoTreino, saudacao } from '../../../domain/inicioV2';
 import { marcarEsporte, restaurarMarcacao, type EsporteKey } from '../../../domain/marcarAtividade';
+import { semanasTexto } from '../../../domain/frango';
 import { inicioQueConta } from '../../../domain/planStart';
 import { combinadoPara, diaFechado, responder, type Resposta } from '../../../domain/respostaDoDia';
 import { FEEL_VALUES, feelAriaLabel, feelLegend } from '../../../domain/jiujitsu';
@@ -140,11 +141,12 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
    : <section className="ini-card ini-hoje" aria-label="Plano"><div className="ini-hoje-texto"><span className="ini-chip">Plano</span><h2 className="ini-hoje-nome">Seu plano ainda não tem treinos</h2>
     <button type="button" className="ini-botao" aria-haspopup="dialog" onClick={() => setConfirmarInicio({ id: null })}>Começar o plano hoje</button></div></section>;
  } else if (phase.kind === 'done') {
-  conteudo = <section className="ini-card ini-hoje" aria-label="Plano concluído"><div className="ini-hoje-texto">
-   <span className="ini-chip">12 semanas</span><h2 className="ini-hoje-nome">Plano concluído</h2>
-   <span className="ini-linha">Você completou as 12 semanas. Seus registros continuam guardados.</span>
+  const alcancadas = progressoDoFrango(state, hoje).semanas; // o fim depende da data; o texto, do que foi feito (issue #33)
+  conteudo = <section className="ini-card ini-hoje" aria-label="Fim das 12 semanas"><div className="ini-hoje-texto">
+   <span className="ini-chip">12 semanas</span><h2 className="ini-hoje-nome">O plano chegou ao fim</h2>
+   <span className="ini-linha">{alcancadas ? `Você tem ${semanasTexto(alcancadas)}. ` : ''}Seus registros continuam guardados.</span>
    <button type="button" className="ini-botao" aria-haspopup="dialog" onClick={() => setReiniciar(true)}>Reiniciar o plano</button>
-  </div><div className="ini-arte"><Frango pose="comemorando" size={118} /></div></section>;
+  </div><div className="ini-arte"><Frango pose={alcancadas ? 'comemorando' : 'acenando'} size={118} /></div></section>;
  } else {
   // O combinado na véspera vale mais do que a rotina (ADR 026).
   const esporte = esporteDeHoje(state, hoje), daRotina = activityFor({ sched: state.settings.sched, weekday: phase.weekday, override: rec.over, alt: plan.alt });

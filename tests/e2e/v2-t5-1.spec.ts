@@ -1,5 +1,5 @@
 // T5.1 do redesenho v2: correções da revisão do dono na T4 e T5 (fotos da jornada-t5). Um teste por correção:
-// a) opções da Dieta pelo tipo de dia, b) avisos, c) "Esta semana" do Treino concluído, d) "Semana 1 de 12",
+// a) opções da Dieta pelo tipo de dia, b) avisos, c) "Esta semana" do Treino concluído, d) semanas alcançadas do Frango,
 // e) espaço embaixo nas telas com barra de abas, f) "Começar treino" no Início antes do início do plano.
 // A resposta 3 (calorias com um número só) está em v2-t3-1.spec.ts (a) e tests/unit/primeiroAcesso.test.ts.
 import { expect, test, type Page } from '@playwright/test';
@@ -130,20 +130,18 @@ test('c) Treino concluído: "Sua semana" é uma linha com 5 marcas', async ({ pa
  await page.locator('.r1-result-week').screenshot({ path: `${SHOTS}c-esta-semana.png` });
 });
 
-test('d) a semana mostrada começa em 1: Evolução, Evolução do Frango e Perfil', async ({ page }) => {
+test('d) as semanas alcançadas são as mesmas em Evolução, Evolução do Frango e Perfil', async ({ page }) => {
  await semear(page, DATA_T5, backupSemTreinos());
  await page.goto('#evolucao');
- await expect(page.getByRole('link', { name: /Frango · semana 1 de 12/ })).toBeVisible();
- await expect(page.locator('main')).not.toContainText('semana 0');
+ await expect(page.getByRole('link', { name: /Frango · 0 semanas alcançadas/ })).toBeVisible();
  await page.goto('#evolucao/frango');
- await expect(page.getByRole('heading', { level: 1, name: 'Semana 1 de 12', exact: true })).toBeVisible();
- await expect(page.getByRole('list', { name: 'Estágios do Frango' }).getByRole('listitem').first()).toContainText('Semana 1');
+ await expect(page.getByRole('heading', { level: 1, name: '0 semanas alcançadas', exact: true })).toBeVisible();
+ await expect(page.getByRole('list', { name: 'Estágios do Frango' }).getByRole('listitem').first()).toContainText('Começo');
  await page.goto('#perfil');
- await expect(page.getByRole('link', { name: /Frango · semana 1 de 12/ })).toBeVisible();
- // Com 3 semanas cumpridas (dados do desenho), a semana mostrada é a 4; o estágio continua "Frango focado".
+ await expect(page.getByRole('link', { name: /Frango · 0 semanas alcançadas/ })).toBeVisible();
  await semear(page, DATA_T5, backupT5());
  await page.goto('#evolucao/frango');
- await expect(page.getByRole('heading', { level: 1, name: 'Semana 4 de 12', exact: true })).toBeVisible();
+ await expect(page.getByRole('heading', { level: 1, name: '5 semanas alcançadas', exact: true })).toBeVisible();
 });
 
 /** Fim do conteúdo (textos, imagens e controles) com a página rolada até o fim, e o topo da barra de abas. */

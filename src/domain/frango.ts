@@ -1,13 +1,15 @@
 import type { DayRecord, Payload } from '../application/repository';
 import { addDays, mondayOf, type DayIso } from './calendar';
+import { META_SEMANA, atividadesDoDia } from './semanaAtividades';
 import { planWorkoutsDone, weekMet, weeklyGoal } from './weekStreak';
 
-// Estágios do Frango (R4, docs/redesenho/R4-evolucao-perfil.md; T5 do redesenho v2). Calculado do histórico, sem nada
-// guardado: cada semana do plano em que a meta da semana foi cumprida (`weekMet`, a mesma regra da sequência) conta.
+// Estágios do Frango. Desde a issue #33 (ADR 024) ele cresce com as semanas em que a pessoa chegou à meta de atividades. Calculado
+// do histórico, sem nada guardado, e nunca diminui: as semanas de antes da troca valem pela regra antiga ou pela nova.
 
 export type PoseEstagio = 'estagio-1' | 'estagio-2' | 'estagio-3' | 'estagio-4';
-export interface Estagio { pose: PoseEstagio; nome: string; /** semanas cumpridas para chegar nele */ desde: number }
+export interface Estagio { pose: PoseEstagio; nome: string; /** semanas alcançadas para chegar nele */ desde: number }
 
+/** Também é o que pede o último estágio. */
 export const SEMANAS_DO_PLANO = 12;
 export const ESTAGIOS: readonly Estagio[] = [
  { pose: 'estagio-1', nome: 'Frango', desde: 0 },
@@ -16,25 +18,33 @@ export const ESTAGIOS: readonly Estagio[] = [
  { pose: 'estagio-4', nome: 'Galo Monstro', desde: 12 },
 ];
 
-const DAY = 86400000;
-const utc = (d: DayIso) => { const [y, m, dd] = d.split('-').map(Number); return Date.UTC(y!, m! - 1, dd!); };
+/** Primeira semana que vale só pela regra nova (segunda-feira). */
+export const TROCA_DE_REGRA: DayIso = '2026-12-28';
 
-/**
- * Semanas do plano (de segunda a domingo, desde a semana do início) com a meta cumprida, até hoje. A semana em
- * andamento só conta quando a meta já foi batida. No máximo 12.
- */
-export function semanasCumpridas(input: { days: Record<string, DayRecord>; sched: readonly Payload[]; start: DayIso; today: DayIso }): number {
- const first = mondayOf(input.start);
- if (input.today < first) return 0;
- const current = Math.floor((utc(input.today) - utc(first)) / DAY / 7);
- const goal = weeklyGoal(input.sched);
- let n = 0;
- for (let w = 0; w <= current && n < SEMANAS_DO_PLANO; w++) {
+interface Historico { days: Record<string, DayRecord>; sched: readonly Payload[]; start: DayIso; today: DayIso }
+
+/** Regra antiga: segundas das semanas do plano com os treinos feitos (meta − 1; 1 na semana leve). No máximo 12, só antes da troca. */
+function semanasDoPlano({ days, sched, start, today }: Historico): DayIso[] {
+ const first = mondayOf(start), goal = weeklyGoal(sched), out: DayIso[] = [];
+ for (let w = 0, seg = first; seg <= today && seg < TROCA_DE_REGRA && out.length < SEMANAS_DO_PLANO; w++, seg = addDays(first, w * 7)) {
   let done = 0;
-  for (let i = 0; i < 7; i++) { const d = addDays(first, w * 7 + i); if (d >= input.start && d <= input.today) done += planWorkoutsDone(input.days[d]); }
-  if (goal > 0 && weekMet(done, goal, w)) n++;
+  for (let i = 0; i < 7; i++) { const d = addDays(seg, i); if (d >= start && d <= today) done += planWorkoutsDone(days[d]); }
+  if (goal > 0 && weekMet(done, goal, w)) out.push(seg);
  }
- return n;
+ return out;
+}
+
+/** Segundas das semanas alcançadas, em ordem. A semana em andamento só entra quando a meta já foi batida. */
+export function semanasAlcancadas(h: Historico): DayIso[] {
+ const porSemana = new Map<DayIso, number>();
+ for (const d of Object.keys(h.days)) if (d <= h.today && atividadesDoDia(h.days[d]).length) { const seg = mondayOf(d); porSemana.set(seg, (porSemana.get(seg) ?? 0) + 1); }
+ return [...new Set([...semanasDoPlano(h), ...[...porSemana].filter(([, n]) => n >= META_SEMANA).map(([seg]) => seg)])].sort();
+}
+
+/** Quantas das últimas 12 semanas (contando a atual) foram alcançadas: o resultado de 90 dias da V2. */
+export function nasUltimas12(alcancadas: readonly DayIso[], today: DayIso): number {
+ const desde = addDays(mondayOf(today), -11 * 7);
+ return alcancadas.filter(s => s >= desde).length;
 }
 
 /** 0 a 1 semana: Frango; 2 a 5: Frango focado; 6 a 11: Frango forte; 12: Galo Monstro. */
@@ -50,17 +60,12 @@ export function proximoEstagio(semanas: number): { estagio: Estagio; faltam: num
  return e ? { estagio: e, faltam: e.desde - semanas } : null;
 }
 
-/**
- * Semana mostrada ao usuário (T5.1 d): a semana em que a pessoa está, contada a partir de 1. Com 0 semanas cumpridas é a
- * "Semana 1 de 12"; com 3 cumpridas, a 4. Nunca passa de 12. As regras (estágios, semanas cumpridas) não mudam.
- */
-export const semanaMostrada = (semanas: number): number => Math.min(SEMANAS_DO_PLANO, Math.max(0, semanas) + 1);
+export const semanasTexto = (n: number): string => `${n} ${n === 1 ? 'semana alcançada' : 'semanas alcançadas'}`;
+/** "Frango focado · 3 semanas alcançadas". */
+export const linhaDoEstagio = (semanas: number): string => `${estagioDe(semanas).nome} · ${semanasTexto(semanas)}`;
 
-/** "Frango focado · semana 4 de 12" (3 semanas cumpridas). */
-export const linhaDoEstagio = (semanas: number): string => `${estagioDe(semanas).nome} · semana ${semanaMostrada(semanas)} de ${SEMANAS_DO_PLANO}`;
-
-/** "Frango forte em 3 semanas" / "em 1 semana"; no Galo Monstro, "Plano completo". */
+/** "Frango forte em 3 semanas" / "em 1 semana"; no Galo Monstro, "Último estágio". */
 export function textoDoProximo(semanas: number): string {
  const p = proximoEstagio(semanas);
- return p ? `${p.estagio.nome} em ${p.faltam} ${p.faltam === 1 ? 'semana' : 'semanas'}` : 'Plano completo';
+ return p ? `${p.estagio.nome} em ${p.faltam} ${p.faltam === 1 ? 'semana' : 'semanas'}` : 'Último estágio';
 }

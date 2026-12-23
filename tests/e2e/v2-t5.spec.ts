@@ -39,7 +39,7 @@ test('1. Evolução: registrar peso e ver o gráfico mudar', async ({ page }) =>
  await expect(grafico(page)).toHaveAttribute('aria-label', 'Peso de 71,2 kg para 69,5 kg no mês');
  // Os outros cartões do desenho: Frango, séries por grupo (textos de weeklySets) e recordes.
  // T5.1 d: com 3 semanas cumpridas a semana mostrada é a 4 (a contagem começa em 1); o estágio não muda.
- await expect(page.getByRole('link', { name: /Frango focado · semana 4 de 12/ })).toContainText('Frango forte em 3 semanas');
+ await expect(page.getByRole('link', { name: /Frango focado · 5 semanas alcançadas/ })).toContainText('Frango forte em 1 semana · 5 de 12 nas últimas semanas');
  const series = page.getByRole('region', { name: 'Séries por grupo · semana' });
  await expect(series.getByRole('listitem')).toHaveCount(5);
  await expect(series.getByRole('listitem').first()).toContainText('Peito');
@@ -70,11 +70,11 @@ test('2. Evolução: trocar o período muda o gráfico e os recordes', async ({ 
 test('3. Evolução do Frango: estágio, a semana e a trilha', async ({ page }) => {
  await semear(page);
  await page.goto('#evolucao');
- await page.getByRole('link', { name: /Frango focado · semana 4 de 12/ }).click();
+ await page.getByRole('link', { name: /Frango focado · 5 semanas alcançadas/ }).click();
  await expect(page).toHaveURL(/#evolucao\/frango$/);
- await expect(page.getByRole('heading', { level: 1, name: 'Semana 4 de 12', exact: true })).toBeVisible();
- await expect(page.getByText('Cada semana com os treinos do plano feitos conta.')).toBeVisible();
- for (const [n, t] of [['4 de 5', 'nesta semana'], ['3', 'semanas cumpridas']]) {
+ await expect(page.getByRole('heading', { level: 1, name: '5 semanas alcançadas', exact: true })).toBeVisible();
+ await expect(page.getByText('Uma semana conta quando você chega a 5 atividades.')).toBeVisible();
+ for (const [n, t] of [['4 de 5', 'nesta semana'], ['5 de 12', 'últimas 12 semanas']]) {
   await expect(page.getByRole('definition').filter({ hasText: new RegExp(`^${n}$`) }).first()).toBeVisible();
   await expect(page.getByRole('term').filter({ hasText: t })).toBeVisible();
  }
@@ -85,13 +85,12 @@ test('3. Evolução do Frango: estágio, a semana e a trilha', async ({ page }) 
  await expect(trilha.nth(1)).toContainText('Frango focado');
  await expect(trilha.nth(1)).toContainText('Você está aqui');
  await expect(trilha.nth(2)).toContainText('Ainda bloqueado');
- // T5.1 d: "Frango forte" pede 6 semanas cumpridas, então libera ao entrar na semana 7; nunca passa de 12.
- await expect(trilha.nth(2)).toContainText('Libera na semana 7');
- await expect(trilha.nth(3)).toContainText('Libera na semana 12');
+ await expect(trilha.nth(2)).toContainText('Libera com 6 semanas');
+ await expect(trilha.nth(3)).toContainText('Libera com 12 semanas');
  // Pose em silhueta (opacidade) só nos estágios bloqueados.
  await expect(trilha.nth(2).getByRole('img')).toHaveCSS('opacity', '0.35');
  await expect(trilha.nth(1).getByRole('img')).toHaveCSS('opacity', '1');
- await expect(page.getByText('Faltou um treino? Nada zera: o que você já fez continua contando.')).toBeVisible();
+ await expect(page.getByText('Semana fraca não tira nada: o Frango nunca volta de estágio.')).toBeVisible();
  // Sem barra de abas (html/r4/02); Voltar leva à Evolução.
  await expect(page.getByRole('navigation', { name: 'Navegação principal' })).toHaveCount(0);
  await page.getByRole('link', { name: 'Voltar' }).click();
@@ -125,7 +124,7 @@ test('5. Perfil: troca o tema, faz backup e abre "Refazer meu plano"', async ({ 
  await page.reload();
  await expect(page.getByRole('heading', { level: 1, name: 'Perfil', exact: true })).toBeVisible();
  const cabeca = page.getByRole('link', { name: /Cauã/ });
- await expect(cabeca).toContainText('Frango focado · semana 4 de 12');
+ await expect(cabeca).toContainText('Frango focado · 5 semanas alcançadas');
  await expect(cabeca).toContainText('4 de 5 nesta semana');
  await expect(cabeca).toHaveAttribute('href', '#evolucao/frango');
  // Tema
