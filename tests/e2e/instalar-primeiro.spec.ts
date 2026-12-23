@@ -12,6 +12,7 @@ const passo = (page: Page) => wiz(page).getByRole('heading', { level: 1, name: '
 const bv = (page: Page) => page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' });
 const boasVindas = (page: Page) => bv(page).getByRole('heading', { level: 1, name: 'Oi! Eu sou o Frango.' });
 const montar = (page: Page) => bv(page).getByRole('button', { name: /^Montar meu plano/ });
+const comecar = (page: Page) => bv(page).getByRole('button', { name: /^Começar/ });
 async function abrirInstalarNoPerfil(page: Page) {
  await page.goto('#perfil');
  await page.getByRole('button', { name: /^Dados neste aparelho/ }).click();
@@ -58,7 +59,8 @@ test.describe('iPhone no Safari', () => {
   await expect(boasVindas(page)).toBeFocused();
   await expect(passo(page)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Adicionar à tela de início' })).toHaveCount(0);
-  await expect(montar(page)).toHaveClass(/\bbv-principal\b/);
+  await expect(comecar(page)).toHaveClass(/\bbv-principal\b/);
+  await expect(montar(page)).toHaveClass(/\bbv-opcao\b/);
   await page.screenshot({ path: info.outputPath('boas-vindas-navegador-claro.png') });
   // Nem numa nova sessão o passo volta.
   await page.evaluate(() => sessionStorage.clear());
@@ -67,10 +69,11 @@ test.describe('iPhone no Safari', () => {
   await expect(passo(page)).toHaveCount(0);
  });
 
- test('boas-vindas no navegador, com "Montar meu plano" em destaque', async ({ page }, info) => {
+ test('boas-vindas no navegador, com "Começar" em destaque', async ({ page }, info) => {
   await page.goto('./');
   await expect(boasVindas(page)).toBeFocused();
-  await expect(montar(page)).toHaveClass(/\bbv-principal\b/);
+  await expect(comecar(page)).toHaveClass(/\bbv-principal\b/);
+  await expect(montar(page)).toHaveClass(/\bbv-opcao\b/);
   await expect(bv(page).getByRole('button', { name: /^Eu mesmo monto/ })).toHaveClass(/\bbv-opcao\b/);
   await expect(page.getByRole('button', { name: 'Adicionar à tela de início' })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('boas-vindas-navegador.png'), fullPage: true });
@@ -86,7 +89,8 @@ test.describe('iPhone no Safari', () => {
   await expect(boasVindas(page)).toBeFocused();
   await expect(wiz(page).getByRole('heading', { name: 'Instale o app primeiro' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Adicionar à tela de início' })).toHaveCount(0);
-  await expect(montar(page)).toHaveClass(/\bbv-principal\b/);
+  await expect(comecar(page)).toHaveClass(/\bbv-principal\b/);
+  await expect(montar(page)).toHaveClass(/\bbv-opcao\b/);
   await expect(bv(page).getByRole('button', { name: /^Eu mesmo monto/ })).toHaveClass(/\bbv-opcao\b/);
   await page.screenshot({ path: info.outputPath('boas-vindas-instalado.png'), fullPage: true });
  });

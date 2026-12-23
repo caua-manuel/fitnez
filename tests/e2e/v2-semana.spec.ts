@@ -326,6 +326,8 @@ test('#34: semana pronta em 5 toques, sem digitar; a primeira atividade custa 1'
  await fiz(page).getByRole('button', { name: 'Academia' }).click();
  await expect(semana(page)).toContainText('0 de 4');
  await fiz(page).getByRole('button', { name: 'Jiu-jitsu' }).click();
+ // A gravação leva uns 20 ms; recarregar antes dela é coisa de robô.
+ await expect.poll(async () => Object.values((await readDb(page)).history.days as Record<string, { acts?: { bjj?: boolean } }>).some(d => d.acts?.bjj)).toBe(true);
  await page.reload();
  await expect(semana(page)).toContainText('1 de 4');
  await expect(page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' })).toHaveCount(0);
