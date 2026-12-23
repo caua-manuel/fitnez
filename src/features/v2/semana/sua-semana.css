@@ -11,6 +11,6 @@
 /* Escolha da semana (issue #34) */
 .es-chips{display:flex;flex-wrap:wrap;gap:8px}
 .es-metas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.es-chip{display:flex;align-items:center;justify-content:center;gap:6px;min-height:56px;padding:0 18px;border:2px solid var(--fz-lavender);border-radius:20px;background:var(--fz-card);color:var(--fz-ink);font:inherit;font-size:17px;font-weight:800;cursor:pointer}
-.es-metas .es-chip{min-height:64px;padding:0;font-size:22px}
-.es-chip[aria-pressed=true]{border-color:var(--fz-lime);background:var(--fz-lime);color:var(--fz-on-lime)}
+:is(.pa,.v2-folha) button.es-chip{display:flex;align-items:center;justify-content:center;gap:6px;min-height:56px;padding:0 18px;border:2px solid var(--fz-lavender);border-radius:20px;background:var(--fz-card);color:var(--fz-ink);font:inherit;font-size:17px;font-weight:800;cursor:pointer}
+:is(.pa,.v2-folha) .es-metas button.es-chip{min-height:64px;padding:0;font-size:22px}
+:is(.pa,.v2-folha) button.es-chip[aria-pressed=true]{border-color:var(--fz-lime);background:var(--fz-lime);color:var(--fz-on-lime)}

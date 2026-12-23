@@ -317,6 +317,9 @@ async function comecarLeve(page: Page) {
 const fiz = (page: Page) => page.getByRole('region', { name: 'O que você fez hoje?' });
 
 test('#34: semana pronta em 5 toques, sem digitar; a primeira atividade custa 1', async ({ page }) => {
+ await page.goto('./');
+ await page.getByRole('button', { name: /^Começar/ }).click();
+ for (const b of await page.getByRole('group', { name: 'Atividades' }).getByRole('button').all()) expect(Math.round((await b.boundingBox())!.height)).toBeGreaterThanOrEqual(48);
  expect(await comecarLeve(page)).toBe(5);
  await fiz(page).getByRole('button', { name: 'Academia' }).click();
  await expect(semana(page)).toContainText('1 de 4');
