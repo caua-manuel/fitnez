@@ -1,3 +1,4 @@
+import { ABERTURAS_MAX, VIAS } from '../domain/aberturas';
 import { AMANHA, RESPOSTAS } from '../domain/respostaDoDia';
 import { RepositoryError } from '../application/repository';
 import type { Payload, Plan, StateV3 } from '../application/repository';
@@ -133,5 +134,5 @@ export function validateState(v: unknown): asserts v is StateV3 {
  safeJson(v); object(v); noPhotos(v); if(v.v!==3) { if(v.v>3) throw new RepositoryError('future-version','Este backup usa uma versão futura.'); fail('Estado v3 inválido.'); }
  integer(v.revision,'Revisão'); object(v.catalog); validatePlan(v.catalog.plan); integer(v.catalog.revision,'Revisão catálogo'); catalogDiet(v.catalog.diet); recipes(v.catalog.recipes);
  settings(v.settings);
- object(v.history); dates(v.history.days,'Dias',d => day(d, v.catalog.plan as Plan)); dates(v.history.measurements,'Medidas',measurement,L.measurements); snapshotsAndRecovery(v); object(v.meta); for(const k of ['initializedAt','updatedAt']) number(v.meta[k],k); bool(v.meta.migrationCompleted,'Migração'); for(const k of ['lastBackupGeneratedAt','lastBackupConfirmedAt']) if(v.meta[k]!==null) number(v.meta[k],k); if(v.meta.usage!==undefined) usage(v.meta.usage); if(v.meta.prompts!==undefined) prompts(v.meta.prompts); if(v.meta.demo!==undefined) bool(v.meta.demo,'Demonstração'); noPhotos(v.catalog); noPhotos(v.history);
+ object(v.history); dates(v.history.days,'Dias',d => day(d, v.catalog.plan as Plan)); dates(v.history.measurements,'Medidas',measurement,L.measurements); snapshotsAndRecovery(v); object(v.meta); for(const k of ['initializedAt','updatedAt']) number(v.meta[k],k); bool(v.meta.migrationCompleted,'Migração'); for(const k of ['lastBackupGeneratedAt','lastBackupConfirmedAt']) if(v.meta[k]!==null) number(v.meta[k],k); if(v.meta.usage!==undefined) usage(v.meta.usage); if(v.meta.prompts!==undefined) prompts(v.meta.prompts); if(v.meta.aberturas!==undefined) dates(v.meta.aberturas,'Dias de abertura',x=>{if(!(VIAS as readonly unknown[]).includes(x)) fail('Dia de abertura inválido.');},ABERTURAS_MAX); if(v.meta.demo!==undefined) bool(v.meta.demo,'Demonstração'); noPhotos(v.catalog); noPhotos(v.history);
 }

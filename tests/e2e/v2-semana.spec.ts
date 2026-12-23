@@ -173,3 +173,44 @@ test('#25: em dia de descanso também dá para responder "Hoje não"', async ({ 
  await cartaoDescanso.getByRole('button', { name: 'Hoje não', exact: true }).click();
  await expect(page.getByRole('button', { name: /Fechado\. Até amanhã\./ })).toBeVisible();
 });
+
+// ---------- #26: dias de abertura ----------
+const uso = (page: Page) => page.getByRole('region', { name: 'Dias no app' });
+const aberturas = async (page: Page) => (await readDb(page)).meta.aberturas;
+
+test('#26: abrir duas vezes no dia conta 1; o total aparece em 1 toque; só conta com resposta e sem rede', async ({ page }) => {
+ const fora: string[] = [];
+ page.on('request', r => { if (new URL(r.url()).hostname !== '127.0.0.1' && r.url().startsWith('http')) fora.push(r.url()); });
+ await semear(page);
+ await expect.poll(() => aberturas(page)).toEqual({ '2025-12-04': 'icone' });
+ await page.reload();
+ await expect(semana(page)).toBeVisible();
+ await page.getByRole('link', { name: 'Evolução' }).click();
+ await expect(uso(page)).toContainText('0 de 7');
+ await expect(uso(page)).toContainText('abriu em 1.');
+ await page.goto('#inicio');
+ await page.getByRole('button', { name: 'Hoje não', exact: true }).click();
+ await page.goto('#evolucao');
+ await expect(uso(page)).toContainText('1 de 7');
+ expect(await aberturas(page)).toEqual({ '2025-12-04': 'icone' });
+ expect(fora).toEqual([]);
+});
+
+test('#26: abertura por lembrete aparece separada e o endereço fica limpo', async ({ page }) => {
+ await semear(page);
+ await expect.poll(() => aberturas(page)).toEqual({ '2025-12-04': 'icone' });
+ await page.clock.setFixedTime(SEXTA);
+ await page.goto('?via=aviso#dieta/fim-do-dia');
+ await expect.poll(async () => (await aberturas(page))['2025-12-05']).toBe('aviso');
+ expect(page.url()).not.toContain('via=');
+ await page.goto('#evolucao');
+ await expect(uso(page)).toContainText('abriu em 2, 1 por lembrete');
+});
+
+test('#26: app vazio continua nas Boas-vindas e não registra nada', async ({ page }) => {
+ await page.goto('./');
+ await expect(page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' })).toBeVisible();
+ await page.reload();
+ await expect(page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' })).toBeVisible();
+ expect((await readDb(page)).meta.aberturas).toBeUndefined();
+});

@@ -15,6 +15,7 @@ import { hasUserData, shouldShowBackupReminder } from '../domain/userData';
 import { isStartConfirmed } from '../domain/planStart';
 import { openAssistant, useAssistantMode } from '../features/assistente/store';
 import { DemoBanner, isDemo } from './demo';
+import { useAberturas } from './useAberturas';
 import { FREE_SESSION_ID } from '../domain/weekStreak';
 
 // Início do redesenho v2 (T2): a tela antiga (features/inicio) saiu.
@@ -84,6 +85,7 @@ export function App() {
  // Quem já tem histórico (ex.: usou o app antigo com "Decidir depois") não conta como sem plano: nunca esconde dados.
  // A exceção é o "Eu mesmo monto" (divisões prontas e montagem), que sai das Boas-vindas para montar o plano.
  const semPlano = Boolean(data.state) && !isStartConfirmed(data.state?.settings) && !hasUserData(data.state) && !isDemo() && data.initialization?.status !== 'migration-conflict';
+ useAberturas(data, Boolean(data.state) && !semPlano && !isDemo() && data.initialization?.status === 'ready');
  const montando = route.tab === 'treino' && MONTAGEM.includes(route.view);
  useEffect(() => { if (semPlano && !montando && !assistant) openAssistant('primeira'); }, [semPlano, montando, assistant]);
  const [flash, setFlash] = useState(false); const wasSaving = useRef(false);

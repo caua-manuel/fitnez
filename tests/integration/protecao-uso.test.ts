@@ -74,3 +74,28 @@ describe('dias de uso (meta.usage)', () => {
   expect(await r.read()).toEqual(state);
  });
 });
+
+describe('dias de abertura (issue #26, ADR 026)', () => {
+ it('um registro por dia, sem mexer no contador do backup; entra no backup e volta', async () => {
+  const clock = { t: new Date(2026, 10, 20, 10).getTime() }; const r = setup(clock); await r.initialize(); await touch(r, 1);
+  const uso = (await r.read()).meta.usage;
+  const a = await r.markOpening({ via: 'icone' });
+  const b = await r.markOpening({ via: 'aviso' });
+  expect(b.revision).toBe(a.revision); // segunda abertura do dia não grava
+  clock.t += DAY;
+  const c = await r.markOpening({ via: 'aviso' });
+  expect(c.meta.aberturas).toEqual({ '2026-11-20': 'icone', '2026-11-21': 'aviso' });
+  expect(c.meta.usage).toEqual(uso);
+  const { text } = await r.export();
+  const outro = setup(clock); await outro.initialize();
+  const p = await outro.prepareImport(text);
+  expect((await outro.confirmImport({ token: p.token, expectedRevision: p.expectedRevision })).meta.aberturas).toEqual(c.meta.aberturas);
+ });
+ it('backup com abertura inválida é recusado; sem o campo, importa', async () => {
+  const r = setup({ t: new Date(2026, 10, 20, 10).getTime() }); await r.initialize();
+  const texto = (aberturas?: unknown) => { const s = foundation(1) as StateV3; if (aberturas) s.meta.aberturas = aberturas as never; return JSON.stringify({ v: 3, app: 'treino12', exportedAt: 1, state: s }); };
+  await expect(r.prepareImport(texto())).resolves.toMatchObject({ sourceVersion: 3 });
+  await expect(r.prepareImport(texto({ '2026-11-20': 'site' }))).rejects.toBeTruthy();
+  await expect(r.prepareImport(texto({ ontem: 'icone' }))).rejects.toBeTruthy();
+ });
+});

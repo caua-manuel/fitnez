@@ -1,5 +1,6 @@
 import type { DietTargetsSetting } from '../domain/dietTargets';
 import type { OnboardingSetting } from '../domain/onboardingAnswers';
+import type { Aberturas, Via } from '../domain/aberturas';
 import type { Prompts, Usage } from '../domain/userData';
 export type { Prompts, Usage };
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
@@ -35,7 +36,8 @@ export interface StateV3 extends Payload {
  snapshots: Record<string, Payload>; recovery: Record<string, Payload>;
  meta: { initializedAt: number; updatedAt: number; migrationCompleted: boolean; migrationStatus?: 'none'|'completed'|'pending'|'invalid'; lastBackupGeneratedAt: number|null; lastBackupConfirmedAt: number|null;
   /** ADR 011 (1.2): dias de uso desde o último backup confirmado; atualizado só por `save`, na mesma transação. */ usage?: Usage;
-  /** ADR 011 (1.2 e 1.4): pedidos já mostrados e adiamento do lembrete. */ prompts?: Prompts; [key: string]: any };
+  /** ADR 011 (1.2 e 1.4): pedidos já mostrados e adiamento do lembrete. */ prompts?: Prompts;
+  /** ADR 026 (issue #26): dias em que o app abriu e se veio de um lembrete. Só neste aparelho. */ aberturas?: Aberturas; [key: string]: any };
 }
 export type ErrorCode = 'unavailable'|'quota'|'conflict'|'validation'|'future-version'|'blocked'|'transaction';
 export class RepositoryError extends Error { constructor(public code: ErrorCode, message: string) { super(message); this.name = 'RepositoryError'; } }
@@ -57,6 +59,7 @@ export interface Repository {
  /** "Agora não" no lembrete de backup: grava `meta.prompts.backupSnoozedOn` = hoje (some até o dia seguinte). */
  snoozeBackup(input: { expectedRevision: number }): Promise<StateV3>;
  /** Registra que um pedido apareceu: `persist` grava `meta.prompts.persistAskedAt`; `install`, `installShownAt` (instante atual). */
+ /** Um registro por dia; abrir de novo não grava. Não conta como dia de uso para o backup. */ markOpening(input: { via: Via }): Promise<StateV3>;
  markPrompt(input: { prompt: 'persist'|'install'; expectedRevision: number }): Promise<StateV3>;
  close(): void;
 }
