@@ -137,7 +137,7 @@ export default function PerfilV2({ offlineStatus }: { offlineStatus: string }) {
     {demo ? null : <ApagarDados onDownloadBackup={() => exportBackup(false)} gatilho={(abrir, ocupado) =>
      <button type="button" className="pv2-linha" aria-haspopup="dialog" disabled={ocupado} onClick={abrir}><Texto titulo="Apagar todos os dados" sub="Não dá para desfazer" perigo /><Seta /></button>} />}
    </Grupo>
-   <p className="pv2-privacidade">Seus dados ficam só neste aparelho. Se você ligar os lembretes, o servidor guarda só o endereço de notificação, os horários e o último dia em que o app foi aberto.</p>
+   <p className="pv2-privacidade">Seus dados ficam só neste aparelho. Se você ligar os lembretes, o servidor guarda só o endereço de notificação, os horários, o último dia em que o app foi aberto e até que dia ficar em silêncio.</p>
 
    <PerfilMais offlineStatus={offlineStatus} />
   </div>
