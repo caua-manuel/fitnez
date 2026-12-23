@@ -62,7 +62,6 @@
 .ini-descanso-arte img{height:150px;width:auto}
 .ini-descanso h2{font-size:22px;line-height:28px;font-weight:800}
 .ini-descanso p{font-size:14px;line-height:19px;font-weight:600;color:var(--fz-ink-muted);max-width:280px}
-.ini-contorno{margin-top:6px;height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--fz-lavender);background:transparent;color:var(--fz-brand);font-size:14px;font-weight:800;cursor:pointer}
 .ini-proximo{padding:14px 16px;display:flex;align-items:center;gap:12px}
 .ini-proximo>svg{color:var(--fz-ink-muted);flex-shrink:0}
 .ini-proximo-arte{width:44px;height:44px;flex-shrink:0;border-radius:14px;background:var(--fz-peach);overflow:hidden;display:flex;align-items:center;justify-content:center}
@@ -71,8 +70,12 @@
 
 .ini-outra{display:flex;flex-direction:column;gap:8px}
 .ini-outra-botoes{display:flex;flex-wrap:wrap;gap:8px}
-.ini .ini-outra-botoes button{min-height:48px;display:flex;align-items:center;gap:6px;padding:0 18px;border-radius:999px;border:2px solid var(--fz-lavender);background:var(--fz-card);color:var(--fz-ink);font-size:15px;font-weight:800;cursor:pointer}
+.ini-respostas{display:flex;gap:8px;margin-top:4px}
+.ini .ini-hoje .ini-respostas button{flex:1 1 auto;justify-content:center;padding:0 10px;white-space:nowrap}
+.ini-descanso .ini-respostas{justify-content:center}
+.ini .ini-respostas button,.ini .ini-outra-botoes button{min-height:48px;display:flex;align-items:center;gap:6px;padding:0 18px;border-radius:999px;border:2px solid var(--fz-lavender);background:var(--fz-card);color:var(--fz-ink);font-size:15px;font-weight:800;cursor:pointer}
 .ini .ini-outra-botoes button[aria-pressed=true]{border-color:var(--fz-lime);background:var(--fz-lime);color:var(--fz-on-lime)}
+.ini button.ini-fechado{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:72px;padding:10px 16px;border:0;text-align:left;color:var(--fz-ink);cursor:pointer}
 .ini-escolha{display:flex;flex-direction:column;gap:10px}
 .ini-escolha-item{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:20px;background:var(--fz-field);color:var(--fz-ink);text-decoration:none;font-family:'Nunito',system-ui,sans-serif}
 button.ini-escolha-item{justify-content:space-between;min-height:52px;border:0;text-align:left;cursor:pointer}

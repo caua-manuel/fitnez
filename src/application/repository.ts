@@ -20,7 +20,9 @@ export interface WorkoutMeta {
 export interface DayRecord extends Payload { log?: Record<string, Payload[]>; done?: boolean; feel?: number; over?: string; cond?: Payload; notes?: Record<string, string>; diet?: Payload;
  workout?: WorkoutMeta; // legado: mantido igual ao último treino tocado; leia via src/domain/workoutRecord
  workouts?: Record<string, WorkoutMeta>; // um registro por treino do dia, chave = sessionId
- acts?: Partial<Record<'gym'|'bjj'|'volei'|'esporte'|'cond', boolean>> }
+ acts?: Partial<Record<'gym'|'bjj'|'volei'|'esporte'|'cond', boolean>>;
+ /** ADR 026 (issue #25), opcionais: resposta ao "E hoje?" e o que ficou combinado para o dia seguinte. */
+ resp?: 'nao' | 'vou'; amanha?: 'academia' | 'bjj' | 'volei' | 'esporte' | 'nao' }
 export type ReminderType = 'treino' | 'dieta';
 export type ReminderTimes = Partial<Record<ReminderType, string>>;
 export interface PushSettings { code?: string; times: ReminderTimes; hours?: ReminderTimes }
