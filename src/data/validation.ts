@@ -1,3 +1,4 @@
+import { AMANHA, RESPOSTAS } from '../domain/respostaDoDia';
 import { RepositoryError } from '../application/repository';
 import type { Payload, Plan, StateV3 } from '../application/repository';
 import { isValidDietTargetsSetting } from '../domain/dietTargets';
@@ -80,6 +81,8 @@ function day(d: unknown, plan?: Plan) {
  object(d,'Dia'); if(d.log!==undefined) log(d.log); if(d.done!==undefined) bool(d.done,'Concluído'); if(d.feel!==undefined) { number(d.feel,'Sensação'); if(d.feel<1||d.feel>5) fail('Sensação inválida.'); } if(d.over!==undefined) text(d.over,'Substituição',L.id); if(d.cond!==undefined) records(d.cond,'Condomínio',x=>bool(x,'Item')); if(d.notes!==undefined) records(d.notes,'Notas',x=>text(x,'Nota',L.dayNote)); if(d.diet!==undefined) dietDay(d.diet); if(d.swaps!==undefined) records(d.swaps,'Trocas do dia',x=>text(x,'Troca do dia',L.id),L.sessionExercises);
  if (d.workout !== undefined) workoutMeta(d.workout, d, plan);
  if (d.workouts !== undefined) records(d.workouts, 'Treinos do dia', w => workoutMeta(w, d, plan), L.workoutsPerDay);
+ if (d.resp !== undefined && !(RESPOSTAS as readonly unknown[]).includes(d.resp)) fail('Resposta do dia inválida.');
+ if (d.amanha !== undefined && !(AMANHA as readonly unknown[]).includes(d.amanha)) fail('Escolha de amanhã inválida.');
  if (d.acts !== undefined) { object(d.acts, 'Atividades'); for (const k of ['gym','bjj','volei','esporte','cond']) if (d.acts[k] !== undefined) bool(d.acts[k], 'Atividade'); }
 }
 function catalogDiet(d: unknown) { records(d, 'Cardápio', options => { list(options, 'Opções', L.optionsPerMeal, o => { object(o); text(o.name, 'Refeição', L.name); text(o.key, 'Opção', L.id); for (const k of ['kcal','p','c','g']) number(o[k], k); list(o.items, 'Ingredientes', L.optionItems, x => text(x, 'Ingrediente', L.line)); if (o.rec !== undefined) text(o.rec, 'Receita', L.id); if (o.edited !== undefined) bool(o.edited, 'Edição da opção'); if (o.foods !== undefined) list(o.foods, 'Alimentos da opção', 8, x => { object(x, 'Alimento'); text(x.id, 'Alimento', 40); if (!/^[a-z0-9_-]{1,40}$/.test(x.id)) fail('Alimento: id inválido.'); number(x.qty, 'Quantidade'); if (x.qty < 0 || x.qty > 2000) fail('Quantidade do alimento fora do limite.'); }); }); }, L.meals); }

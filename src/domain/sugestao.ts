@@ -3,6 +3,7 @@ import { addDays, mondayOf, type DayIso } from './calendar';
 import { atividadeCurta } from './dayActivity';
 import { isLower, muscleGroupOf } from './muscleGroups';
 import { inicioQueConta } from './planStart';
+import { combinadoPara, diaFechado } from './respostaDoDia';
 import { semanaDeAtividades } from './semanaAtividades';
 import { planWorkoutsDone } from './weekStreak';
 import { isDone, listWorkouts } from './workoutRecord';
@@ -35,10 +36,11 @@ function ultimaVez(days: Record<DayIso, DayRecord>, id: string, antes: DayIso): 
  return Object.keys(days).filter(d => d < antes && isDone(days[d], id)).sort().at(-1) ?? null;
 }
 
-export function sugerirTreino({ plan, sched, days, today, inicio, amanha }: {
+export function sugerirTreino({ plan, sched, days, today, inicio, amanha, combinado = false }: {
  plan: Plan; sched: readonly Payload[]; days: Record<DayIso, DayRecord>; today: DayIso;
  /** Primeiro dia que conta do plano (inicioQueConta): antes dele nada ficou para trás. */ inicio: DayIso;
  /** Há atividade amanhã? Sem informar, vale a rotina. */ amanha?: boolean;
+ /** Academia combinada na véspera: vale mesmo em dia livre ou com a semana completa. */ combinado?: boolean;
 }): Sugestao {
  const daRotina = (i: number): string | null => { const d = sched[i]; return d?.k === 'gym' && typeof d.s === 'string' && plan.sess[d.s] ? d.s : null; };
  const previstos = Array.from({ length: 7 }, (_, i) => daRotina(i));
@@ -52,7 +54,7 @@ export function sugerirTreino({ plan, sched, days, today, inicio, amanha }: {
  const naSemana = previstos.filter(Boolean).length || candidatos.length;
  const ateHoje = naRotina.size ? previstos.filter((id, i) => id && i <= hoje && addDays(segunda, i) >= inicio).length : naSemana;
  // Dia de academia: até completar os treinos do plano na semana. Dia livre: só se algum ficou para trás.
- if (semanaDeAtividades({ days, today }).completa || feitos >= (previstos[hoje] ? naSemana : ateHoje)) return { tipo: 'descanso' };
+ if (!combinado && (semanaDeAtividades({ days, today }).completa || feitos >= (previstos[hoje] ? naSemana : ateHoje))) return { tipo: 'descanso' };
 
  const pernasOntem = listWorkouts(days[addDays(today, -1)]).some(w => w.status === 'done' && pernas(plan, w.sessionId).tem);
  const atividadeAmanha = amanha ?? atividadeCurta(sched[(hoje + 1) % 7]) !== null;
@@ -69,8 +71,19 @@ export function sugerirTreino({ plan, sched, days, today, inicio, amanha }: {
  return { tipo: 'pernas', adiado: adiado! };
 }
 
-export const sugestaoDeHoje = (state: StateV3, today: DayIso): Sugestao =>
- sugerirTreino({ plan: state.catalog.plan, sched: state.settings.sched, days: state.history.days, today, inicio: inicioQueConta(state.settings, today) });
+export function sugestaoDeHoje(state: StateV3, today: DayIso): Sugestao {
+ const { days } = state.history, escolha = days[today]?.amanha;
+ return sugerirTreino({ plan: state.catalog.plan, sched: state.settings.sched, days, today, inicio: inicioQueConta(state.settings, today),
+  amanha: escolha === undefined ? undefined : escolha !== 'nao' && escolha !== 'academia', combinado: combinadoPara(days, today) === 'academia' });
+}
+
+/** O dia de hoje é de esporte? O combinado na véspera vale mais do que a rotina. */
+export function esporteDeHoje(state: StateV3, today: DayIso): 'bjj' | 'volei' | 'esporte' | null {
+ const c = combinadoPara(state.history.days, today);
+ if (c) return c === 'academia' || c === 'nao' ? null : c;
+ const k = state.settings.sched[diaDaSemana(today)]?.k;
+ return k === 'bjj' || k === 'volei' || k === 'esporte' ? k : null;
+}
 
 /** O treino de hoje para qualquer tela: o aberto, o já feito ou o sugerido. Dia de esporte da rotina ou descanso: null. */
 export function treinoDeHoje(state: StateV3, today: DayIso): string | null {
@@ -78,7 +91,7 @@ export function treinoDeHoje(state: StateV3, today: DayIso): string | null {
  const doDia = listWorkouts(rec).filter(w => plan.sess[w.sessionId]);
  const id = (doDia.find(w => w.status === 'partial') ?? doDia.find(w => w.status === 'done'))?.sessionId ?? (rec?.over && plan.sess[rec.over] ? rec.over : null);
  if (id) return id;
- if (atividadeCurta(state.settings.sched[diaDaSemana(today)])) return null;
+ if (diaFechado(state.history.days, today) || esporteDeHoje(state, today)) return null;
  const s = sugestaoDeHoje(state, today);
  return s.tipo === 'treino' ? s.id : null;
 }

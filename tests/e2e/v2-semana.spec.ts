@@ -110,3 +110,66 @@ test('#24: a carga sugerida e as séries não mudam por causa da sugestão', asy
  await expect(page.locator('.td-lista')).toBeVisible();
  expect(await page.locator('.td-lista').innerText()).toBe(antes);
 });
+
+// ---------- #25: "Hoje não" e "Amanhã" ----------
+const amanha = (page: Page) => page.getByRole('region', { name: 'Amanhã' });
+const SEXTA = new Date('2025-12-05T12:00:00');
+async function abrirEm(page: Page, quando: Date) { await page.clock.setFixedTime(quando); await page.goto('#inicio'); await page.reload(); await expect(semana(page)).toBeVisible(); }
+
+test('#25: "Hoje não" em 1 toque, continua ao reabrir, não muda a semana e dá para reabrir', async ({ page }) => {
+ await semear(page);
+ await page.getByRole('button', { name: 'Hoje não', exact: true }).click();
+ const fechado = page.getByRole('button', { name: /Fechado\. Até amanhã\./ });
+ await expect(fechado).toBeVisible();
+ await expect(semana(page)).toContainText('2 de 5');
+ await page.reload();
+ await expect(fechado).toBeVisible();
+ await expect(cartao(page, 'Pernas A')).toHaveCount(0);
+ await fechado.click();
+ await expect(cartao(page, 'Pernas A')).toBeVisible();
+});
+
+test('#25: "Hoje não" tem o mesmo tamanho de "Trocar"', async ({ page }) => {
+ await semear(page);
+ const [a, b] = await Promise.all(['Trocar', 'Hoje não'].map(n => page.getByRole('button', { name: n, exact: true }).evaluate(e => { const s = getComputedStyle(e); return [Math.round(e.getBoundingClientRect().height), s.fontSize, s.fontWeight, s.color, s.backgroundColor, s.borderColor]; })));
+ expect(b).toEqual(a);
+ expect(Number(a![0])).toBeGreaterThanOrEqual(48);
+});
+
+test('#25: combinar amanhã custa 1 toque; no dia seguinte aparece no lugar da sugestão e marca em 1 toque', async ({ page }) => {
+ await semear(page);
+ await amanha(page).getByRole('button', { name: 'Jiu-jitsu' }).click();
+ await expect(amanha(page).getByRole('button', { name: 'Jiu-jitsu' })).toHaveAttribute('aria-pressed', 'true');
+ await expect.poll(async () => (await dia(page, '2025-12-04')).amanha).toBe('bjj');
+ await abrirEm(page, SEXTA); // sexta é dia de academia na rotina
+ const jiu = cartao(page, 'Jiu-jitsu');
+ await expect(jiu).toContainText('Combinado');
+ await jiu.getByRole('button', { name: 'Fiz a aula' }).click();
+ await expect(semana(page)).toContainText('3 de 5');
+ await expect(jiu).toContainText('Feito');
+});
+
+test('#25: não cumprir o combinado não gera cobrança; "Amanhã não" já fecha o dia', async ({ page }) => {
+ await semear(page);
+ await amanha(page).getByRole('button', { name: 'Vôlei' }).click();
+ await abrirEm(page, new Date('2025-12-06T12:00:00'));
+ await expect(page.locator('main')).not.toContainText(/combinado|faltou|não foi|perdeu/i);
+ await amanha(page).getByRole('button', { name: 'Não', exact: true }).click();
+ await abrirEm(page, new Date('2025-12-07T12:00:00'));
+ await expect(page.getByRole('button', { name: /Fechado\. Até amanhã\./ })).toBeVisible();
+});
+
+test('#25: com outra atividade feita hoje, o cartão encolhe e não pede treino', async ({ page }) => {
+ await semear(page);
+ await outra(page).getByRole('button', { name: 'Vôlei' }).click();
+ await expect(page.getByRole('link', { name: 'Começar treino' })).toHaveCount(0);
+ await page.getByRole('button', { name: /Dia feito\./ }).click();
+ await expect(page.getByRole('dialog', { name: 'Treinar hoje' }).getByRole('link', { name: /^Pernas A/ })).toBeVisible();
+});
+
+test('#25: em dia de descanso também dá para responder "Hoje não"', async ({ page }) => {
+ await semear(page, backupT2('sabado'), new Date('2025-12-06T12:00:00'));
+ const cartaoDescanso = page.getByRole('region', { name: 'Hoje é dia de descanso' });
+ await cartaoDescanso.getByRole('button', { name: 'Hoje não', exact: true }).click();
+ await expect(page.getByRole('button', { name: /Fechado\. Até amanhã\./ })).toBeVisible();
+});
