@@ -61,7 +61,9 @@ test('Hoje: o cartão mostra o treino do dia e Começar treino; a carga sugerida
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
  // Semana anterior: supino 30 kg × 8 em todas as séries; a carga sugerida vem de placeholderFor + suggestNext.
  const sets = Array.from({ length: 4 }, () => ({ kg: '30', reps: '8', done: true }));
- await seed(page, backupFull({ '2026-11-04': { workouts: { UA: { sessionId: 'UA', startedAt: 1, finishedAt: 2, status: 'done', sets: 4, volume: 960 } }, log: { supino: sets } } }));
+ await seed(page, backupFull({ '2026-11-04': { workouts: { UA: { sessionId: 'UA', startedAt: 1, finishedAt: 2, status: 'done', sets: 4, volume: 960 } }, log: { supino: sets } },
+  // Issue #24: os outros treinos da rotina foram feitos depois, então o Upper A é o parado há mais tempo.
+  ...Object.fromEntries([['2026-11-06', 'UB'], ['2026-11-10', 'LW']].map(([d, id]) => [d, { workouts: { [id!]: { sessionId: id, startedAt: 1, finishedAt: 2, status: 'done', sets: 4, volume: 960 } } }])) }));
  const card = page.getByRole('region', { name: 'Upper A' });
  await expect(card).toContainText('10 exercícios');
  const comecar = card.getByRole('link', { name: 'Começar treino' });
@@ -134,10 +136,10 @@ test('Treino livre: escolher da biblioteca, registrar, concluir; não marca o di
  expect(day.workouts.livre.status).toBe('done');
  expect(day.log.supino[0]).toMatchObject({ kg: '20', reps: '8', done: true });
  expect(day.acts?.gym).toBeUndefined();
- // O treino do plano de hoje continua pendente no Início, e o livre aparece entre os outros treinos.
+ // Issue #24: com um treino feito hoje, o Início mostra o que foi feito e não pede outro.
  await page.goto('#inicio');
- await expect(page.getByRole('link', { name: 'Começar treino' })).toBeVisible();
  await expect(page.getByRole('region', { name: 'Treino livre' }).getByText('Feito', { exact: true })).toBeVisible();
+ await expect(page.getByRole('link', { name: 'Começar treino' })).toHaveCount(0);
 });
 
 // Regressão do CI (run 44598078875): com a gravação lenta, a série só sobrevive ao reload depois de gravada, e o app a mantém depois disso.
