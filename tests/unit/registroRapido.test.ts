@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ajustarExercicio, concluirExercicio, desfazerExercicio, fizMais, passoDaCarga, passoDasRepeticoes, resumoDoExercicio, type Contexto } from '../../src/domain/registroRapido';
+import { ajustarExercicio, cargaTexto, concluirExercicio, desfazerExercicio, fizMais, passoDaCarga, passoDasRepeticoes, resumoDoExercicio, type Contexto } from '../../src/domain/registroRapido';
 import { suggestNext } from '../../src/domain/progression';
 import { confirmSet, placeholderFor } from '../../src/domain/setPlaceholder';
 import type { SetEntry } from '../../src/domain/workout';
@@ -73,5 +73,15 @@ describe('passo da carga', () => {
   expect(passoDaCarga('40', 1, false)).toBe('42,5'); expect(passoDaCarga('40', 1, true)).toBe('45');
   expect(passoDaCarga('2,5', -1, true)).toBe('0'); expect(passoDaCarga('', 1, false)).toBe('2,5');
   expect(passoDasRepeticoes('7', 1)).toBe('8'); expect(passoDasRepeticoes('1', -1)).toBe('1'); expect(passoDasRepeticoes('', 1, '6–8')).toBe('6');
+ });
+});
+
+describe('carga na lista', () => {
+ it('peso do corpo sem carga extra não mostra "0 kg"; com carga extra ou exercício de carga, mostra', () => {
+  expect(cargaTexto('0', ex('bw'))).toBe('');
+  expect(cargaTexto('5', ex('bw'))).toBe(' · 5 kg');
+  expect(cargaTexto('0', ex('kg'))).toBe(' · 0 kg');
+  expect(cargaTexto('22,5', ex('kg'))).toBe(' · 22,5 kg');
+  expect(cargaTexto(null, ex('kg'))).toBe('');
  });
 });

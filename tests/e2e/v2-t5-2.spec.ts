@@ -128,7 +128,7 @@ async function fimDaPagina(page: Page) {
   const abas = document.querySelector('.abas')!.getBoundingClientRect();
   let fim = 0;
   for (const el of document.querySelectorAll<HTMLElement>('main#conteudo *')) {
-   if (el.closest('.abas, .visually-hidden, .ui-toast-wrap')) continue;
+   if (el.closest('.abas, .visually-hidden, .ui-toast-wrap, .save-status')) continue;
    const proprio = [...el.childNodes].some(n => n.nodeType === Node.TEXT_NODE && n.textContent!.trim()) || /^(IMG|SVG|INPUT|BUTTON|A|SELECT|TEXTAREA)$/i.test(el.tagName);
    if (!proprio) continue;
    const st = getComputedStyle(el);
@@ -163,6 +163,6 @@ test('7) água no mesmo formato na Dieta e no Fim do dia (L com vírgula)', asyn
  await page.goto('#dieta');
  await expect(page.locator('.dv2-agua-v')).toHaveText(/^\d+(,\d)? de \d+(,\d)? L$/);
  await page.goto('#dieta/fim-do-dia');
- await expect(page.locator('.dv2-agua-v')).toHaveText(/^Faltam \d+(,\d)? L de água$/);
+ await expect(page.locator('.dv2-agua-v')).toHaveText(/^\d+(,\d)? de \d+(,\d)? L$/);
  await expect(page.locator('main')).not.toContainText(/\d ml de água/);
 });

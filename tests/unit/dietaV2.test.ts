@@ -19,14 +19,20 @@ describe('linha de cada refeição (html/r3/01)', () => {
   expect(resumoDasOpcoes([op('A', 'a', 333)])).toBe('cerca de 330 kcal'); // T5.2: sem "1 opção"
   expect(resumoDasOpcoes([])).toBe('Sem opções');
  });
- it('registrada: a opção comida com kcal e proteína; escolhida sem registro: a opção; sem escolha: as duas opções ou o aviso', () => {
+ it('registrada: a opção comida com kcal e proteína; escolhida sem registro: a opção; sem escolha: os nomes das opções', () => {
   const ops = [op('A', 'Iogurte com aveia', 340, 22), op('B', 'Sanduíche', 360, 26)];
   const comido = linhaDaRefeicao(ops, dia({ eaten: { lanche: true }, consumed: { lanche: { key: 'A', name: 'Iogurte com aveia', kcal: 340, p: 22, c: 0, g: 0 } } }), 'lanche');
   expect(comido).toEqual({ titulo: 'Iogurte com aveia', detalhe: '340 kcal · 22 g proteína', registrada: true, escolhida: ops[0] });
   expect(linhaDaRefeicao(ops, dia({ pick: { lanche: 'B' } }), 'lanche')).toEqual({ titulo: 'Sanduíche', detalhe: '360 kcal · 26 g proteína', registrada: false, escolhida: ops[1] });
   expect(linhaDaRefeicao(ops, dia(), 'lanche')).toEqual({ titulo: 'Iogurte com aveia ou sanduíche', detalhe: '2 opções · cerca de 350 kcal', registrada: false, escolhida: null });
   const tres = [...ops, op('C', 'Sopa', 300)];
-  expect(linhaDaRefeicao(tres, dia(), 'jantar').titulo).toBe('Opção do dia ainda não escolhida');
+  expect(linhaDaRefeicao(tres, dia(), 'jantar').titulo).toBe('Iogurte com aveia, sanduíche ou sopa');
+  expect(linhaDaRefeicao([...tres, op('D', 'Omelete', 300)], dia(), 'jantar').titulo).toBe('Iogurte com aveia, sanduíche e mais 2');
+  // Prato com vírgula ou "ou" no nome: separa por ponto, para não misturar os pratos.
+  expect(linhaDaRefeicao([op('A', 'Arroz, feijão e frango', 700), op('B', 'Macarrão com carne', 700)], dia(), 'almoco').titulo).toBe('Arroz, feijão e frango · Macarrão com carne');
+  // Nomes repetidos aparecem uma vez; sem opções, diz isso.
+  expect(linhaDaRefeicao([op('A', 'Sopa', 300), op('B', 'Sopa', 310)], dia(), 'jantar').titulo).toBe('Sopa');
+  expect(linhaDaRefeicao([], dia(), 'jantar').titulo).toBe('Sem opções no cardápio');
  });
  it('"Comi fora": registro com nome e kcal opcional, no mesmo formato da dieta', () => {
   const d = comiOutraCoisa(dia({ pick: { jantar: 'A' } }), 'jantar', '  Pizza ', 800);

@@ -9,7 +9,18 @@
 /* R2 seção 0.1: a página termina acima da barra de abas e, com treino aberto, acima da barra do treino também.
    T5.2: espaço embaixo = distância da barra ao fim da tela + altura da barra + respiro. */
 :root{--abas-fundo:24px;--abas-altura:72px;--abas-respiro:32px}
-body:has(.abas) main#conteudo{padding-bottom:calc(var(--abas-fundo) + var(--abas-altura) + var(--abas-respiro) + env(safe-area-inset-bottom))}
-body:has(.r1-open-workout) main#conteudo{padding-bottom:calc(224px + env(safe-area-inset-bottom))}
+main#conteudo.v2-main{--fim:6.5rem}
+main#conteudo:has(.com-rodape){--fim:16px} /* o rodapé fixo já tem o espaço dele dentro da tela */
+body:has(.abas) main#conteudo{--fim:calc(var(--abas-fundo) + var(--abas-altura) + var(--abas-respiro))}
+body:has(.r1-open-workout) main#conteudo{--fim:224px}
+main#conteudo.v2-main,body:has(.abas) main#conteudo{padding-bottom:calc(var(--fim) + env(safe-area-inset-bottom))}
+/* A página enche só o que sobra acima desse espaço: 100vh mais o espaço fazia tela curta rolar à toa. */
+#conteudo.v2-main :is(.v2-pagina,.ini-pagina){min-height:calc(100dvh - var(--fim) - env(safe-area-inset-bottom))}
+/* "Salvo neste aparelho" ocupa o espaço que já existe embaixo; na linha do texto, aumentava a página e ela pulava. */
+main.v2-main{position:relative}
+.v2-main>.save-status{position:absolute;left:0;right:0;bottom:calc(var(--abas-fundo) + var(--abas-altura) + 8px + env(safe-area-inset-bottom));margin:0;line-height:20px}
+body:has(.r1-open-workout) .v2-main>.save-status{bottom:calc(200px + env(safe-area-inset-bottom))}
+/* O app põe o foco no título ao trocar de tela, para o leitor de tela. Título não é botão: sem contorno. */
+main :is(h1,h2,h3)[tabindex="-1"]:focus,main#conteudo:focus{outline:none}
 html:has(.abas){scroll-padding-bottom:calc(var(--abas-fundo) + var(--abas-altura) + var(--abas-respiro))}
 html:has(.r1-open-workout){scroll-padding-bottom:224px}

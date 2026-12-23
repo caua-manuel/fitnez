@@ -187,12 +187,12 @@ test('#26: abrir duas vezes no dia conta 1; o total aparece em 1 toque; só cont
  await page.reload();
  await expect(semana(page)).toBeVisible();
  await page.getByRole('link', { name: 'Evolução' }).click();
- await expect(uso(page)).toContainText('0 de 7');
- await expect(uso(page)).toContainText('abriu em 1.');
+ await expect(uso(page)).toContainText('0 dos últimos 7 dias');
+ await expect(uso(page)).toContainText('abriu o app em 1 dia.');
  await page.goto('#inicio');
  await page.getByRole('button', { name: 'Hoje não', exact: true }).click();
  await page.goto('#evolucao');
- await expect(uso(page)).toContainText('1 de 7');
+ await expect(uso(page)).toContainText('1 dos últimos 7 dias');
  expect(await aberturas(page)).toEqual({ '2025-12-04': 'icone' });
  expect(fora).toEqual([]);
 });
@@ -205,7 +205,7 @@ test('#26: abertura por lembrete aparece separada e o endereço fica limpo', asy
  await expect.poll(async () => (await aberturas(page))['2025-12-05']).toBe('aviso');
  expect(page.url()).not.toContain('via=');
  await page.goto('#evolucao');
- await expect(uso(page)).toContainText('abriu em 2, 1 por lembrete');
+ await expect(uso(page)).toContainText('abriu o app em 2 dias, 1 por lembrete');
 });
 
 test('#26: app vazio continua nas Boas-vindas e não registra nada', async ({ page }) => {
@@ -351,7 +351,7 @@ test('#34: semana pronta em 5 toques, sem digitar; a primeira atividade custa 1'
 test('#34: sem plano, nenhuma tela mostra treino ou cardápio de exemplo', async ({ page }) => {
  await comecarLeve(page);
  await expect(page.getByRole('region', { name: /^Próxima refeição/ })).toHaveCount(0);
- for (const [rota, texto] of [['#inicio', 'Marque o que você fizer'], ['#treino', 'Você ainda não tem treinos'], ['#dieta', 'Você ainda não tem cardápio']] as const) {
+ for (const [rota, texto] of [['#inicio', 'Marque o que você fizer'], ['#treino', 'Quer um plano de treino?'], ['#dieta', 'Você ainda não tem cardápio']] as const) {
   await page.goto(rota);
   await expect(page.locator('main')).toContainText(texto);
   await expect(page.locator('main')).not.toContainText(/Upper [AB]|Lower( B)? *·|Hoje é|kcal|Ovos, pão/);

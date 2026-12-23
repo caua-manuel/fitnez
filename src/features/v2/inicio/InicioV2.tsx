@@ -14,8 +14,10 @@ import { nomeDoEsporte, semPlanoMontado } from '../../../domain/metaSemana';
 import { openAssistant } from '../../assistente/store';
 import { inicioQueConta } from '../../../domain/planStart';
 import { combinadoPara, diaFechado, responder, type Resposta } from '../../../domain/respostaDoDia';
+import { diaRespondido } from '../../../domain/aberturas';
+import { amanhaPrimeiro } from '../../../domain/proximaRefeicao';
 import { FEEL_VALUES, feelAriaLabel, feelLegend } from '../../../domain/jiujitsu';
-import { DIAS_LONGOS, diaDaSemana, minutosDoTreino } from '../../../domain/treinoV2';
+import { DIAS_LONGOS, diaDaSemana, minutosDoTreino, quandoFoiFeito, ultimoFeito } from '../../../domain/treinoV2';
 import { FREE_SESSION_ID } from '../../../domain/weekStreak';
 import { getWorkout, listWorkouts } from '../../../domain/workoutRecord';
 import { Frango, type FrangoPose } from '../../../ui/Frango';
@@ -106,7 +108,7 @@ function CartaoTreino({ state, id, dia, primeiroDoPlano, onComecarPlano, sugesta
 // ---------- tela ----------
 export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | null }) {
  const { state, commit } = useData();
- const [escolher, setEscolher] = useState(false);
+ const [escolher, setEscolher] = useState<boolean | string>(false); // o texto é o treino sugerido, que não se repete na escolha
  // T5.1 f: antes do início do plano, "Começar treino" confirma o início nesta semana e abre o treino (`id`); sem treino, só confirma.
  const [confirmarInicio, setConfirmarInicio] = useState<{ id: string | null } | null>(null);
  const [reiniciar, setReiniciar] = useState(false);
@@ -133,6 +135,7 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
  const dizer = (resp: Resposta) => void commit((s: StateV3) => { s.history.days[hoje] = responder(s.history.days[hoje], resp); return s; });
  const naoHoje = <button type="button" onClick={() => dizer('nao')}>Hoje não</button>;
  const combinado = combinadoPara(state.history.days, hoje);
+ const quando = (id: string) => { const u = ultimoFeito(state.history.days, id); return u ? ` · ${quandoFoiFeito(u, hoje)}` : ''; };
  const outros = (exceto: string | null) => treinosHoje.filter(w => w.sessionId !== exceto).map(w => <CartaoTreino key={w.sessionId} state={state} id={w.sessionId} dia={hoje} />);
 
  let titulo = saudacao(nome);
@@ -166,7 +169,7 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
    else if (atividadesDoDia(rec).length) conteudo = <button type="button" className="ini-card ini-fechado" aria-haspopup="dialog" onClick={() => setEscolher(true)}>
     <span className="ini-proximo-texto"><span className="ini-proximo-nome">Dia feito.</span><span className="ini-resumo-s">Quer treinar também? Toque para escolher.</span></span><Frango pose="comemorando" size={56} /></button>;
    else if (rec.over && plan.sess[rec.over]) conteudo = <CartaoTreino state={state} id={rec.over} dia={hoje} />;
-   else if (sug.tipo === 'treino') conteudo = <CartaoTreino state={state} id={sug.id} dia={hoje} sugestao={{ dias: sug.dias, adiado: sug.adiado, trocar: () => setEscolher(true), naoHoje }} />;
+   else if (sug.tipo === 'treino') conteudo = <CartaoTreino state={state} id={sug.id} dia={hoje} sugestao={{ dias: sug.dias, adiado: sug.adiado, trocar: () => setEscolher(sug.id), naoHoje }} />;
    else if (sug.tipo === 'sem-treinos') conteudo = <section className="ini-card ini-hoje" aria-label="Plano"><div className="ini-hoje-texto"><span className="ini-chip">E hoje?</span><h2 className="ini-hoje-nome">Marque o que você fizer</h2>
     <span className="ini-linha">Quer um treino pronto, com cargas e séries?</span>
     <div className="ini-respostas"><button type="button" onClick={() => semTreinos ? openAssistant('refazer') : void (window.location.hash = hrefFor({ tab: 'treino', view: 'divisoes' }))}>Montar um treino</button>{naoHoje}</div></div></section>;
@@ -219,6 +222,8 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
   }
  }
 
+ const agora = new Date();
+ const amanha = <Amanha key="amanha" state={state} hoje={hoje} />, refeicao = semTreinos ? null : <ProximaRefeicao key="refeicao" state={state} hoje={hoje} />;
  return <div className="ini-pagina">
   <div className="ini-brilho" aria-hidden="true" />
   <div className="ini">
@@ -228,13 +233,12 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
    <SuaSemana state={state} hoje={hoje} />
    {conteudo}
    <FizOutraCoisa state={state} hoje={hoje} noCartao={noCartao} />
-   <Amanha state={state} hoje={hoje} />
-   {semTreinos ? null : <ProximaRefeicao state={state} hoje={hoje} />}
+   {amanhaPrimeiro({ respondido: diaRespondido(rec), minuto: agora.getHours() * 60 + agora.getMinutes() }) ? <>{amanha}{refeicao}</> : <>{refeicao}{amanha}</>}
   </div>
   {escolher ? <Folha titulo="Treinar hoje" onClose={() => setEscolher(false)}>
    <div className="ini-escolha">
-    {plan.order.filter(id => plan.sess[id]).map(id => <a key={id} className="ini-escolha-item" href={hrefFor({ tab: 'treino', view: 'executar', id, day: hoje })} onClick={() => setEscolher(false)}>
-     <span className="ini-proximo-texto"><span className="ini-proximo-nome">{plan.sess[id]!.name}</span><span className="ini-resumo-s">{plural(plan.sess[id]!.ex.filter(e => plan.ex[e]).length, 'exercício', 'exercícios')}</span></span>{SETA}
+    {plan.order.filter(id => plan.sess[id] && id !== escolher).map(id => <a key={id} className="ini-escolha-item" href={hrefFor({ tab: 'treino', view: 'executar', id, day: hoje })} onClick={() => setEscolher(false)}>
+     <span className="ini-proximo-texto"><span className="ini-proximo-nome">{plan.sess[id]!.name}</span><span className="ini-resumo-s">{plural(plan.sess[id]!.ex.filter(e => plan.ex[e]).length, 'exercício', 'exercícios')}{quando(id)}</span></span>{SETA}
     </a>)}
     <a className="ini-escolha-item" href={hrefFor({ tab: 'treino', view: 'detalhe', id: FREE_SESSION_ID })} onClick={() => setEscolher(false)}>
      <span className="ini-proximo-texto"><span className="ini-proximo-nome">Treino livre</span><span className="ini-resumo-s">Você escolhe os exercícios</span></span>{SETA}

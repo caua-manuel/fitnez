@@ -9,7 +9,7 @@ import { showToast } from '../../../ui/UndoToast';
 import { BotaoVoltar } from '../../../ui/v2/v2';
 import { visibleMeals } from '../../dieta/dietData';
 import { useDietDay } from '../../dieta/useDietDay';
-import { AnelAgua, NOME, litros as litrosL, litrosTexto } from './comum';
+import { AnelAgua, NOME, litrosTexto } from './comum';
 
 // Fim do dia (html/r3/05): aberto pelo lembrete das 20h30 (#dieta/fim-do-dia). Um toque registra a refeição com a
 // opção tocada; "Comi fora" registra na hora, sem calorias (issue #29). A lista é a das refeições sem registro quando a tela abriu.
@@ -18,7 +18,7 @@ export function FimDoDia({ dia }: { dia: DayIso }) {
  const { dd, catalog, type, target, update, mark, unmark, snapshotMeal, restoreMeal } = useDietDay(dia);
  const [lista] = useState<MealKey[]>(() => visibleMeals(catalog).filter(m => !dd.eaten[m]));
  if (!state) return null;
- const faltam = lista.filter(m => !dd.eaten[m]).length;
+ const abertas = lista.filter(m => !dd.eaten[m]).length;
  const tocar = (m: MealKey, o: DietOption, nome: string) => {
   const foto = snapshotMeal(m);
   if (dd.eaten[m] && dd.consumed?.[m]?.key === o.key) { unmark(m); showToast(`${NOME[m]}: registro desfeito`, () => restoreMeal(m, foto)); return; }
@@ -26,7 +26,7 @@ export function FimDoDia({ dia }: { dia: DayIso }) {
   showToast(`${NOME[m]}: ${nome}`, () => restoreMeal(m, foto));
  };
  const comiFora = (m: MealKey) => { const foto = snapshotMeal(m); update(d => comiOutraCoisa(d, m, '', null)); showToast(`${NOME[m]}: registrado`, () => restoreMeal(m, foto)); };
- const litros = dd.water * 0.5, falta = Math.max(0, Math.round((target.waterL - litros) * 1000));
+ const litros = dd.water * 0.5;
  const maisAgua = () => { const antes = dd.water; update(d => ({ ...d, water: d.water + 1 })); showToast('Água: + 500 ml', () => update(d => ({ ...d, water: antes }))); };
 
  return <div className="v2-pagina dv2">
@@ -35,8 +35,8 @@ export function FimDoDia({ dia }: { dia: DayIso }) {
    <div className="v2-topo"><BotaoVoltar href={hrefFor({ tab: 'dieta' })} label="Voltar para a Dieta" /><span className="v2-topo-espaco" /></div>
    <div className="dv2-fim-cabeca">
     <Frango pose="refeicao" size={130} alt="Frango satisfeito com uma tigela de comida" />
-    <h1 className="dv2-fim-h">{faltam === 0 ? 'Dia anotado' : faltam === 1 ? 'Falta 1 refeição' : `Faltam ${faltam} refeições`}</h1>
-    <span className="dv2-mudo dv2-fim-sub">{faltam === 0 ? 'Todas as refeições de hoje estão registradas.' : 'Toque no que você comeu. Leva 10 segundos.'}</span>
+    <h1 className="dv2-fim-h">{abertas ? 'O que você comeu hoje?' : 'Dia anotado'}</h1>
+    <span className="dv2-mudo dv2-fim-sub">{abertas ? 'Toque só no que quiser anotar.' : 'Todas as refeições de hoje estão registradas.'}</span>
    </div>
    {lista.map(m => <section key={m} className="dv2-card dv2-fim-ref" aria-label={NOME[m]}>
     <h2 className="dv2-fim-nome">{NOME[m]} · {HORARIO[m]}</h2>
@@ -47,7 +47,7 @@ export function FimDoDia({ dia }: { dia: DayIso }) {
    </section>)}
    <section className="dv2-card dv2-agua" aria-label="Água">
     <AnelAgua litros={litros} meta={target.waterL} size={40} />
-    <span className="dv2-agua-texto"><span className="dv2-agua-v">{falta > 0 ? `Faltam ${litrosL(falta / 1000)} de água` : 'Meta de água batida'}</span><span className="dv2-mudo dv2-p num">{litrosTexto(litros)} de {litrosTexto(target.waterL)} L</span></span>
+    <span className="dv2-agua-texto"><span className="dv2-agua-v">{litrosTexto(litros)} de {litrosTexto(target.waterL)} L</span><span className="dv2-mudo dv2-p">{litros < target.waterL ? 'Água' : 'Meta de água batida'}</span></span>
     <button type="button" className="dv2-btn-agua" onClick={maisAgua}>+ 500 ml</button>
    </section>
   </div>

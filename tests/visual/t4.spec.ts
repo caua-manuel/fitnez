@@ -13,7 +13,7 @@ const TELAS: { nome: string; ref: string; quando: Date; backup: string; rota: st
   preparar: async p => { await p.getByRole('radio', { name: /Iogurte com aveia/ }).click(); await expect(p.getByRole('radio', { name: /Iogurte com aveia/ })).toHaveAttribute('aria-checked', 'true'); } },
  { nome: 'GerenciarOpcoes', ref: 'r3/03-GerenciarOpcoes', quando: DATA_DIETA, backup: backupT4({ editada: true }), rota: '#dieta/lanche/gerenciar?opcao=A', titulo: 'Editar opção' },
  { nome: 'Metas', ref: 'r3/04-Metas', quando: DATA_DIETA, backup: backupT4(), rota: '#dieta/metas', titulo: 'Metas de dieta' },
- { nome: 'FimDoDia', ref: 'r3/05-FimDoDia', quando: DATA_FIM_DO_DIA, backup: backupT4({ copos: 4 }), rota: '#dieta/fim-do-dia', titulo: 'Faltam 2 refeições' },
+ { nome: 'FimDoDia', ref: 'r3/05-FimDoDia', quando: DATA_FIM_DO_DIA, backup: backupT4({ copos: 4 }), rota: '#dieta/fim-do-dia', titulo: 'O que você comeu hoje?' },
 ];
 
 

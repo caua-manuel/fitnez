@@ -66,8 +66,8 @@ test('aviso sobre o backup aparece no Perfil', async ({ page }) => {
  // T5.6: o Perfil só abre com plano; antes, um plano sintético restaurado nas Boas-vindas.
  await importBackup(page, backupFile());
  await page.goto('#perfil');
- await page.locator('#backup-cabeca').click();
- await expect(page.getByText('O backup é um arquivo de texto com todos os seus dados de saúde. Guarde em lugar seguro.')).toBeVisible();
+ await page.getByRole('button', { name: /^Fazer backup(?! agora)/ }).click();
+ await expect(page.getByRole('dialog', { name: 'Fazer backup' }).getByText('O backup é um arquivo de texto com todos os seus dados de saúde. Guarde em lugar seguro.')).toBeVisible();
 });
 
 test('capturas da tela de recuperação', async ({ page }) => {

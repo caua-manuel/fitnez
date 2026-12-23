@@ -5,7 +5,7 @@ import { isDemo } from '../../../app/demo';
 import { hrefFor } from '../../../app/router';
 import type { DayIso } from '../../../domain/calendar';
 import { linhaDoEstagio } from '../../../domain/frango';
-import { metaDaSemana } from '../../../domain/metaSemana';
+import { metaDaSemana, semPlanoMontado } from '../../../domain/metaSemana';
 import { SuaSemanaPerfil } from './SuaSemanaPerfil';
 import { resumoDaSemana, semanaDeAtividades } from '../../../domain/semanaAtividades';
 import { shouldShowBackupReminder } from '../../../domain/userData';
@@ -16,14 +16,14 @@ import { Folha, IconeV2 } from '../../../ui/v2/v2';
 import { openAssistant } from '../../assistente/store';
 import { ApagarDados } from '../../perfil/ApagarDados';
 import { exportacao } from '../../perfil/exportar';
-import { PerfilMais } from '../../perfil/Perfil';
+import { LinhasDoPlano, PerfilMais, PerfilVoce, RestaurarBackup } from '../../perfil/Perfil';
 import { todayIso } from '../../treino/util';
 import { gravarComida, mostraComida } from '../inicio/comidaNoInicio';
 import { progressoDoFrango } from '../evolucao/progresso';
 import './perfil-v2.css';
 
 // Perfil do redesenho v2 (T5, html/r4/04): cabeçalho com o Frango e a semana, Plano, Lembretes, Aparência, Seus dados
-// e o texto de privacidade. O que o Perfil antigo tinha e o desenho não mostra fica na seção "Mais", no fim.
+// e o texto de privacidade. "Você" (dados da pessoa) e o que é do plano ou dos dados ficam no grupo do assunto; "Mais" guarda só o resto.
 
 const LembretesPush = import.meta.env.VITE_PUSH_URL && import.meta.env.VITE_PUSH_PUBLIC_KEY
  ? lazy(() => import('../../perfil/LembretesPush'))
@@ -101,12 +101,15 @@ export default function PerfilV2({ offlineStatus }: { offlineStatus: string }) {
 
    <Grupo id="pv2-plano" titulo="Plano">
     <button type="button" className="pv2-linha" aria-haspopup="dialog" onClick={() => setFolha('semana')}><Texto titulo="Sua semana" sub={`Meta de ${metaDaSemana(state.settings, hoje)} por semana, e o que você faz`} /><Seta /></button>
+    <LinhasDoPlano />
     <button type="button" className="pv2-linha" onClick={() => openAssistant('refazer')}>
      {state.settings.onboarding ? <Texto titulo="Refazer meu plano" sub="Responder as perguntas de novo" /> : <Texto titulo="Montar meu plano" sub="Responder algumas perguntas" />}<Seta />
     </button>
     <a className="pv2-linha" href={hrefFor({ tab: 'treino', view: 'divisoes' })}><Texto titulo="Eu mesmo monto" sub="Escolher exercícios e dias" /><Seta /></a>
-    {demo ? null : <a className="pv2-linha" href={hrefFor({ tab: 'perfil', view: 'compartilhar' })}><Texto titulo="Compartilhar plano" sub="Gerar link para um amigo" /><Seta /></a>}
+    {demo || semPlanoMontado(state.settings) ? null : <a className="pv2-linha" href={hrefFor({ tab: 'perfil', view: 'compartilhar' })}><Texto titulo="Compartilhar plano" sub="Gerar link para um amigo" /><Seta /></a>}
    </Grupo>
+
+   <PerfilVoce />
 
    <Grupo id="pv2-lembretes" titulo="Lembretes">
     {LembretesPush && !demo ? <Suspense fallback={null}><LembretesPush locked={locked} /></Suspense> : <>
@@ -127,12 +130,13 @@ export default function PerfilV2({ offlineStatus }: { offlineStatus: string }) {
       {TEMAS.map(([valor, rotulo]) => <button key={valor} type="button" aria-pressed={tema === valor} disabled={locked} onClick={() => setTema(valor)}>{rotulo}</button>)}
      </div>
     </div>
-    <div className="pv2-linha"><Texto titulo="Próxima refeição no Início" sub="Neste aparelho" id="pv2-comida" />
-     <button type="button" role="switch" className="pv2-switch" aria-checked={comida} aria-labelledby="pv2-comida" onClick={() => { gravarComida(!comida); setComida(!comida); }} /></div>
+    {semPlanoMontado(state.settings) ? null : <div className="pv2-linha"><Texto titulo="Próxima refeição no Início" sub="Neste aparelho" id="pv2-comida" />
+     <button type="button" role="switch" className="pv2-switch" aria-checked={comida} aria-labelledby="pv2-comida" onClick={() => { gravarComida(!comida); setComida(!comida); }} /></div>}
    </Grupo>
 
    <Grupo id="pv2-dados" titulo="Seus dados">
-    <button type="button" className="pv2-linha" aria-haspopup="dialog" disabled={demo} onClick={() => setFolha('backup')}><Texto titulo="Fazer backup" sub={demo ? 'Indisponível na demonstração' : ultimoBackup(protection?.lastBackupGeneratedAt, hoje)} /><Seta /></button>
+    <button type="button" className="pv2-linha" aria-haspopup="dialog" disabled={demo} onClick={() => setFolha('backup')}><Texto titulo="Fazer backup" sub={demo ? 'Indisponível na demonstração. Saia para usar com seus dados.' : ultimoBackup(protection?.lastBackupGeneratedAt, hoje)} /><Seta /></button>
+    {demo ? null : <RestaurarBackup />}
     <button type="button" className="pv2-linha" aria-haspopup="dialog" onClick={() => setFolha('csv')}><Texto titulo="Exportar planilha (CSV)" /><Seta /></button>
     {demo ? null : <ApagarDados onDownloadBackup={() => exportBackup(false)} gatilho={(abrir, ocupado) =>
      <button type="button" className="pv2-linha" aria-haspopup="dialog" disabled={ocupado} onClick={abrir}><Texto titulo="Apagar todos os dados" sub="Não dá para desfazer" perigo /><Seta /></button>} />}
@@ -151,7 +155,7 @@ export default function PerfilV2({ offlineStatus }: { offlineStatus: string }) {
    <dl className="pv2-datas"><div><dt>Último backup gerado</dt><dd>{formatInstant(protection?.lastBackupGeneratedAt)}</dd></div><div><dt>Último backup confirmado</dt><dd>{formatInstant(protection?.lastBackupConfirmedAt)}</dd></div></dl>
    <p className="pv2-sub">Gerar ou copiar o arquivo não confirma que ele foi guardado. Confirme somente depois de conferir sua cópia.</p>
    <button type="button" className="v2-btn-contorno pv2-largo" disabled={locked || !protection?.lastBackupGeneratedAt} onClick={() => void run(() => repository.confirmBackup({ expectedRevision: state.revision }), 'Backup confirmado. O lembrete volta em 7 dias.')}>Já guardei o backup</button>
-   <p className="pv2-sub">Para restaurar um backup, use “Backup e restauração”, em Mais, no fim do Perfil.</p>
+   <p className="pv2-sub">Para trazer os dados de volta, use “Restaurar um backup”, logo abaixo no Perfil.</p>
   </Folha> : null}
   {folha === 'semana' ? <SuaSemanaPerfil state={state} hoje={hoje} onClose={() => setFolha(null)} /> : null}
   {folha === 'csv' ? <Folha titulo="Exportar planilha (CSV)" onClose={() => setFolha(null)}>

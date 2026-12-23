@@ -110,8 +110,8 @@ function Evolucao() {
    </a>
    <section className="ev2-card ev2-uso" aria-labelledby="ev2-uso-t">
     <h2 className="ev2-15" id="ev2-uso-t">Dias no app</h2>
-    <p className="ev2-15">Últimos 7 dias: <strong>{uso7.sozinho} de 7</strong> por conta própria, com resposta ao “E hoje?”.</p>
-    <p className="ev2-mudo ev2-12">Últimos 28 dias: abriu em {uso28.abertos}{uso28.porAviso ? `, ${uso28.porAviso} por lembrete` : ''}. Fica só neste aparelho.</p>
+    <p className="ev2-15">Você entrou e respondeu ao “E hoje?” sem lembrete em <strong>{uso7.sozinho} dos últimos 7 dias</strong>.</p>
+    <p className="ev2-mudo ev2-12">Nos últimos 28 dias, abriu o app em {uso28.abertos} {uso28.abertos === 1 ? 'dia' : 'dias'}{uso28.porAviso ? `, ${uso28.porAviso} por lembrete` : ''}. Fica só neste aparelho.</p>
    </section>
   </div>
  </div>;

@@ -49,6 +49,9 @@ export function fizMais(rows: readonly SetEntry[], ex: Exercise, week: number): 
  return rows.map(r => pode(r) ? { ...r, reps: String(parseNumber(r.reps)! + 1) } : { ...r });
 }
 
+/** " · 20 kg" na lista. No peso do corpo sem carga extra não há o que mostrar ("0 kg" parecia erro). */
+export const cargaTexto = (kg: string | null, ex: Exercise): string => !kg || ex.m === 's' || (ex.m !== 'kg' && !parseNumber(kg)) ? '' : ` · ${kg} kg`;
+
 /** Passo dos botões − e +: o mesmo aumento que a progressão já usa (2,5 kg; 5 kg em pernas). */
 export function passoDaCarga(kg: string, sentido: 1 | -1, pernas: boolean): string {
  const n = Math.max(0, (parseNumber(kg) ?? 0) + sentido * incrementoDeCarga(pernas));

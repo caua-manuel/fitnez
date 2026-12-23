@@ -56,16 +56,17 @@ function MeuPlano() {
  const feitoHoje = new Set(listWorkouts(state.history.days[hoje]).filter(w => w.status === 'done').map(w => w.sessionId));
  // T5.5: treino que caiu antes do início do plano nesta semana: "na próxima <dia>" em vez de "ainda não feito".
  const quando = (id: string) => { const ult = ultimoFeito(state.history.days, id); return ult ? quandoFoiFeito(ult, hoje) : naProximaVez(dias.flatMap((d, i) => d === id ? [i] : []), hoje, primeiroDia) ?? quandoFoiFeito(ult, hoje); };
+ const criar = () => definirRascunho(rascunhoProprio(perfilDe(state)));
  const nomeMenu = menu ? plan.sess[menu]?.name ?? '' : '';
  return <>
-  <div className="tm-semana">
+  {ids.length === 0 && !dias.some((_, i) => atividadeCurta(sched[i])) ? null : <div className="tm-semana">
    <span className="tm-semana-rotulo">Sua semana · {plural(treinosNaSemana, 'treino', 'treinos')}</span>
    <div className="tm-dias">
     {dias.map((id, i) => { const at = id ? null : atividadeCurta(sched[i]); return <span key={i} className={`tm-dia${id ? ' tem' : at ? ' atividade' : ''}${i === diaHoje ? ' hoje' : ''}`} role="img" aria-label={`${DIAS_LONGOS[i]}: ${id ? plan.sess[id]!.name : at ? at.longo : 'sem treino'}`}>
      <span className="tm-dia-letra" aria-hidden="true">{LETRA_DIA[i]}</span><span className="tm-dia-nome" aria-hidden="true">{id ? nomeCurto(plan.sess[id]!.name) : at ? at.curto : '–'}</span>
     </span>; })}
    </div>
-  </div>
+  </div>}
   {ids.map(id => {
    const s = plan.sess[id]!, eHoje = id === idHoje;
    const min = minutosDoTreino(plan, id);
@@ -80,7 +81,7 @@ function MeuPlano() {
     <button type="button" className="tm-mais" aria-label={`Mais opções de ${s.name}`} onClick={() => setMenu(id)}><span aria-hidden="true">⋮</span></button>
    </div>;
   })}
-  {ids.length === 0 ? <div className="tm-vazio"><p>Você ainda não tem treinos. Responda algumas perguntas, escolha uma divisão pronta ou monte a sua.</p><button type="button" className="v2-btn" onClick={() => openAssistant('refazer')}>Montar meu plano</button></div> : null}
+  {ids.length === 0 ? <div className="tm-card tm-comecar"><p className="tm-card-nome">Quer um plano de treino?</p><p>Responda algumas perguntas e receba os treinos prontos. Ou escolha outro caminho abaixo.</p><button type="button" className="v2-btn" onClick={() => openAssistant('refazer')}>Montar meu plano</button></div> : null}
   <a className="tm-card tm-divisoes" href={hrefFor({ tab: 'treino', view: 'divisoes' })}>
    <span className="tm-divisoes-texto">
     <span className="tm-card-nome">Divisões prontas</span>
@@ -91,9 +92,9 @@ function MeuPlano() {
   </a>
   <div className="tm-botoes">
    <a className="tm-livre" href={hrefFor({ tab: 'treino', view: 'detalhe', id: FREE_SESSION_ID })}>Treino livre</a>
-   <a className="tm-novo" href={hrefFor({ tab: 'treino', view: 'novo' })} onClick={() => limparEdicao(null)}>+ Novo treino</a>
+   {ids.length ? <a className="tm-novo" href={hrefFor({ tab: 'treino', view: 'novo' })} onClick={() => limparEdicao(null)}>+ Novo treino</a> : <a className="tm-novo" href={hrefFor({ tab: 'treino', view: 'criar' })} onClick={criar}>Criar a minha</a>}
   </div>
-  <a className="tm-criar" href={hrefFor({ tab: 'treino', view: 'criar' })} onClick={() => definirRascunho(rascunhoProprio(perfilDe(state)))}>Criar minha divisão</a>
+  {ids.length ? <a className="tm-criar" href={hrefFor({ tab: 'treino', view: 'criar' })} onClick={criar}>Criar minha divisão</a> : null}
   {menu ? <MenuAcoes titulo={nomeMenu} onClose={() => setMenu(null)} acoes={[
    { label: 'Editar', onClick: () => { limparEdicao(menu); window.location.hash = hrefFor({ tab: 'treino', view: 'editar', id: menu }); } },
    { label: 'Duplicar', onClick: () => void duplicate(menu) },
