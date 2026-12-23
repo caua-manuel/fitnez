@@ -231,6 +231,7 @@ test('#29: com a Dieta aberta, "Comi fora" registra em 1 toque, sem 0 kcal, e d�
  await expect(page.locator('main')).not.toContainText(/compens|comeu pouco|comeu menos/i);
  await page.getByRole('button', { name: 'Desfazer' }).click();
  await expect(page.getByRole('button', { name: 'Comi fora: jantar' })).toBeVisible();
+});
 
 // Regressão: o registro de abertura gravava entre o plano e o cardápio do primeiro acesso. Com a máquina lenta, as leituras
 // se cruzavam e o cardápio era recusado por conflito. A ordem certa é plano, cardápio e só então a abertura.
