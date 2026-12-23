@@ -1,6 +1,7 @@
 // V2 da semana (issues #22 em diante). Relógio e dados do desenho da T2: quinta, 4/12/2025, com segunda e terça feitas.
 import { expect, test, type Page } from '@playwright/test';
 import { DATA_QUINTA, backupT2 } from '../fixtures/desenho/t2';
+import { responderT3 } from '../fixtures/desenho/t3';
 import { readDb } from './support/adr011';
 import { abrirImportacao } from './support/importacao';
 
@@ -230,6 +231,27 @@ test('#29: com a Dieta aberta, "Comi fora" registra em 1 toque, sem 0 kcal, e d�
  await expect(page.locator('main')).not.toContainText(/compens|comeu pouco|comeu menos/i);
  await page.getByRole('button', { name: 'Desfazer' }).click();
  await expect(page.getByRole('button', { name: 'Comi fora: jantar' })).toBeVisible();
+
+// Regressão: o registro de abertura gravava entre o plano e o cardápio do primeiro acesso. Com a máquina lenta, as leituras
+// se cruzavam e o cardápio era recusado por conflito. A ordem certa é plano, cardápio e só então a abertura.
+test('#26: no primeiro acesso, a abertura só é gravada depois do plano e do cardápio', async ({ page }) => {
+ await page.addInitScript(() => {
+  const w = window as unknown as { __ordem: { abertura: boolean; cardapio: boolean }[] }, orig = IDBObjectStore.prototype.put;
+  w.__ordem = [];
+  IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...a: Parameters<typeof orig>) {
+   if (this.name === 'state') w.__ordem.push({ abertura: Boolean(a[0].meta.aberturas), cardapio: Boolean(a[0].catalog.diet.jantar?.[0]?.foods) });
+   return orig.apply(this, a);
+  };
+ });
+ await page.goto('./');
+ await page.getByRole('button', { name: /^Montar meu plano/ }).click();
+ await responderT3(page);
+ await page.getByRole('button', { name: 'Começar', exact: true }).click();
+ await expect(page).toHaveURL(/#inicio$/);
+ await expect.poll(async () => Object.values((await readDb(page)).meta.aberturas ?? {})).toEqual(['icone']);
+ const ordem = await page.evaluate(() => (window as unknown as { __ordem: { abertura: boolean; cardapio: boolean }[] }).__ordem);
+ expect(ordem.filter(g => g.abertura && !g.cardapio)).toEqual([]);
+ await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
 // ---------- #30: próxima refeição ----------
