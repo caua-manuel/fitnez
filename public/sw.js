@@ -54,30 +54,17 @@ self.addEventListener('message', event => {
   event.waitUntil(exerciseJob);
  }
 });
+// Os textos vêm prontos do aparelho (src/domain/pushSummary.ts), um por dia. Sem texto para hoje, um aviso curto e sem cobrança.
 function notificationForPush(type, summary, day) {
  if (type === 'teste') return { body: 'Lembretes ativados', route: '#perfil', tag: 'lembrete-teste' };
- if (type === 'treino') {
-  let body = 'Hora do treino de hoje.';
-  const workouts = summary?.workouts;
-  if (Array.isArray(workouts) && workouts.length === 7 && workouts.every(name => name === null || typeof name === 'string')) {
-   const weekday = (new Date(day + 'T12:00:00Z').getUTCDay() + 6) % 7;
-   const override = summary.todayWorkout;
-   const name = override?.day === day && typeof override.name === 'string' ? override.name : workouts[weekday];
-   body = name ? `Hoje é ${name}. Toque para começar.` : 'Hoje é dia de descanso. Que tal alongar 10 minutos?';
-  }
-  return { body, route: '#treino/_/hoje', tag: 'lembrete-treino' };
- }
+ const texto = value => typeof value === 'string' && value.length > 0 && value.length <= 180 ? value : null;
+ const dias = summary?.v === 2 ? summary : null;
+ if (type === 'treino') return { body: texto(dias?.treino?.[day]) ?? 'Abra para ver a sugestão de hoje.', route: '#inicio', tag: 'lembrete-treino' };
  if (type === 'dieta') {
-  let body = 'Hora de anotar a comida.';
-  const diet = summary?.diet;
-  if (diet?.day === day && Number.isInteger(diet.pending) && diet.pending >= 0 && diet.pending <= 5) {
-   if (diet.pending === 1) body = 'Falta 1 refeição para anotar hoje.';
-   else if (diet.pending > 1) body = `Faltam ${diet.pending} refeições para anotar hoje.`;
-   else body = 'Dieta do dia anotada. Bom trabalho!';
-  }
-  // T4 (redesenho v2): o lembrete das 20h30 abre o Fim do dia (html/r3/05).
-  return { body, route: '#dieta/fim-do-dia', tag: 'lembrete-dieta' };
+  const item = dias?.dieta?.[day], meal = ['cafe', 'almoco', 'lanche', 'pos', 'jantar'].includes(item?.meal) ? item.meal : null;
+  return { body: texto(item?.body) ?? 'Abra para ver as opções da próxima refeição.', route: meal ? '#dieta/' + meal : '#dieta', tag: 'lembrete-dieta' };
  }
+ if (type === 'semana') return { body: texto(dias?.semana?.[day]) ?? 'Sua semana está pronta para ver.', route: '#inicio', tag: 'lembrete-semana' };
  return { body: 'Abra o Fitnez para ver seus lembretes.', route: '#inicio', tag: 'lembrete-fitnez' };
 }
 
@@ -86,7 +73,7 @@ self.addEventListener('push', event => {
   let type, summary;
   try {
    type = event.data?.text();
-   if (type === 'treino' || type === 'dieta') {
+   if (type === 'treino' || type === 'dieta' || type === 'semana') {
     const cached = await caches.match(BASE + '__push-summary', { cacheName: 'fitnez:push-summary:' + BASE });
     summary = await cached?.json();
    }

@@ -109,7 +109,7 @@ function validatePush(push: unknown) {
  for (const times of push.hours === undefined ? [push.times] : [push.times, push.hours]) {
   object(times, 'Horários dos lembretes');
   for (const [kind, value] of Object.entries(times)) {
-   if ((kind !== 'treino' && kind !== 'dieta') || typeof value !== 'string' || !/^(?:[01]\d|2[0-3]):(?:00|15|30|45)$/.test(value)) fail('Horário de lembrete inválido.');
+   if ((kind !== 'treino' && kind !== 'dieta' && kind !== 'semana') || typeof value !== 'string' || !/^(?:[01]\d|2[0-3]):(?:00|15|30|45)$/.test(value)) fail('Horário de lembrete inválido.');
   }
  }
  if (Object.keys(push.times).length && !push.code) fail('Lembretes ativos sem código.');

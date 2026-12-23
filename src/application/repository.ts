@@ -24,7 +24,7 @@ export interface DayRecord extends Payload { log?: Record<string, Payload[]>; do
  acts?: Partial<Record<'gym'|'bjj'|'volei'|'esporte'|'cond', boolean>>;
  /** ADR 026 (issue #25), opcionais: resposta ao "E hoje?" e o que ficou combinado para o dia seguinte. */
  resp?: 'nao' | 'vou'; amanha?: 'academia' | 'bjj' | 'volei' | 'esporte' | 'nao' }
-export type ReminderType = 'treino' | 'dieta';
+export type ReminderType = 'treino' | 'dieta' | /** Resumo da semana, no domingo (issue #32). */ 'semana';
 export type ReminderTimes = Partial<Record<ReminderType, string>>;
 export interface PushSettings { code?: string; times: ReminderTimes; hours?: ReminderTimes }
 export interface StateV3 extends Payload {

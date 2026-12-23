@@ -1,6 +1,6 @@
 import type { ReminderTimes } from '../application/repository';
 import { localDayOf } from '../domain/planStart';
-import { lojaDoAparelho } from './renovarLembrete';
+import { lojaDoAparelho, temLembrete } from './renovarLembrete';
 
 const url = import.meta.env.VITE_PUSH_URL;
 const publicKey = import.meta.env.VITE_PUSH_PUBLIC_KEY;
@@ -26,10 +26,10 @@ async function pushManager(): Promise<PushManager> {
  return registration.pushManager;
 }
 
-export async function savePush(code: string, times: ReminderTimes, wasActive: boolean) {
+export async function savePush(code: string, times: ReminderTimes, wasActive: boolean, pausa?: string) {
  const manager = await pushManager();
  let subscription = await manager.getSubscription();
- if (!times.treino && !times.dieta) {
+ if (!temLembrete(times)) {
   try {
    await call('DELETE', '/v1/inscricao', code);
   } finally {
@@ -45,9 +45,11 @@ export async function savePush(code: string, times: ReminderTimes, wasActive: bo
   await call('PUT', '/v1/inscricao', code, {
    subscription: { endpoint, keys: { p256dh: keys?.p256dh, auth: keys?.auth } },
    tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
-   ...times,
+   // Só horários e uma data; nada de treino, comida ou motivo. O resumo vai sempre no domingo (dia 6, com segunda = 0).
+   ...(times.treino ? { treino: times.treino } : {}), ...(times.dieta ? { dieta: times.dieta } : {}), ...(times.semana ? { semana: `6 ${times.semana}` } : {}),
+   ...(pausa && times.treino ? { treinoQuietoAte: pausa } : {}),
   });
-  lojaDoAparelho.gravar(localDayOf(Date.now())); // qualquer gravação aceita já conta como a renovação do dia (issue #31)
+  lojaDoAparelho.gravar({ dia: localDayOf(Date.now()), ...(pausa ? { pausa } : {}) }); // qualquer gravação aceita já conta como a renovação do dia (issue #31)
  } catch (error) {
   if (!wasActive) await subscription.unsubscribe().catch(() => undefined);
   throw error;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useData } from '../../../app/DataProvider';
 import { hrefFor } from '../../../app/router';
@@ -37,6 +37,8 @@ export interface Atualizacao { aplicar: () => void; ocupado: boolean }
 const SETA = <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>;
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 const ddmm = (d: DayIso) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+
+const AvisosPausados = import.meta.env.VITE_PUSH_URL && import.meta.env.VITE_PUSH_PUBLIC_KEY ? lazy(() => import('./AvisosPausados')) : null;
 
 // ---------- topo, atualização e semana ----------
 function Topo({ hoje, titulo }: { hoje: DayIso; titulo: string }) {
@@ -214,6 +216,7 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
   <div className="ini">
    <Topo hoje={hoje} titulo={titulo} />
    {atualizacao ? <FaixaAtualizacao atualizacao={atualizacao} /> : null}
+   {AvisosPausados && state.settings.notifications?.push?.code ? <Suspense fallback={null}><AvisosPausados state={state} hoje={hoje} /></Suspense> : null}
    <SuaSemana state={state} hoje={hoje} />
    {conteudo}
    <FizOutraCoisa state={state} hoje={hoje} noCartao={noCartao} />

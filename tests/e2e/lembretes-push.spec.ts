@@ -56,13 +56,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
    await importBackup(page, backupFile());
    // Abertura limpa no Perfil (sem o foco do título da troca de tela, que vem depois de restaurar).
    await page.goto('#perfil'); await page.reload();
-   const treino = page.getByRole('switch', { name: 'Treino do dia' });
-   const dieta = page.getByRole('switch', { name: 'Anotar a comida' });
-   const horario = page.getByRole('combobox', { name: 'Horário de Treino do dia' });
+   const treino = page.getByRole('switch', { name: 'Treino', exact: true });
+   const dieta = page.getByRole('switch', { name: 'Próxima refeição', exact: true });
+   const semana = page.getByRole('switch', { name: 'Resumo da semana' });
+   const horario = page.getByRole('combobox', { name: 'Horário de Treino', exact: true });
    await expect(treino).toHaveAttribute('aria-checked', 'false');
    await expect(dieta).toHaveAttribute('aria-checked', 'false');
    await expect(horario).toHaveValue('10:00');
-   await expect(page.getByRole('combobox', { name: 'Horário de Anotar a comida' })).toHaveValue('20:30');
+   await expect(page.getByRole('combobox', { name: 'Horário de Próxima refeição' })).toHaveValue('11:30');
    await treino.focus();
    await expect(treino).toBeFocused();
    await page.keyboard.press('Space');
@@ -78,6 +79,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
    await treino.click();
    await expect(treino).toHaveAttribute('aria-checked', 'false');
    expect(calls.at(-1)?.body?.treino).toBeUndefined();
+   // Issue #32: o resumo vai no domingo; o corpo só tem inscrição, fuso, horários e uma data.
+   await semana.click();
+   await expect(semana).toHaveAttribute('aria-checked', 'true');
+   await expect.poll(() => calls.at(-1)?.body?.semana).toBe('6 19:00');
+   await semana.click();
+   await expect(semana).toHaveAttribute('aria-checked', 'false');
+   for (const c of calls) expect(Object.keys(c.body ?? {}).filter(k => !['subscription', 'tz', 'treino', 'dieta', 'semana', 'treinoQuietoAte'].includes(k))).toEqual([]);
    const sendTest = page.getByRole('button', { name: 'Enviar teste' });
    await sendTest.click();
    await expect(page.getByRole('status').filter({ hasText: 'Teste enviado' })).toBeVisible();
@@ -85,8 +93,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
    const section = page.getByRole('group', { name: 'Lembretes diários' });
    await section.scrollIntoViewIfNeeded();
    // Perfil v2 (T5): cada linha tem horário e depois o interruptor; o Tab chega em "Enviar teste" a partir do interruptor
-   // de "Anotar a comida" (antes, a partir do horário). Achado na publicação: localmente este teste fica pulado.
-   await dieta.focus();
+   // da última linha (antes, a partir do horário). Achado na publicação: localmente este teste fica pulado.
+   await semana.focus();
    await page.keyboard.press('Tab');
    await expect(sendTest).toBeFocused();
    await expect(sendTest).toHaveCSS('outline-style', 'solid');
@@ -118,7 +126,7 @@ test('service worker lê o resumo local atualizado e mostra o lembrete', async (
  // T5.6: o Perfil só abre com plano (sem plano, o app fica nas Boas-vindas); antes, um plano sintético.
  await importBackup(page, backupFile());
  await page.goto('#perfil');
- const dieta = page.getByRole('switch', { name: 'Anotar a comida' });
+ const dieta = page.getByRole('switch', { name: 'Próxima refeição', exact: true });
  await dieta.click();
  await expect(dieta).toHaveAttribute('aria-checked', 'true');
 
@@ -127,14 +135,13 @@ test('service worker lê o resumo local atualizado e mostra o lembrete', async (
   const response = await caches.match(path + '__push-summary', { cacheName: 'fitnez:push-summary:' + path });
   return response?.json();
  });
- await expect.poll(async () => (await readSummary())?.diet.pending).toBe(5);
- const day = (await readSummary()).diet.day;
+ const day = await page.evaluate(() => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); });
+ await expect.poll(async () => (await readSummary())?.dieta[day]?.body).toMatch(/^Almoço: arroz, feijão e frango/);
+ // Almoço registrado: o texto do dia passa para o lanche. Lembrete desligado não tem texto.
  const backup = backupFile({ [day]: { diet: { eaten: { cafe: true, almoco: true } } } });
- const workout = backup.state.catalog.plan.sess.UA;
- workout.name = 'Treino atualizado';
  await importBackup(page, backup);
- await expect.poll(async () => (await readSummary())?.diet.pending).toBe(3);
- expect((await readSummary()).workouts).toContain('Treino atualizado');
+ await expect.poll(async () => (await readSummary())?.dieta[day]?.body).toMatch(/^Lanche: /);
+ expect((await readSummary()).treino).toEqual({});
  await expect(dieta).toHaveAttribute('aria-checked', 'true');
 
  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
@@ -158,11 +165,44 @@ test('service worker lê o resumo local atualizado e mostra o lembrete', async (
   }
  });
  expect(notification).toMatchObject({
-  body: 'Faltam 3 refeições para anotar hoje.',
+  body: expect.stringMatching(/^Lanche: .+\?$/),
   tag: 'lembrete-dieta',
-  data: { url: new URL(page.url()).pathname + '?via=aviso#dieta/fim-do-dia' },
+  data: { url: new URL(page.url()).pathname + '?via=aviso#dieta/lanche' },
  });
  await dieta.click();
  await expect(dieta).toHaveAttribute('aria-checked', 'false');
  await expect.poll(readSummary).toBeUndefined();
+});
+
+// Issue #32: "hoje não" avisa o servidor só com a data; uma semana fora pausa e a volta pergunta.
+test('"Hoje não" manda só a data de silêncio; depois de uma semana, o app pergunta antes de retomar', async ({ page }) => {
+ test.skip(!mockConfigured, 'Requer build com o Worker simulado.');
+ await page.addInitScript(mockBrowser);
+ await page.addInitScript(() => { void Notification.requestPermission(); }); // permissão já dada neste aparelho
+ const corpos: (Record<string, unknown> | null)[] = [], metodos: string[] = [];
+ await page.route(worker + '/**', route => {
+  if (route.request().method() !== 'OPTIONS') { corpos.push(route.request().postDataJSON()); metodos.push(route.request().method()); }
+  return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'PUT, DELETE, POST, OPTIONS' } });
+ });
+ await page.clock.setFixedTime(new Date('2026-12-22T09:00:00'));
+ await importBackup(page, backupFile());
+ await page.goto('#perfil');
+ await page.getByRole('switch', { name: 'Treino', exact: true }).click();
+ await expect.poll(() => corpos.at(-1)?.treino).toBe('10:00');
+ await page.goto('#inicio');
+ await page.getByRole('button', { name: 'Hoje não', exact: true }).click();
+ await expect.poll(() => corpos.at(-1)?.treinoQuietoAte).toBe('2026-12-22');
+ expect(JSON.stringify(corpos)).not.toMatch(/nao|motivo|Lower|Upper|sess/i);
+ await page.getByRole('button', { name: /Fechado/ }).click();
+ await expect.poll(() => corpos.at(-1)?.treinoQuietoAte).toBeUndefined();
+ const antes = corpos.length;
+ await page.clock.setFixedTime(new Date('2026-12-30T09:00:00'));
+ await page.reload();
+ const pausa = page.getByRole('region', { name: 'Avisos pausados' });
+ await expect(pausa).toContainText('Pausei os avisos nesses dias. Quer que eles voltem?');
+ expect(corpos).toHaveLength(antes);
+ await pausa.getByRole('button', { name: 'Voltar com os avisos' }).click();
+ await expect(pausa).toHaveCount(0);
+ await expect.poll(() => metodos.at(-1)).toBe('PUT');
+ expect(corpos).toHaveLength(antes + 1);
 });

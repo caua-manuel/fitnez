@@ -44,7 +44,7 @@ export function usePwa(state: StateV3 | null) {
   if (!import.meta.env.VITE_PUSH_URL || !import.meta.env.VITE_PUSH_PUBLIC_KEY || !state || appMode() === 'demo' || !window.caches) return;
   const times = state.settings.notifications?.push?.times;
   const name = `fitnez:push-summary:${import.meta.env.BASE_URL}`;
-  if (!times?.treino && !times?.dieta) {
+  if (!times?.treino && !times?.dieta && !times?.semana) {
    void caches.delete(name).catch(() => {});
    return;
   }

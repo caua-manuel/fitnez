@@ -14,4 +14,4 @@ O dono gera as chaves, configura e publica o Worker, fornece a URL e a chave pú
 
 O servidor apaga inscrições sem atualização há 60 dias, e o app só atualizava ao mudar a configuração: o lembrete parava mesmo com o app em uso. O app agora renova a inscrição ao abrir, no máximo 1 vez por dia e só com lembrete ligado. Com isso, o campo "última atualização", que já existia no servidor, passa a mostrar o último dia em que o app foi aberto.
 
-Texto proposto para o Perfil e o README, **pendente da aprovação do dono**: “Se você ligar os lembretes, o servidor guarda só o endereço de notificação, os horários e o último dia em que o app foi aberto.”
+Texto do Perfil e do README, depois substituído pelo da ADR 027: “Se você ligar os lembretes, o servidor guarda só o endereço de notificação, os horários e o último dia em que o app foi aberto.”

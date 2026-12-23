@@ -177,7 +177,7 @@ O Fitnez não substitui médico, nutricionista ou profissional de educação fí
 
 ## Privacidade
 
-Treinos, medidas e anotações ficam só no aparelho. Não há conta nem analytics. Se você ligar os lembretes, o Fitnez guarda num servidor só o endereço de notificação do aparelho, os horários escolhidos e o último dia em que o app foi aberto. Nada do seu treino ou da sua dieta sai do aparelho. No iPhone, instale o Fitnez na tela de início para usar os lembretes. O plano compartilhado leva só o plano; o cartão da semana não leva peso nem medidas, a não ser que você marque.
+Treinos, medidas e anotações ficam só no aparelho. Não há conta nem analytics. Se você ligar os lembretes, o Fitnez guarda num servidor só o endereço de notificação do aparelho, os horários escolhidos, o último dia em que o app foi aberto e até que dia ficar em silêncio. Nada do seu treino ou da sua dieta sai do aparelho. No iPhone, instale o Fitnez na tela de início para usar os lembretes. O plano compartilhado leva só o plano; o cartão da semana não leva peso nem medidas, a não ser que você marque.
 
 ## Licença
 
