@@ -107,8 +107,8 @@ export default function PerfilV2({ offlineStatus }: { offlineStatus: string }) {
 
    <Grupo id="pv2-lembretes" titulo="Lembretes">
     {LembretesPush && !demo ? <Suspense fallback={null}><LembretesPush locked={locked} /></Suspense> : <>
-     <div className="pv2-linha"><Texto titulo="Treino do dia" sub="Com o nome do treino" /><span className="pv2-indisponivel">Indisponível nesta versão</span></div>
-     <div className="pv2-linha"><Texto titulo="Anotar a comida" sub="Se faltar refeição" /><span className="pv2-indisponivel">Indisponível nesta versão</span></div>
+     <div className="pv2-linha"><Texto titulo="Treino" sub="O treino parado há mais tempo" /><span className="pv2-indisponivel">Indisponível nesta versão</span></div>
+     <div className="pv2-linha"><Texto titulo="Próxima refeição" sub="As opções, pelo nome do prato" /><span className="pv2-indisponivel">Indisponível nesta versão</span></div>
     </>}
     <div className="pv2-linha">
      <Texto titulo="Fim do descanso" sub={descansoSub} id="pv2-descanso" />

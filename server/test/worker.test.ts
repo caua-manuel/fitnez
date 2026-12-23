@@ -96,3 +96,33 @@ test('Worker sem console, logs ou traces', async () => {
     assert.ok(config.includes('[' + key + ']\nenabled = false'));
   }
 });
+
+// Issue #32 (ADR 027)
+test('resumo semanal e data de silêncio: aceita só o formato certo e guarda só isso', async () => {
+  const saved = [];
+  const backend = { allow: async () => true, operate: async (_, action) => { saved.push(action); return 204; } };
+  const put = (body) => handleRequest(request('PUT', '/v1/inscricao', { subscription, tz: row.tz, ...body }), backend);
+  assert.equal((await put({ semana: '6 19:00' })).status, 204);
+  assert.equal((await put({ treino: '10:00', treinoQuietoAte: '2026-11-25', motivo: 'hoje não', treinoFeito: 'Lower' })).status, 204);
+  assert.deepEqual(saved[1].data, { subscription, tz: row.tz, treino: '10:00', treinoQuietoAte: '2026-11-25' });
+  for (const bad of [{ semana: '19:00' }, { semana: '7 19:00' }, { treino: '10:00', treinoQuietoAte: 'amanhã' }, { treinoQuietoAte: '2026-11-25' }]) assert.equal((await put(bad)).status, 400);
+});
+
+test('silêncio do dia vale só para o treino; o semanal sai no dia certo', () => {
+  assert.deepEqual(dueReminders({ ...row, treinoQuietoAte: '2026-11-25' }, now), [['dieta', '2026-11-25']]);
+  assert.deepEqual(dueReminders({ ...row, treinoQuietoAte: '2026-11-24' }, now).map(([type]) => type), ['treino', 'dieta']);
+  const weekly = { ...row, treino: undefined, dieta: undefined, semana: '2 10:00' }; // 25/11/2026 é quarta
+  assert.deepEqual(dueReminders(weekly, now), [['semana', '2026-11-25']]);
+  assert.deepEqual(dueReminders(weekly, now + 86_400_000), []);
+});
+
+test('uma semana sem abrir o app pausa sem apagar; voltar a atualizar retoma', async () => {
+  const run = async (days) => {
+    const sent = [], removed = [];
+    await runSchedule({ list: () => [{ ...row, atualizado: now - days * 86_400_000 }], reserve: () => true, remove: (r) => removed.push(r) }, now, now, async (_, type) => { sent.push(type); return 201; });
+    return [sent.length, removed.length];
+  };
+  assert.deepEqual(await run(6), [2, 0]);
+  assert.deepEqual(await run(7), [0, 0]);
+  assert.deepEqual(await run(0), [2, 0]);
+});

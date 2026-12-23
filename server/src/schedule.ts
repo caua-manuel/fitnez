@@ -13,6 +13,9 @@ export interface ScheduleStore {
 
 const MINUTE = 60_000;
 const SIXTY_DAYS = 60 * 24 * 60 * MINUTE;
+// Uma semana sem o app abrir: para de avisar, sem apagar. O app pergunta na volta se a pessoa quer retomar.
+const PAUSE_AFTER = 7 * 24 * 60 * MINUTE;
+const weekday = (date: string) => (new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7;
 
 function localWindow(tz: string, now: number): [string, string][] {
   const format = new Intl.DateTimeFormat('en-CA', {
@@ -30,7 +33,8 @@ function localWindow(tz: string, now: number): [string, string][] {
 export function dueReminders(record: Record, now: number, window = localWindow(record.tz, now)): [ReminderType, string][] {
   const due: [ReminderType, string][] = [];
   for (const type of TYPES) {
-    const match = window.find(([time]) => time === record[type]);
+    const match = window.find(([time, date]) => (type === 'semana' ? `${weekday(date)} ${time}` : time) === record[type]);
+    if (match && type === 'treino' && record.treinoQuietoAte && match[1] <= record.treinoQuietoAte) continue;
     if (match && (!record.ultimoEnvio[type] || record.ultimoEnvio[type] < match[1])) due.push([type, match[1]]);
   }
   return due;
@@ -49,6 +53,7 @@ export async function runSchedule(
       store.remove(record);
       continue;
     }
+    if (record.atualizado <= now - PAUSE_AFTER) continue;
     const window = windows.get(record.tz) ?? localWindow(record.tz, scheduled);
     windows.set(record.tz, window);
     const due = dueReminders(record, scheduled, window);

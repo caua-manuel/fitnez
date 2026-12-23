@@ -4,8 +4,8 @@ import { createLimits } from './limits.ts';
 import { runSchedule, type Record } from './schedule.ts';
 import { sendPush, type VapidKeys } from './web-push.ts';
 
-// Até dois pushes por inscrição, abaixo das 50 subrequisições por execução no plano grátis.
-const PAGE_SIZE = 24;
+// Até três pushes por inscrição, abaixo das 50 subrequisições por execução no plano grátis.
+const PAGE_SIZE = 16;
 
 interface Env {
   REMINDERS: DurableObjectNamespace<Reminders>;

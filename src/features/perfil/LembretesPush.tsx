@@ -3,10 +3,12 @@ import type { PushSettings, ReminderType } from '../../application/repository';
 import { useData } from '../../app/DataProvider';
 import { enableNotifications, notifySupport } from '../../pwa/notifications';
 import { newPushCode, savePush, testPush } from '../../pwa/push';
+import { temLembrete } from '../../pwa/renovarLembrete';
 
 const reminders = [
- ['treino', 'Treino do dia', '10:00', 'Com o nome do treino'],
- ['dieta', 'Anotar a comida', '20:30', 'Se faltar refeição'],
+ ['treino', 'Treino', '10:00', 'O treino parado há mais tempo; à noite, o de amanhã'],
+ ['dieta', 'Próxima refeição', '11:30', 'As opções, pelo nome do prato'],
+ ['semana', 'Resumo da semana', '19:00', 'No domingo'],
 ] as const;
 const hours = Array.from({ length: 96 }, (_, index) =>
  `${String(Math.floor(index / 4)).padStart(2, '0')}:${String(index % 4 * 15).padStart(2, '0')}`);
@@ -14,7 +16,7 @@ const hours = Array.from({ length: 96 }, (_, index) =>
 export default function LembretesPush({ locked }: { locked: boolean }) {
  const { state, commit } = useData();
  const settings = state?.settings.notifications?.push ?? { times: {} };
- const active = !!(settings.times.treino || settings.times.dieta);
+ const active = temLembrete(settings.times);
  const [note, setNote] = useState<{ text: string; error?: boolean }>();
  const [pending, setPending] = useState(false);
  const running = useRef(false);
@@ -59,7 +61,7 @@ export default function LembretesPush({ locked }: { locked: boolean }) {
    const code = next.code ?? newPushCode();
    next.code = code;
    if (!settings.code) await store({ ...settings, code });
-   if (!times.treino && !times.dieta) {
+   if (!temLembrete(times)) {
     try {
      await savePush(code, times, active);
     } catch {
