@@ -214,3 +214,20 @@ test('#26: app vazio continua nas Boas-vindas e não registra nada', async ({ pa
  await expect(page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' })).toBeVisible();
  expect((await readDb(page)).meta.aberturas).toBeUndefined();
 });
+
+// ---------- #29: "Comi fora" ----------
+test('#29: com a Dieta aberta, "Comi fora" registra em 1 toque, sem 0 kcal, e dá para desfazer', async ({ page }) => {
+ await semear(page);
+ await page.goto('#dieta');
+ const anel = page.locator('.dv2-anel');
+ const antes = await anel.getAttribute('aria-label');
+ await page.getByRole('button', { name: 'Comi fora: jantar' }).click();
+ const linha = page.getByRole('listitem').filter({ has: page.getByRole('img', { name: 'Jantar: registrada' }) });
+ await expect(linha).toContainText('sem estimativa');
+ await expect(linha).not.toContainText(/\b0 (kcal|g)/);
+ await expect(page.getByText('1 refeição sem estimativa')).toBeVisible();
+ await expect(anel).toHaveAttribute('aria-label', antes!);
+ await expect(page.locator('main')).not.toContainText(/compens|comeu pouco|comeu menos/i);
+ await page.getByRole('button', { name: 'Desfazer' }).click();
+ await expect(page.getByRole('button', { name: 'Comi fora: jantar' })).toBeVisible();
+});

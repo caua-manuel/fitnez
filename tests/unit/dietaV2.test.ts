@@ -28,11 +28,11 @@ describe('linha de cada refeição (html/r3/01)', () => {
   const tres = [...ops, op('C', 'Sopa', 300)];
   expect(linhaDaRefeicao(tres, dia(), 'jantar').titulo).toBe('Opção do dia ainda não escolhida');
  });
- it('"Comi outra coisa": registro com nome e kcal opcional, no mesmo formato da dieta', () => {
+ it('"Comi fora": registro com nome e kcal opcional, no mesmo formato da dieta', () => {
   const d = comiOutraCoisa(dia({ pick: { jantar: 'A' } }), 'jantar', '  Pizza ', 800);
   expect(d.eaten.jantar).toBe(true);
   expect(d.consumed?.jantar).toEqual({ key: 'outra', name: 'Pizza', kcal: 800, p: 0, c: 0, g: 0 });
-  expect(comiOutraCoisa(dia(), 'jantar', '', null).consumed?.jantar).toEqual({ key: 'outra', name: 'Outra coisa', kcal: 0, p: 0, c: 0, g: 0 });
+  expect(comiOutraCoisa(dia(), 'jantar', '', null).consumed?.jantar).toEqual({ key: 'outra', name: 'Comi fora', kcal: 0, p: 0, c: 0, g: 0 });
   expect(linhaDaRefeicao([op('A', 'Arroz', 600)], d, 'jantar')).toMatchObject({ titulo: 'Pizza', registrada: true });
  });
  it('tipo de dia na linha "Hoje · dia de treino"', () => {

@@ -62,17 +62,19 @@ test('2. escolher a opção B do lanche e registrar', async ({ page }) => {
  await expect(refeicoes(page)).toContainText('360 kcal · 26 g proteína');
 });
 
-test('3. "Registrar" sem opção escolhida abre a refeição; "Comi outra coisa" registra com nome e calorias', async ({ page }) => {
+test('3. "Registrar" sem opção escolhida abre a refeição; "Comi fora" registra na hora e aceita nome e calorias depois', async ({ page }) => {
  await semear(page, DATA_DIETA);
  await page.goto('#dieta');
  await page.getByRole('button', { name: 'Registrar jantar' }).click();
  await expect(page).toHaveURL(/#dieta\/jantar$/);
  await expect(page.getByRole('button', { name: 'Comi esta opção' })).toHaveAttribute('aria-disabled', 'true');
- await page.getByRole('button', { name: 'Comi outra coisa' }).click();
+ await page.getByRole('button', { name: 'Comi fora' }).click();
+ await expect(page.getByText('Registrado: Comi fora · sem estimativa.')).toBeVisible();
+ await page.getByRole('button', { name: 'Dizer o que foi' }).click();
  const folha = page.getByRole('dialog');
  await folha.getByLabel('O que foi').fill('Pizza');
  await folha.getByLabel(/Calorias/).fill('800');
- await folha.getByRole('button', { name: 'Registrar' }).click();
+ await folha.getByRole('button', { name: 'Salvar' }).click();
  await expect(page).toHaveURL(/#dieta$/);
  await expect(page.getByRole('img', { name: 'Jantar: registrada' })).toBeVisible();
  await expect(refeicoes(page)).toContainText('Pizza');

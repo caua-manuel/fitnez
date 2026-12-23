@@ -52,7 +52,7 @@ test('a) Dieta: opções do tipo de dia de hoje, com o nome de cada uma, na list
  // Fim do dia: os botões das refeições que faltam também têm o nome do prato.
  await page.goto('#dieta/fim-do-dia');
  const almoco = page.getByRole('region', { name: 'Almoço' });
- await expect(almoco.getByRole('button')).toHaveText(['Arroz branco com peito de frango', 'Outra coisa']);
+ await expect(almoco.getByRole('button')).toHaveText(['Arroz branco com peito de frango', 'Comi fora']);
  await expect(page.locator('.dv2-tela')).not.toContainText('Dia de treino');
  // Dia de descanso (quarta): a opção do descanso, com os números dela.
  await page.goto(hrefFor({ tab: 'dieta', day: QUARTA }));
@@ -96,7 +96,7 @@ test('b) avisos: somem em 5 s, somem ao trocar de tela e ficam acima do rodapé 
  await expect(page).toHaveURL(/#dieta$/);
  await expect(page.locator('.ui-toast')).toContainText('Lanche: registrado');
  // Acima dos botões fixos de rodapé: na Refeição do café (já registrado), "Desmarcar" mostra o aviso e a tela fica,
- // com "Comi isso" (T5.3: uma opção só) e "Comi outra coisa" no rodapé.
+ // com "Comi isso" (T5.3: uma opção só) e "Comi fora" no rodapé.
  await page.goto(hrefFor({ tab: 'dieta', meal: 'cafe' }));
  await expect(page.getByText('Registrado neste dia')).toBeVisible();
  await page.getByRole('button', { name: 'Desmarcar', exact: true }).click();

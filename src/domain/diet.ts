@@ -80,17 +80,22 @@ export function unmarkEaten(day: DietDay, meal: MealKey): DietDay {
  return next;
 }
 
-export function dayTotals(day: DietDay, catalog: Record<MealKey, DietOption[]>): Totals & { eatenCount: number; mealCount: 5 } {
+/** Comida fora do cardápio, registrada sem calorias (issue #29). O registro guarda 0; na tela é "sem estimativa", nunca 0. */
+export const semEstimativa = (c: Consumed | undefined): boolean => c?.key === 'outra' && !(num(c.kcal) > 0);
+
+/** `semEstimativa`: quantas refeições do dia não entram na soma por não terem calorias. */
+export function dayTotals(day: DietDay, catalog: Record<MealKey, DietOption[]>): Totals & { eatenCount: number; mealCount: 5; semEstimativa: number } {
  const t = { kcal: 0, p: 0, c: 0, g: 0 };
- let eatenCount = 0;
+ let eatenCount = 0, cegas = 0;
  for (const m of MEALS) {
   if (!day.eaten?.[m] || day.skip?.[m]) continue;
   const src = day.consumed?.[m] ?? catalog?.[m]?.find(o => o.key === day.pick?.[m]);
   eatenCount++;
   if (!src) continue;
+  if (semEstimativa(day.consumed?.[m])) { cegas++; continue; }
   t.kcal += num(src.kcal); t.p += num(src.p); t.c += num(src.c); t.g += num(src.g);
  }
- return { ...t, eatenCount, mealCount: 5 };
+ return { ...t, eatenCount, mealCount: 5, semEstimativa: cegas };
 }
 
 const ratio = (a: number, b: number) => (num(b) > 0 ? num(a) / num(b) : 0);

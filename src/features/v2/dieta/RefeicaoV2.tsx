@@ -3,7 +3,7 @@ import { useData } from '../../../app/DataProvider';
 import { hrefFor } from '../../../app/router';
 import type { DayIso } from '../../../domain/calendar';
 import { applyAdjustments, editDietOption, type DietOption, type DietOptionFields, type MealKey } from '../../../domain/diet';
-import { HORARIO, comiOutraCoisa, fotoDoPrato, nomeDaOpcao, opcaoParaRegistrar, opcoesDoDia, porcaoTexto, resumoDasOpcoes } from '../../../domain/dietaV2';
+import { HORARIO, comiOutraCoisa, detalheDaOutra, fotoDoPrato, nomeDaOpcao, opcaoParaRegistrar, opcoesDoDia, porcaoTexto, resumoDasOpcoes } from '../../../domain/dietaV2';
 import { Frango } from '../../../ui/Frango';
 import { showToast } from '../../../ui/UndoToast';
 import { BotaoVoltar, Confirmar, Folha, IconeV2 } from '../../../ui/v2/v2';
@@ -54,10 +54,10 @@ function Itens({ meal, op, nome, hoje }: { meal: MealKey; op: OpcaoGerada; nome:
  </>;
 }
 
-/** "Comi outra coisa": nome e calorias (opcional), registrados como a refeição do dia. */
-export function OutraCoisa({ nome, onRegistrar, onClose }: { nome: string; onRegistrar: (n: string, kcal: number | null) => void; onClose: () => void }) {
- const [texto, setTexto] = useState('');
- const [kcal, setKcal] = useState('');
+/** Detalhe opcional do "Comi fora": nome e calorias. */
+export function OutraCoisa({ nome, inicial, onRegistrar, onClose }: { nome: string; inicial?: { nome: string; kcal: number }; onRegistrar: (n: string, kcal: number | null) => void; onClose: () => void }) {
+ const [texto, setTexto] = useState(inicial?.nome ?? '');
+ const [kcal, setKcal] = useState(inicial?.kcal ? String(inicial.kcal) : '');
  const [erro, setErro] = useState('');
  const enviar = (e: FormEvent) => {
   e.preventDefault();
@@ -66,7 +66,7 @@ export function OutraCoisa({ nome, onRegistrar, onClose }: { nome: string; onReg
   onRegistrar(texto, k); onClose();
  };
  return <Folha titulo={`O que você comeu no ${nome.toLowerCase()}?`} onClose={onClose} rotuloFechar="Cancelar"
-  rodape={<button type="submit" form="dv2-outra" className="v2-btn">Registrar</button>}>
+  rodape={<button type="submit" form="dv2-outra" className="v2-btn">Salvar</button>}>
   <form id="dv2-outra" className="dv2-form" onSubmit={enviar} noValidate>
    <label className="dv2-campo">O que foi<input type="text" maxLength={120} autoComplete="off" value={texto} onChange={e => setTexto(e.target.value)} placeholder="Ex.: pizza" /></label>
    <label className="dv2-campo">Calorias (kcal, opcional)<input type="text" inputMode="numeric" autoComplete="off" value={kcal} aria-invalid={erro ? true : undefined} aria-describedby={erro ? 'dv2-outra-erro' : undefined} onChange={e => { setKcal(e.target.value); setErro(''); }} /></label>
@@ -103,6 +103,7 @@ export function RefeicaoV2({ meal, dia, hoje }: { meal: MealKey; dia: DayIso; ho
  const comi = () => { if (!escolhida) return; const foto = snapshotMeal(meal); mark(meal, escolhida); showToast(`${NOME[meal]}: registrado`, () => restoreMeal(meal, foto)); window.location.hash = voltar; };
  const desmarcar = () => { const foto = snapshotMeal(meal); unmark(meal); showToast(`${NOME[meal]}: registro desfeito`, () => restoreMeal(meal, foto)); };
  const outraCoisa = (n: string, kcal: number | null) => { const foto = snapshotMeal(meal); update(d => comiOutraCoisa(d, meal, n, kcal)); showToast(`${NOME[meal]}: registrado`, () => restoreMeal(meal, foto)); window.location.hash = voltar; };
+ const comiFora = () => { const foto = snapshotMeal(meal); update(d => comiOutraCoisa(d, meal, '', null)); showToast(`${NOME[meal]}: comi fora`, () => restoreMeal(meal, foto)); };
  const registroOutra = comida && dd.consumed?.[meal]?.key === 'outra' ? dd.consumed[meal] : null;
  // T5.3: a foto segue o prato em foco (o escolhido, ou o primeiro); sem foto que combine, o Frango da refeição.
  const prato = registroOutra ? null : escolhida ?? ops[0] ?? null;
@@ -122,8 +123,8 @@ export function RefeicaoV2({ meal, dia, hoje }: { meal: MealKey; dia: DayIso; ho
     <div className="dv2-foto">{foto && !semFoto ? <img src={`${import.meta.env.BASE_URL}img/meal/${foto}.jpg`} alt="" onError={() => setSemFoto(true)} /> : <Frango pose="refeicao" size={84} className="dv2-foto-frango" />}</div>
    </div>
    {nota ? <p className="dv2-aviso" role="note">{nota}</p> : null}
-   {registroOutra ? <p className="dv2-aviso" role="status">Registrado: {registroOutra.name}{registroOutra.kcal ? ` · ${fmt(registroOutra.kcal)} kcal` : ''}.</p> : null}
-   {ops.length === 0 ? <p className="dv2-aviso">Esta refeição não tem opções. Use "Comi outra coisa" para registrar o que comeu.</p> : <>
+   {registroOutra ? <div className="dv2-aviso dv2-fora" role="status"><span>Registrado: {registroOutra.name}{esconder ? '' : ` · ${detalheDaOutra(registroOutra)}`}.</span><button type="button" aria-haspopup="dialog" onClick={() => setOutra(true)}>Dizer o que foi</button></div> : null}
+   {ops.length === 0 ? <p className="dv2-aviso">Esta refeição não tem opções. Use "Comi fora" para registrar.</p> : <>
     {uma ? null : <span className="dv2-rotulo" id="dv2-escolha">Escolha uma opção</span>}
     <div className="dv2-opcoes" {...(uma ? {} : { role: 'radiogroup', 'aria-labelledby': 'dv2-escolha' })}>
      {ops.map(o => {
@@ -151,10 +152,10 @@ export function RefeicaoV2({ meal, dia, hoje }: { meal: MealKey; dia: DayIso; ho
     <button type="button" className="dv2-btn-contorno" onClick={desmarcar}>Desmarcar</button>
    </> : <>
     <button type="button" className="dv2-btn-lima" aria-disabled={!escolhida} aria-describedby={escolhida ? undefined : 'dv2-ajuda'} onClick={comi}><IconeV2 nome="check" size={20} peso={3} />{uma ? 'Comi isso' : 'Comi esta opção'}</button>
-    <button type="button" className="dv2-btn-contorno" aria-haspopup="dialog" onClick={() => setOutra(true)}>Comi outra coisa</button>
+    <button type="button" className="dv2-btn-contorno" onClick={comiFora}>Comi fora</button>
    </>}
   </div>
-  {outra ? <OutraCoisa nome={NOME[meal]} onRegistrar={outraCoisa} onClose={() => setOutra(false)} /> : null}
+  {outra ? <OutraCoisa nome={NOME[meal]} inicial={registroOutra ? { nome: registroOutra.name === 'Comi fora' ? '' : registroOutra.name, kcal: registroOutra.kcal } : undefined} onRegistrar={outraCoisa} onClose={() => setOutra(false)} /> : null}
  </div>;
 }
 

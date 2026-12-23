@@ -9,16 +9,14 @@ import { showToast } from '../../../ui/UndoToast';
 import { BotaoVoltar } from '../../../ui/v2/v2';
 import { visibleMeals } from '../../dieta/dietData';
 import { useDietDay } from '../../dieta/useDietDay';
-import { OutraCoisa } from './RefeicaoV2';
 import { AnelAgua, NOME, litros as litrosL, litrosTexto } from './comum';
 
 // Fim do dia (html/r3/05): aberto pelo lembrete das 20h30 (#dieta/fim-do-dia). Um toque registra a refeição com a
-// opção tocada; "Outra coisa" abre o registro livre. A lista é a das refeições sem registro quando a tela abriu.
+// opção tocada; "Comi fora" registra na hora, sem calorias (issue #29). A lista é a das refeições sem registro quando a tela abriu.
 export function FimDoDia({ dia }: { dia: DayIso }) {
  const { state } = useData();
  const { dd, catalog, type, target, update, mark, unmark, snapshotMeal, restoreMeal } = useDietDay(dia);
  const [lista] = useState<MealKey[]>(() => visibleMeals(catalog).filter(m => !dd.eaten[m]));
- const [outra, setOutra] = useState<MealKey | null>(null);
  if (!state) return null;
  const faltam = lista.filter(m => !dd.eaten[m]).length;
  const tocar = (m: MealKey, o: DietOption, nome: string) => {
@@ -27,7 +25,7 @@ export function FimDoDia({ dia }: { dia: DayIso }) {
   mark(m, o);
   showToast(`${NOME[m]}: ${nome}`, () => restoreMeal(m, foto));
  };
- const outraCoisa = (m: MealKey, n: string, kcal: number | null) => { const foto = snapshotMeal(m); update(d => comiOutraCoisa(d, m, n, kcal)); showToast(`${NOME[m]}: registrado`, () => restoreMeal(m, foto)); };
+ const comiFora = (m: MealKey) => { const foto = snapshotMeal(m); update(d => comiOutraCoisa(d, m, '', null)); showToast(`${NOME[m]}: registrado`, () => restoreMeal(m, foto)); };
  const litros = dd.water * 0.5, falta = Math.max(0, Math.round((target.waterL - litros) * 1000));
  const maisAgua = () => { const antes = dd.water; update(d => ({ ...d, water: d.water + 1 })); showToast('Água: + 500 ml', () => update(d => ({ ...d, water: antes }))); };
 
@@ -44,7 +42,7 @@ export function FimDoDia({ dia }: { dia: DayIso }) {
     <h2 className="dv2-fim-nome">{NOME[m]} · {HORARIO[m]}</h2>
     <div className="dv2-chips">
      {opcoesDoDia(catalog[m], type).map((o, i, l) => <button key={o.key} type="button" className="dv2-chip" aria-pressed={Boolean(dd.eaten[m]) && dd.consumed?.[m]?.key === o.key} onClick={() => tocar(m, o, nomeDaOpcao(o, i, l.length))}>{nomeDaOpcao(o, i, l.length)}</button>)}
-     <button type="button" className="dv2-chip" aria-pressed={Boolean(dd.eaten[m]) && dd.consumed?.[m]?.key === 'outra'} aria-haspopup="dialog" onClick={() => setOutra(m)}>Outra coisa</button>
+     <button type="button" className="dv2-chip" aria-pressed={Boolean(dd.eaten[m]) && dd.consumed?.[m]?.key === 'outra'} onClick={() => comiFora(m)}>Comi fora</button>
     </div>
    </section>)}
    <section className="dv2-card dv2-agua" aria-label="Água">
@@ -54,6 +52,5 @@ export function FimDoDia({ dia }: { dia: DayIso }) {
    </section>
   </div>
   <div className="v2-rodape"><a className="v2-btn" href={hrefFor({ tab: 'dieta' })}>Fechar o dia</a></div>
-  {outra ? <OutraCoisa nome={NOME[outra]} onRegistrar={(n, k) => outraCoisa(outra, n, k)} onClose={() => setOutra(null)} /> : null}
  </div>;
 }

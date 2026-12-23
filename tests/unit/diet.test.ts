@@ -55,7 +55,7 @@ describe('marcar comi', () => {
 
 describe('totais do dia', () => {
  it('dia sem nada marcado', () => {
-  expect(dayTotals(empty(), catalog())).toEqual({ kcal: 0, p: 0, c: 0, g: 0, eatenCount: 0, mealCount: 5 });
+  expect(dayTotals(empty(), catalog())).toEqual({ kcal: 0, p: 0, c: 0, g: 0, eatenCount: 0, mealCount: 5, semEstimativa: 0 });
  });
  it('escolhida mas não comida não conta; comida sem consumed usa catálogo', () => {
   const day: DietDay = { ...empty(), pick: { cafe: 'A', almoco: 'A' }, eaten: { almoco: true } };
