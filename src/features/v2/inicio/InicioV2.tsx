@@ -9,6 +9,7 @@ import { treinoDaRotina } from '../../../domain/divisoes';
 import { visibleMeals } from '../../../domain/diet';
 import { parseMeasure } from '../../../domain/evolution';
 import { dataDoTopo, faltamRefeicoes, gruposDoTreino, litros, saudacao } from '../../../domain/inicioV2';
+import { marcarEsporte, restaurarMarcacao, type EsporteKey } from '../../../domain/marcarAtividade';
 import { FEEL_VALUES, feelAriaLabel, feelLegend } from '../../../domain/jiujitsu';
 import { DIAS_LONGOS, diaDaSemana, minutosDoTreino } from '../../../domain/treinoV2';
 import { FREE_SESSION_ID } from '../../../domain/weekStreak';
@@ -16,6 +17,7 @@ import { getWorkout, listWorkouts } from '../../../domain/workoutRecord';
 import { Frango, type FrangoPose } from '../../../ui/Frango';
 import { progressoDoFrango } from '../evolucao/progresso';
 import { SuaSemana } from '../semana/SuaSemana';
+import { FizOutraCoisa } from './FizOutraCoisa';
 import { showToast } from '../../../ui/UndoToast';
 import { Folha, Miniatura } from '../../../ui/v2/v2';
 import { useDietDay } from '../../dieta/useDietDay';
@@ -31,7 +33,6 @@ import './inicio-v2.css';
 export interface Atualizacao { aplicar: () => void; ocupado: boolean }
 
 const SETA = <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>;
-const BJJ_NOTE = 'aula-bjj';
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 const ddmm = (d: DayIso) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
@@ -150,20 +151,18 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
  const gymAt = (i: number) => { const id = treinoDaRotina(state.settings.sched, i); return id && plan.sess[id] ? id : null; }; // fonte única (T5.2)
 
  const edit = (fn: (r: DayRecord) => void) => void commit((s: StateV3) => { fn(s.history.days[hoje] ?? (s.history.days[hoje] = {})); return s; });
- const marcar = (key: 'bjj' | 'volei' | 'esporte', on: boolean) => edit(r => {
-  r.acts = { ...r.acts, [key]: on };
-  if (key === 'bjj' && !on) { delete r.feel; if (r.notes) { const { [BJJ_NOTE]: _fora, ...resto } = r.notes; if (Object.keys(resto).length) r.notes = resto; else delete r.notes; } }
- });
- const desmarcar = (key: 'bjj' | 'volei' | 'esporte', texto: string) => {
-  const feel = rec.feel, nota = rec.notes?.[BJJ_NOTE];
+ const marcar = (key: EsporteKey, on: boolean) => void commit((s: StateV3) => { s.history.days[hoje] = marcarEsporte(s.history.days[hoje], key, on); return s; });
+ const desmarcar = (key: EsporteKey, texto: string) => {
+  const antes = structuredClone(rec);
   marcar(key, false);
-  showToast(texto, () => edit(r => { r.acts = { ...r.acts, [key]: true }; if (key === 'bjj') { if (feel !== undefined) r.feel = feel; if (nota) r.notes = { ...(r.notes ?? {}), [BJJ_NOTE]: nota }; } }));
+  showToast(texto, () => void commit((s: StateV3) => { s.history.days[hoje] = restaurarMarcacao(s.history.days[hoje], antes) ?? {}; return s; }));
  };
  const outros = (exceto: string | null) => treinosHoje.filter(w => w.sessionId !== exceto).map(w => <CartaoTreino key={w.sessionId} state={state} id={w.sessionId} dia={hoje} />);
 
  let titulo = saudacao(nome);
  // Dia de descanso (html/r2/02): sem os cartões de resumo, como no desenho.
  let descanso = false;
+ let noCartao: EsporteKey | null = null; // o esporte do cartão do dia não se repete em "Fiz outra coisa"
  let conteudo: ReactNode;
  if (phase.kind === 'pre') {
   const primeiro = gymAt(hojeIdx) ?? Array.from({ length: 7 }, (_, i) => gymAt(i)).find(Boolean) ?? plan.order.find(id => plan.sess[id]) ?? null;
@@ -204,6 +203,7 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
    }
   } else {
    const chave = act.kind;
+   noCartao = chave;
    const feito = rec.acts?.[chave] === true;
    const nomeAt = chave === 'bjj' ? 'Jiu-jitsu' : chave === 'volei' ? 'Vôlei' : act.label;
    const pose: FrangoPose = chave === 'bjj' ? 'jiujitsu' : chave === 'volei' ? 'volei' : 'estagio-2';
@@ -234,6 +234,7 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
    {atualizacao ? <FaixaAtualizacao atualizacao={atualizacao} /> : null}
    <SuaSemana state={state} hoje={hoje} />
    {conteudo}
+   <FizOutraCoisa state={state} hoje={hoje} noCartao={noCartao} />
    {descanso ? null : <Resumos state={state} dia={hoje} />}
   </div>
   {escolher ? <Folha titulo="Treinar hoje" onClose={() => setEscolher(false)}>

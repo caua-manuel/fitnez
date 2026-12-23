@@ -108,11 +108,11 @@ export function volumeComparison(volume: number, previous: number | null | undef
  const prev = typeof previous === 'number' && Number.isFinite(previous) ? previous : null;
  return { volume, previous: prev, pct: prev !== null && prev > 0 ? Math.round(((volume - prev) / prev) * 100) : null };
 }
-/** Volume da última vez em que o mesmo treino (`sessionId`) foi concluído antes de `before`, ou null. */
+/** Treino marcado sem séries (issue #23) não serve de comparação. Volume da última vez em que o mesmo treino (`sessionId`) foi concluído antes de `before`, ou null. */
 export function previousSessionVolume(days: Record<string, DayRecord>, sessionId: string, before: DayIso): number | null {
  for (const day of Object.keys(days).filter(d => d < before).sort().reverse()) {
   const w = getWorkout(days[day], sessionId);
-  if (w?.status === 'done' && typeof w.volume === 'number' && Number.isFinite(w.volume)) return w.volume;
+  if (w?.status === 'done' && w.sets !== 0 && typeof w.volume === 'number' && Number.isFinite(w.volume)) return w.volume;
  }
  return null;
 }
