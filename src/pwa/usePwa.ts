@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { StateV3 } from '../application/repository';
 import { appMode } from '../app/mode';
 import { isStartConfirmed } from '../domain/planStart';
+import { ehAtualizacao } from './atualizacao';
 
 export function usePwa(state: StateV3 | null) {
  const [ready,setReady]=useState(false);
@@ -23,14 +24,14 @@ export function usePwa(state: StateV3 | null) {
   navigator.serviceWorker.addEventListener('message',message);navigator.serviceWorker.addEventListener('controllerchange',change);
   navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`,{scope:import.meta.env.BASE_URL}).then(reg=>{
    if(!active)return;registration.current=reg;
-   if(reg.waiting)setUpdateAvailable(true);
+   if(ehAtualizacao(reg))setUpdateAvailable(true);
    if(reg.active)reg.active.postMessage({type:'CHECK_READY'});
    const watchInstalling=()=>{
     const worker=reg.installing;
     worker?.addEventListener('statechange',()=>{
      if(!active)return;
      if(worker.state==='installed') {
-      if(navigator.serviceWorker.controller)setUpdateAvailable(true);
+      if(ehAtualizacao(reg))setUpdateAvailable(true);
       else worker.postMessage({type:'CHECK_READY'});
      }
     });

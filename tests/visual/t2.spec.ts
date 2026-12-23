@@ -11,7 +11,7 @@ const resultados: Record<string, number> = {};
 async function simularAtualizacao(page: Page) {
  await page.addInitScript(() => {
   const waiting = { postMessage: () => undefined };
-  Object.defineProperty(navigator.serviceWorker, 'register', { value: () => Promise.resolve({ waiting, active: null, installing: null, addEventListener: () => undefined }) });
+  Object.defineProperty(navigator.serviceWorker, 'register', { value: () => Promise.resolve({ waiting, active: { postMessage: () => undefined }, installing: null, addEventListener: () => undefined }) });
  });
 }
 

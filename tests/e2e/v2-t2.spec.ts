@@ -139,7 +139,7 @@ test('Início: faixa "Atualização disponível" fica visível, sem "Agora não"
   const w = window as unknown as { __aplicou: string[] };
   w.__aplicou = [];
   const waiting = { postMessage: (m: { type: string }) => { w.__aplicou.push(m.type); } };
-  Object.defineProperty(navigator.serviceWorker, 'register', { value: () => Promise.resolve({ waiting, active: null, installing: null, addEventListener: () => undefined }) });
+  Object.defineProperty(navigator.serviceWorker, 'register', { value: () => Promise.resolve({ waiting, active: { postMessage: () => undefined }, installing: null, addEventListener: () => undefined }) });
  });
  await semear(page);
  const faixa = page.getByRole('status').filter({ hasText: 'Atualização disponível' });
