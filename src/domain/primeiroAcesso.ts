@@ -105,13 +105,13 @@ export function rascunhoDoPrimeiroAcesso(div: DivisaoJson, a: OnboardingAnswers,
  return { draft, sched, semTroca };
 }
 
-/** "Jiu-jitsu e vôlei entram na semana e contam para a ofensiva." (nota do cartão da divisão). */
+/** "Jiu-jitsu e vôlei entram na semana e contam para a meta." (nota do cartão da divisão). */
 export function notaDasAtividades(nomes: readonly string[]): string | null {
  const n = [...new Set(nomes.filter(Boolean))];
  if (!n.length) return null;
  const lista = n.length === 1 ? n[0] : `${n.slice(0, -1).join(', ')} e ${n[n.length - 1]}`;
  const texto = lista.charAt(0).toUpperCase() + lista.slice(1);
- return `${texto} ${n.length === 1 ? 'entra' : 'entram'} na semana e ${n.length === 1 ? 'conta' : 'contam'} para a ofensiva.`;
+ return `${texto} ${n.length === 1 ? 'entra' : 'entram'} na semana e ${n.length === 1 ? 'conta' : 'contam'} para a meta.`;
 }
 
 /** Linha do cartão de calorias do Plano pronto quando a meta muda conforme o tipo de dia (T5.1, resposta 3 do dono). */

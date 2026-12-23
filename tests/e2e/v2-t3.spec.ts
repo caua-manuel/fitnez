@@ -65,7 +65,7 @@ test('1. 4 dias + jiu-jitsu → "Upper / Lower + esporte"; a aba Treino mostra o
  await expect(page.getByText('4 treinos · 45–60 min', { exact: true })).toBeVisible();
  await expect(page.getByRole('listitem', { name: 'quarta: Jiu' })).toBeVisible();
  await expect(page.getByRole('listitem', { name: 'sábado: Vôlei' })).toBeVisible();
- await expect(page.getByText('Jiu-jitsu e vôlei entram na semana e contam para a ofensiva.', { exact: true })).toBeVisible();
+ await expect(page.getByText('Jiu-jitsu e vôlei entram na semana e contam para a meta.', { exact: true })).toBeVisible();
  await expect(page.getByRole('img', { name: 'Frango comemorando' })).toBeVisible();
  await expect(page.getByText(/^4 refeições por dia$/)).toBeVisible();
  // T5.3: o plano começa hoje por padrão; a aba Treino antes do início mostra só os números do JSON (depois do início, a semana do plano completa o RIR), então escolhe a próxima segunda.

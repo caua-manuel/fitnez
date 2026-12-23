@@ -19,8 +19,7 @@
 .pv2-cabeca-img img{height:84px;width:auto}
 .pv2-nome{font-size:22px;font-weight:800;overflow-wrap:anywhere}
 .pv2-nome.vazio{color:var(--fz-ink-muted)}
-.pv2-ofensiva{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:800}
-.pv2-ofensiva svg{color:var(--fz-flame);flex-shrink:0}
+.pv2-semana{font-size:13px;font-weight:800}
 
 /* Grupos e linhas */
 .pv2-grupo{display:flex;flex-direction:column;gap:6px}

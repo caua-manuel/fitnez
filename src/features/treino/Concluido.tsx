@@ -8,17 +8,13 @@ import { InstalarApp } from '../perfil/InstalarApp';
 import { showToast } from '../../ui/UndoToast';
 import { hrefFor } from '../../app/router';
 import { getWorkout, upsertWorkout } from '../../domain/workoutRecord';
-import { Icon } from '../../ui/icons';
 import { Frango } from '../../ui/Frango';
-import { addDays, mondayOf } from '../../domain/calendar';
 import { setsForWeek } from '../../domain/workout';
-import { SemanaFaixa } from '../inicio/SemanaFaixa';
-import { weekStrip } from '../inicio/semana';
-import { inicioQueConta } from '../../domain/planStart';
+import { SuaSemana } from '../v2/semana/SuaSemana';
 import { exercicioFeito } from '../../domain/sessionFlow';
 import { Glyph } from './glyphs';
 import { freeExercises, planWeek, todayIso } from './util';
-import { FREE_SESSION_ID, planWorkoutsDone, weeklyGoal, weekStreak } from '../../domain/weekStreak';
+import { FREE_SESSION_ID } from '../../domain/weekStreak';
 import { previousSessionVolume, recordsOfDay, volumeComparison } from '../../domain/records';
 import { exercisesWithSwaps } from '../../domain/swap';
 import { recordShort } from './recordText';
@@ -89,11 +85,7 @@ export function Concluido({ id, day: dayParam }: { id: string; day?: string }) {
  const bestText = best ? recordShort('', best).trim() : '';
  const cmp = volumeComparison(w.volume, free ? null : previousSessionVolume(days, id, day));
  const recText = recs.slice(0, 3).map(r => recordShort(plan.ex[r.exId]?.n ?? 'Exercício', r)).join(' · ') + (recs.length > 3 ? ' e mais ' + (recs.length - 3) : '');
- const { sched, start } = state.settings;
  const today = todayIso();
- const continuity = weekStreak({ days, sched, start, today });
- const monday = mondayOf(today);
- const done = Array.from({ length: 7 }, (_, i) => planWorkoutsDone(days[addDays(monday, i)])).reduce((a, b) => a + b, 0);
  const date = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(day + 'T12:00:00')).replace('-feira', '');
  const setFeel = (feel: WorkoutFeel) => void commit(d => {
   const record = d.history.days[day], last = getWorkout(record, id);
@@ -122,8 +114,7 @@ export function Concluido({ id, day: dayParam }: { id: string; day?: string }) {
   </ul>
   {recs.length > 1 ? <p className="ex-pr ok-pr"><Glyph name="trofeu" size={18} /><span><strong>Recordes de hoje:</strong> {recText}</span></p> : null}
   <section className="r1-result-week r1-card r1-result-card">
-   <h3 className="r1-row"><Icon name="fogo" size={24} look="fill" />{continuity.show ? 'Semana ' + continuity.count + ' seguida' : 'Esta semana: ' + done + ' de ' + weeklyGoal(sched) + ' treinos'}</h3>
-   <SemanaFaixa days={weekStrip({ sched, plan, days, today, firstDay: inicioQueConta(state.settings, today) }).map(d => ({ ...d, short: d.short.charAt(0) }))} />
+   <SuaSemana state={state} hoje={today} />
   </section>
   <div className="r1-feeling"><strong>Como foi o treino?</strong>
    <div className="r1-three-columns" role="group" aria-label="Como foi o treino">

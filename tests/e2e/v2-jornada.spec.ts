@@ -42,7 +42,7 @@ async function primeiroAcesso(page: Page) {
 
 test('jornada completa a partir do app vazio', async ({ page }) => {
  test.setTimeout(300_000);
- // T5.5: a jornada começa numa terça (o plano começa hoje; a segunda antes do início fica neutra, sem gastar escudo).
+ // T5.5: a jornada começa numa terça (o plano começa hoje; a segunda antes do início não é falta).
  await page.clock.install({ time: new Date('2026-12-08T09:00:00') });
  // T5.6: armazenamento vazio e a raiz do app (/Projeto-Treino/), sem hash e sem abrir uma rota direto.
  await page.goto(resolveBasePath({ VITE_BASE_PATH: process.env.VITE_BASE_PATH }));
@@ -91,9 +91,9 @@ test('jornada completa a partir do app vazio', async ({ page }) => {
  await expect(page).toHaveURL(/\/concluido\?dia=/);
  await expect(page.getByText('Treino concluído!')).toBeVisible();
  await captura(page, 'treino-concluido');
- // T5.5: depois do treino, o Início com o círculo de hoje preenchido e a aba Treino com "Feito" e "na próxima segunda".
+ // T5.5: depois do treino, o Início com 1 de 5 na semana e a aba Treino com "Feito" e "na próxima segunda".
  await page.goto('#inicio');
- await expect(page.locator('.ini-semana li.is-hoje .ini-bola.e-feito')).toBeVisible();
+ await expect(page.getByRole('region', { name: 'Sua semana' })).toContainText('1 de 5');
  await captura(page, 'inicio-treino-feito');
  await page.goto('#treino');
  await expect(page.locator('.tm-card.hoje .tm-hoje')).toHaveText('Feito');

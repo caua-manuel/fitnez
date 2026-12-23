@@ -2,15 +2,8 @@ import type { StateV3 } from '../../application/repository';
 import { addDays, phaseOf } from '../../domain/calendar';
 import type { MuscleGroup } from '../../domain/muscleGroups';
 import { DELOAD_LINE, GROUP_HELP, GROUP_STATUS_TEXT, groupStatus, plannedSetsByGroup, weeklySetsByGroup } from '../../domain/weeklySets';
-import { weekStreak } from '../../domain/weekStreak';
 import { Icon } from '../../ui/icons';
 import { GROUP_LABEL } from '../treino/util';
-
-/** Sequência de semanas: só a partir de 2, sem mensagem ao quebrar. */
-export function Sequencia({ state, today }: { state: StateV3; today: string }) {
- const s = weekStreak({ days: state.history.days, sched: state.settings.sched, start: state.settings.start, today });
- return s.show ? <p className="ev-hint num sg-streak">{s.count} semanas seguidas</p> : null;
-}
 
 /** Séries de trabalho por grupo muscular na semana atual do plano, em barras. */
 export function SeriesGrupo({ state, today }: { state: StateV3; today: string }) {

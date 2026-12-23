@@ -5,7 +5,7 @@ import { linhaDaRefeicao, nomeCurto, nomeDaOpcao, nomeDoPrato, opcaoParaRegistra
 import divisoes from '../../src/data/divisoes-padrao.json';
 import { tipoDoTreino, treinoDaRotina, treinoDoDia, type DivisaoJson, type DivisoesJson } from '../../src/domain/divisoes';
 import { litros, litrosTexto } from '../../src/domain/inicioV2';
-import { ofensiva } from '../../src/domain/ofensiva';
+import { semanaDeAtividades } from '../../src/domain/semanaAtividades';
 import { semanaComAtividades } from '../../src/domain/primeiroAcesso';
 import { dayTypeFor } from '../../src/features/dieta/dietData';
 
@@ -102,18 +102,10 @@ describe('2) a dica da refeição segue o treino do dia', () => {
  });
 });
 
-describe('3) ofensiva: concluir um treino já conta', () => {
- const sched: Payload[] = [{ k: 'gym', s: 'UA' }, { k: 'gym', s: 'LA' }, { k: 'bjj' }, { k: 'gym', s: 'UB' }, { k: 'gym', s: 'LB' }, { k: 'esporte' }, { k: 'rest' }];
+describe('3) sua semana: concluir um treino já conta, antes ou depois do início do plano (ADR 024)', () => {
  const feito = { workout: { sessionId: 'UA', startedAt: 1, finishedAt: 2, status: 'done' as const, sets: 1, volume: 0 } };
- it('plano começa na semana que vem e o treino foi concluído hoje: 1 dia de ofensiva e maior ofensiva 1', () => {
-  expect(ofensiva({ start: '2026-12-14', today: '2026-12-07', sched, days: { '2026-12-07': feito } })).toMatchObject({ atual: 1, maior: 1, hojeConta: true });
- });
- it('plano já começado: o treino concluído hoje conta na hora', () => {
-  expect(ofensiva({ start: '2026-12-07', today: '2026-12-07', sched, days: { '2026-12-07': feito } })).toMatchObject({ atual: 1, maior: 1 });
- });
- it('antes do início, dia sem treino não quebra', () => {
-  expect(ofensiva({ start: '2026-12-14', today: '2026-12-09', sched, days: { '2026-12-07': feito } })).toMatchObject({ atual: 1, maior: 1 });
- });
+ it('o treino concluído hoje conta na hora', () => { expect(semanaDeAtividades({ today: '2026-12-07', days: { '2026-12-07': feito } }).feitos).toBe(1); });
+ it('dias sem treino depois dele não diminuem nada', () => { expect(semanaDeAtividades({ today: '2026-12-09', days: { '2026-12-07': feito } }).feitos).toBe(1); });
 });
 
 describe('4) cardápio com uma opção só', () => {

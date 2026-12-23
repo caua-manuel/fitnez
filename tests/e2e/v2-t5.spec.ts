@@ -1,6 +1,6 @@
 // T5 do redesenho v2 (docs/redesenho-v2/T5-evolucao-perfil.md): Evolução, Evolução do Frango, Recordes e Perfil (html/r4)
 // com os testes pedidos na R4 (docs/redesenho/R4-evolucao-perfil.md, "Testes"). Dados do desenho: tests/fixtures/desenho/t5.ts
-// (quinta, 18/12/2025: Frango focado na semana 3, ofensiva 12 e maior 21, 3 recordes novos no mês).
+// (quinta, 18/12/2025: Frango focado na semana 3, 4 de 5 atividades na semana, 3 recordes novos no mês).
 import { expect, test, type Page } from '@playwright/test';
 import { DATA_T5, backupT5 } from '../fixtures/desenho/t5';
 import { pa, pergunta } from './acoes-primeiro-acesso';
@@ -67,14 +67,14 @@ test('2. Evolução: trocar o período muda o gráfico e os recordes', async ({ 
  await expect(cartaoPeso(page)).toContainText('70,0 kg');
 });
 
-test('3. Evolução do Frango: estágio, ofensiva e a trilha', async ({ page }) => {
+test('3. Evolução do Frango: estágio, a semana e a trilha', async ({ page }) => {
  await semear(page);
  await page.goto('#evolucao');
  await page.getByRole('link', { name: /Frango focado · semana 4 de 12/ }).click();
  await expect(page).toHaveURL(/#evolucao\/frango$/);
  await expect(page.getByRole('heading', { level: 1, name: 'Semana 4 de 12', exact: true })).toBeVisible();
  await expect(page.getByText('Cada semana com os treinos do plano feitos conta.')).toBeVisible();
- for (const [n, t] of [['12', 'dias de ofensiva'], ['21', 'maior ofensiva'], ['1', 'escudo esta semana']]) {
+ for (const [n, t] of [['4 de 5', 'nesta semana'], ['3', 'semanas cumpridas']]) {
   await expect(page.getByRole('definition').filter({ hasText: new RegExp(`^${n}$`) }).first()).toBeVisible();
   await expect(page.getByRole('term').filter({ hasText: t })).toBeVisible();
  }
@@ -91,7 +91,7 @@ test('3. Evolução do Frango: estágio, ofensiva e a trilha', async ({ page }) 
  // Pose em silhueta (opacidade) só nos estágios bloqueados.
  await expect(trilha.nth(2).getByRole('img')).toHaveCSS('opacity', '0.35');
  await expect(trilha.nth(1).getByRole('img')).toHaveCSS('opacity', '1');
- await expect(page.getByText('Faltou um treino? O escudo da semana protege a ofensiva uma vez. Dias de descanso do plano nunca quebram.')).toBeVisible();
+ await expect(page.getByText('Faltou um treino? Nada zera: o que você já fez continua contando.')).toBeVisible();
  // Sem barra de abas (html/r4/02); Voltar leva à Evolução.
  await expect(page.getByRole('navigation', { name: 'Navegação principal' })).toHaveCount(0);
  await page.getByRole('link', { name: 'Voltar' }).click();
@@ -126,7 +126,7 @@ test('5. Perfil: troca o tema, faz backup e abre "Refazer meu plano"', async ({ 
  await expect(page.getByRole('heading', { level: 1, name: 'Perfil', exact: true })).toBeVisible();
  const cabeca = page.getByRole('link', { name: /Cauã/ });
  await expect(cabeca).toContainText('Frango focado · semana 4 de 12');
- await expect(cabeca).toContainText('12 dias de ofensiva');
+ await expect(cabeca).toContainText('4 de 5 nesta semana');
  await expect(cabeca).toHaveAttribute('href', '#evolucao/frango');
  // Tema
  const tema = page.getByRole('group', { name: 'Tema' });

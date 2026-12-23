@@ -80,8 +80,8 @@ describe('evitar aparelho e dor', () => {
   expect(trocarEvitados(r.draft, new Set()).draft).toBe(r.draft);
  });
  it('nota das atividades', () => {
-  expect(notaDasAtividades(['jiu-jitsu', 'vôlei'])).toBe('Jiu-jitsu e vôlei entram na semana e contam para a ofensiva.');
-  expect(notaDasAtividades(['corrida'])).toBe('Corrida entra na semana e conta para a ofensiva.');
+  expect(notaDasAtividades(['jiu-jitsu', 'vôlei'])).toBe('Jiu-jitsu e vôlei entram na semana e contam para a meta.');
+  expect(notaDasAtividades(['corrida'])).toBe('Corrida entra na semana e conta para a meta.');
   expect(notaDasAtividades([])).toBeNull();
  });
 });

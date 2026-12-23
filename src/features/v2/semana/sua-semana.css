@@ -1,0 +1,10 @@
+/* Sua semana (ADR 024): 5 marcas; feita em lima com o ícone, vazia só com o contorno tracejado. */
+.ss{display:flex;flex-direction:column;gap:10px;color:var(--fz-ink)}
+.ss-topo{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:17px;line-height:22px;font-weight:800}
+.ss h2{margin:0;font:inherit}
+.ss-marcas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;list-style:none;margin:0;padding:0}
+.ss-marcas li{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.ss-bola{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:44px;height:44px;border-radius:50%;border:3px dashed var(--fz-lavender)}
+.ss-bola.feita{border:0;background:var(--fz-lime);color:var(--fz-on-lime)}
+.ss-nome{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;font-weight:700;color:var(--fz-ink-muted)}
+.ss .ss-feita{margin:0;font-size:14px;line-height:19px;font-weight:800;color:var(--fz-on-lime-soft)}

@@ -76,7 +76,7 @@ test('Hoje: dia de aula mostra a aula e a semana; Fiz a aula registra e pede a s
  await page.clock.setFixedTime(new Date('2026-11-12T12:00:00')); // quinta: aula na rotina de exemplo
  await seed(page, backupFull({}));
  await expect(page.getByRole('heading', { name: 'Jiu-jitsu', level: 2 })).toBeVisible();
- await expect(page.getByRole('list', { name: 'Semana' })).toBeVisible();
+ await expect(page.getByRole('region', { name: 'Sua semana' })).toBeVisible();
  await page.getByRole('button', { name: 'Fiz a aula' }).click();
  await expect(page.getByText('Aula registrada.', { exact: true })).toBeVisible();
  await expect(page.getByRole('group', { name: 'Como terminou' })).toBeVisible();

@@ -3,7 +3,7 @@ import type { StateV3 } from '../../src/application/repository';
 import { addDays } from '../../src/domain/calendar';
 import { linhasDosGrupos, pesoDoPeriodo } from '../../src/domain/evolucaoV2';
 import { linhaDoEstagio, semanasCumpridas, textoDoProximo } from '../../src/domain/frango';
-import { ofensiva } from '../../src/domain/ofensiva';
+import { resumoDaSemana, semanaDeAtividades } from '../../src/domain/semanaAtividades';
 import { ehDoMes, quando, recordesDeCarga } from '../../src/domain/recordesCarga';
 import { weeklySetsByGroup } from '../../src/domain/weeklySets';
 import { HOJE_T5, estadoT5 } from '../fixtures/desenho/t5';
@@ -13,13 +13,12 @@ describe('dados de teste da T5 (html/r4)', () => {
  const s = estadoT5() as unknown as StateV3;
  const entrada = { days: s.history.days, sched: s.settings.sched, start: s.settings.start, today: HOJE_T5 };
  // O desenho diz "semana 3 de 12" com 3 semanas cumpridas; desde a T5.1 (d) a contagem mostrada começa em 1: semana 4.
- it('Frango focado, 3 semanas cumpridas (semana 4 de 12); ofensiva 12, maior 21, 1 escudo', () => {
+ it('Frango focado, 3 semanas cumpridas (semana 4 de 12); 4 de 5 atividades nesta semana', () => {
   const semanas = semanasCumpridas(entrada);
   expect(semanas).toBe(3);
   expect(linhaDoEstagio(semanas)).toBe('Frango focado · semana 4 de 12');
   expect(textoDoProximo(semanas)).toBe('Frango forte em 3 semanas');
-  const o = ofensiva(entrada);
-  expect([o.atual, o.maior, o.escudoDisponivel]).toEqual([12, 21, true]);
+  expect(resumoDaSemana(semanaDeAtividades(entrada))).toBe('4 de 5');
  });
  it('peso 70,0 kg, −1,2 kg em 30 dias', () => {
   expect(pesoDoPeriodo(s.history.measurements, 'mes', HOJE_T5).texto).toBe('−1,2 kg em 30 dias');

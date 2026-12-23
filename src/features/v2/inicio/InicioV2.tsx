@@ -8,15 +8,14 @@ import { activityFor } from '../../../domain/dayActivity';
 import { treinoDaRotina } from '../../../domain/divisoes';
 import { visibleMeals } from '../../../domain/diet';
 import { parseMeasure } from '../../../domain/evolution';
-import { inicioQueConta } from '../../../domain/planStart';
 import { dataDoTopo, faltamRefeicoes, gruposDoTreino, litros, saudacao } from '../../../domain/inicioV2';
 import { FEEL_VALUES, feelAriaLabel, feelLegend } from '../../../domain/jiujitsu';
-import { ofensiva, type EstadoDia } from '../../../domain/ofensiva';
-import { DIAS_LONGOS, LETRA_DIA, diaDaSemana, minutosDoTreino } from '../../../domain/treinoV2';
+import { DIAS_LONGOS, diaDaSemana, minutosDoTreino } from '../../../domain/treinoV2';
 import { FREE_SESSION_ID } from '../../../domain/weekStreak';
 import { getWorkout, listWorkouts } from '../../../domain/workoutRecord';
 import { Frango, type FrangoPose } from '../../../ui/Frango';
 import { progressoDoFrango } from '../evolucao/progresso';
+import { SuaSemana } from '../semana/SuaSemana';
 import { showToast } from '../../../ui/UndoToast';
 import { Folha, Miniatura } from '../../../ui/v2/v2';
 import { useDietDay } from '../../dieta/useDietDay';
@@ -32,18 +31,14 @@ import './inicio-v2.css';
 export interface Atualizacao { aplicar: () => void; ocupado: boolean }
 
 const SETA = <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>;
-const CHAMA = <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c3 4 7 7 7 12a7 7 0 0 1-14 0c0-3 2-6 4-8 1 2 2 3 3 3 0-3 0-5 0-7z" fill="currentColor" /></svg>;
-const ESCUDO = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z" /></svg>;
-const ESTADO: Record<EstadoDia, string> = { feito: 'feito', hoje: 'hoje', planejado: 'planejado', livre: 'livre', protegido: 'protegido pelo escudo', perdido: 'perdido' };
 const BJJ_NOTE = 'aula-bjj';
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 const ddmm = (d: DayIso) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
 // ---------- topo, atualização e semana ----------
-function Topo({ hoje, titulo, chama }: { hoje: DayIso; titulo: string; chama: number }) {
+function Topo({ hoje, titulo }: { hoje: DayIso; titulo: string }) {
  return <div className="ini-topo">
   <div className="ini-topo-texto"><span className="ini-data">{dataDoTopo(hoje)}</span><h1 className="ini-h1">{titulo}</h1></div>
-  <a className="ini-chama" href={hrefFor({ tab: 'evolucao' })} aria-label={`Ofensiva: ${plural(chama, 'dia', 'dias')}. Abrir Evolução`}><span className="ini-chama-icone">{CHAMA}</span><span className="num">{chama}</span></a>
  </div>;
 }
 
@@ -53,19 +48,6 @@ function FaixaAtualizacao({ atualizacao }: { atualizacao: Atualizacao }) {
   <span className="ini-atualizar-texto"><span className="ini-atualizar-t">Atualização disponível</span><span className="ini-atualizar-s">Leva 2 segundos. Seus dados ficam.</span></span>
   <button type="button" disabled={atualizacao.ocupado} onClick={atualizacao.aplicar}>Atualizar</button>
  </div>;
-}
-
-function Semana({ semana, hojeIdx }: { semana: readonly EstadoDia[]; hojeIdx: number }) {
- return <ol className="ini-semana" aria-label="Semana">
-  {semana.map((e, i) => {
-   const visto = i === hojeIdx && e !== 'feito' ? 'hoje' : e;
-   return <li key={i} className={i === hojeIdx ? 'is-hoje' : undefined}>
-    <span className={`ini-bola e-${visto}`} aria-hidden="true">{e === 'protegido' ? ESCUDO : null}</span>
-    <span aria-hidden="true">{LETRA_DIA[i]}</span>
-    <span className="visually-hidden">{DIAS_LONGOS[i]}{i === hojeIdx ? ', hoje' : ''}: {ESTADO[e]}</span>
-   </li>;
-  })}
- </ol>;
 }
 
 // ---------- cartão Hoje ----------
@@ -163,10 +145,6 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
  const rec: DayRecord = state.history.days[hoje] ?? {};
  const phase = phaseOf(state.settings.start, hoje, rirSequence(plan));
  const hojeIdx = diaDaSemana(hoje);
- // Sem data de início confirmada (primeira abertura), a ofensiva conta a partir de hoje: não gasta escudo em dias antes de a pessoa chegar.
- // T5.5: começando numa terça, a segunda não é falta (inicioQueConta usa o primeiro dia real do plano).
- const inicioOfensiva = inicioQueConta(state.settings, hoje);
- const sequencia = ofensiva({ days: state.history.days, sched: state.settings.sched, start: inicioOfensiva, today: hoje });
  const nome = (state.settings.profile?.name as string | undefined) ?? null;
  const treinosHoje = listWorkouts(rec).filter(w => w.sessionId === FREE_SESSION_ID || plan.sess[w.sessionId]);
  const gymAt = (i: number) => { const id = treinoDaRotina(state.settings.sched, i); return id && plan.sess[id] ? id : null; }; // fonte única (T5.2)
@@ -214,7 +192,7 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
      <section className="ini-card ini-descanso" aria-label="Hoje é dia de descanso">
       <div className="ini-descanso-arte"><Frango pose="descansando" size={150} alt="Frango dormindo tranquilo" /></div>
       <h2>Hoje é dia de descanso</h2>
-      <p>Recuperar também faz parte do plano. Sua ofensiva continua.</p>
+      <p>Recuperar também faz parte do plano.</p>
       <button type="button" className="ini-contorno" aria-haspopup="dialog" onClick={() => setEscolher(true)}>Treinar hoje</button>
      </section>
      {proximo && prox ? <a className="ini-card ini-proximo" href={hrefFor({ tab: 'treino', view: 'detalhe', id: proximo.id })}>
@@ -252,9 +230,9 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
  return <div className="ini-pagina">
   <div className="ini-brilho" aria-hidden="true" />
   <div className="ini">
-   <Topo hoje={hoje} titulo={titulo} chama={sequencia.atual} />
+   <Topo hoje={hoje} titulo={titulo} />
    {atualizacao ? <FaixaAtualizacao atualizacao={atualizacao} /> : null}
-   <Semana semana={sequencia.semana} hojeIdx={hojeIdx} />
+   <SuaSemana state={state} hoje={hoje} />
    {conteudo}
    {descanso ? null : <Resumos state={state} dia={hoje} />}
   </div>

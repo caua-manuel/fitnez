@@ -78,10 +78,8 @@ test('Início: dia de academia mostra semana, treino da rotina e Começar treino
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
  await page.goto('./'); await seed(page, START_SEMANA_4);
  await expect(page.getByText('Quarta, 11 de novembro', { exact: true })).toBeVisible();
- // A semana do plano virou a faixa da ofensiva (sete dias, hoje marcado).
- const semana = page.getByRole('list', { name: 'Semana' });
- await expect(semana.getByRole('listitem')).toHaveCount(7);
- await expect(semana.getByText('Quarta, hoje:', { exact: false })).toBeAttached();
+ // ADR 024: a semana conta atividades (5 marcas).
+ await expect(page.getByRole('region', { name: 'Sua semana' })).toContainText(/\d de 5/);
  // Sem jargão no topo.
  await expect(page.getByText('RIR', { exact: false })).toHaveCount(0);
  await expect(page.getByRole('heading', { name: 'Upper A', level: 2 })).toBeVisible();
@@ -187,7 +185,7 @@ test('Início: descanso mostra o cartão de descanso e o próximo treino; o chec
  await page.clock.setFixedTime(new Date('2026-11-15T12:00:00')); // domingo
  await page.goto('./'); await seed(page, START_SEMANA_4);
  await expect(page.getByRole('heading', { name: 'Dia de recarregar', level: 1 })).toBeVisible();
- await expect(page.getByRole('list', { name: 'Semana' })).toBeVisible();
+ await expect(page.getByRole('region', { name: 'Sua semana' })).toBeVisible();
  await expect(page.getByRole('region', { name: 'Hoje é dia de descanso' })).toBeVisible();
  // Próximo treino: terça, Lower (segunda é aula).
  const prox = page.locator('a.ini-proximo');

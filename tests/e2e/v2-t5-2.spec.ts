@@ -1,6 +1,6 @@
 // T5.2 do redesenho v2: rodada corretiva do dono. Um teste por item:
 // 1) divisão x dia da semana (fonte única, semana começando pelo treino A), 2) dica da refeição pelo treino do dia,
-// 3) ofensiva ao concluir, 4) cardápio com uma opção só, 5) porções, 6) espaço embaixo da barra de abas, 7) água.
+// 3) semana ao concluir, 4) cardápio com uma opção só, 5) porções, 6) espaço embaixo da barra de abas, 7) água.
 // O item 8 (telas antigas apagadas) está no relatório (RELATORIO-T5.2.md); os testes antigos seguem passando.
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
@@ -40,7 +40,7 @@ async function montarPlano(page: Page) {
 
 // T5.3 (resposta 1 do dono): a semana não começa mais pelo Upper A; fica seg Lower A, ter Upper A, qui Lower B, sex Upper B.
 // O teste 1/2/3 foi reescrito com a semana nova, com as mesmas verificações (todas as telas dizem o mesmo treino).
-test('1, 2 e 3) todas as telas dizem o mesmo treino do dia; a dica segue o treino; a ofensiva conta', async ({ page }) => {
+test('1, 2 e 3) todas as telas dizem o mesmo treino do dia; a dica segue o treino; a semana conta', async ({ page }) => {
  test.setTimeout(120_000);
  await montarPlano(page);
  // Plano pronto: Lower A na segunda; pernas nunca na véspera do jiu-jitsu (terça) nem do vôlei (sexta).
@@ -81,13 +81,12 @@ test('1, 2 e 3) todas as telas dizem o mesmo treino do dia; a dica segue o trein
  await page.goto('#dieta');
  await expect(page.getByRole('heading', { level: 1, name: 'Dieta' })).toBeVisible();
  await expect(page.getByText(/^Meta ajustada/)).toHaveCount(0);
- // 3) A ofensiva já mostra 1 dia (e maior ofensiva 1) depois de concluir o treino do plano.
+ // 3) A semana já mostra 1 de 5 depois de concluir o treino do plano (ADR 024).
  await page.goto('#evolucao/frango');
  const numero = (t: string) => page.locator('.ev2-numero', { hasText: t }).locator('dd');
- await expect(numero('dias de ofensiva')).toHaveText('1');
- await expect(numero('maior ofensiva')).toHaveText('1');
+ await expect(numero('nesta semana')).toHaveText('1 de 5');
  mkdirSync(SHOTS, { recursive: true });
- await page.screenshot({ path: `${SHOTS}3-ofensiva.png` });
+ await page.screenshot({ path: `${SHOTS}3-semana.png` });
 });
 
 test('4 e 5) cardápio gerado de verdade: nome do prato, sem "1 opção", sem seletor e porções sem repetir a medida', async ({ page }) => {

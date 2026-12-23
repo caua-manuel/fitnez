@@ -101,17 +101,17 @@ test('4. "Concluir série" fica preso no rodapé, visível, e o conteúdo termin
  expect(r.y + r.height).toBeLessThanOrEqual(rodape.y + 1);
 });
 
-test('Início, dia de treino: topo, ofensiva, semana, cartão Hoje e resumos', async ({ page }) => {
+test('Início, dia de treino: topo, sua semana, cartão Hoje e resumos', async ({ page }) => {
  await semear(page);
  await expect(page.getByText('Quinta, 4 de dezembro')).toBeVisible();
- const chama = page.getByRole('link', { name: 'Ofensiva: 12 dias. Abrir Evolução' });
- await expect(chama).toHaveText('12');
- const dias = page.getByRole('list', { name: 'Semana' }).getByRole('listitem');
- await expect(dias).toHaveCount(7);
- await expect(dias.nth(0)).toContainText('Segunda: feito');
- await expect(dias.nth(2)).toContainText('Quarta: livre');
- await expect(dias.nth(3)).toContainText('Quinta, hoje: hoje');
- await expect(dias.nth(4)).toContainText('Sexta: planejado');
+ const semana = page.getByRole('region', { name: 'Sua semana' });
+ await expect(semana).toContainText('2 de 5');
+ const feitas = semana.getByRole('list', { name: 'Atividades da semana' }).getByRole('listitem');
+ await expect(feitas).toHaveCount(2);
+ await expect(feitas.nth(0)).toContainText('Segunda: Academia');
+ await expect(feitas.nth(1)).toContainText('Terça: Academia');
+ // ADR 024: a ofensiva saiu, e nada fala de falta.
+ await expect(page.locator('main')).not.toContainText(/ofensiva|perdido|protegido/i);
  await expect(hoje(page)).toContainText('6 exercícios · cerca de 50 min');
  await expect(hoje(page)).toContainText('Quadríceps, posterior e panturrilha');
  // Desenho r2/01: o cartão Hoje mostra o Frango do estágio atual (o mesmo do Perfil), não miniaturas dos exercícios.
@@ -125,9 +125,6 @@ test('Início, dia de treino: topo, ofensiva, semana, cartão Hoje e resumos', a
  // Saíram (Funções sem lugar): logo, segunda faixa, próxima refeição.
  await expect(page.getByLabel(/Fitnez, ir para o início/)).toHaveCount(0);
  await expect(page.getByText('Próxima refeição')).toHaveCount(0);
- await expect(page.getByRole('list', { name: 'Sua semana' })).toHaveCount(0);
- await chama.click();
- await expect(page).toHaveURL(/#evolucao$/);
 });
 
 test('Início: "+" da água soma 500 ml e aparece na Dieta', async ({ page }) => {
@@ -162,9 +159,9 @@ test('Início: faixa "Atualização disponível" fica visível, sem "Agora não"
 
 test('Início, dia de descanso: Frango, texto do dono, "Treinar hoje" abre a escolha e o próximo treino', async ({ page }) => {
  await semear(page, 'sabado');
- await expect(page.getByRole('link', { name: 'Ofensiva: 13 dias. Abrir Evolução' })).toBeVisible();
+ await expect(page.getByRole('region', { name: 'Sua semana' })).toContainText('4 de 5');
  const cartao = page.getByRole('region', { name: 'Hoje é dia de descanso' });
- await expect(cartao).toContainText('Recuperar também faz parte do plano. Sua ofensiva continua.');
+ await expect(cartao).toContainText('Recuperar também faz parte do plano.');
  await expect(page.getByRole('button', { name: 'Alongar 10 min' })).toHaveCount(0);
  await expect(page.getByRole('link', { name: /Segunda Superior A · 6 exercícios/ })).toBeVisible();
  await expect(page.locator('.ini-resumos')).toHaveCount(0);
@@ -189,7 +186,8 @@ test('Início, dia de atividade fixa: "Fiz a aula" e a sensação do jiu-jitsu',
  const sensacao = aula.getByRole('group', { name: 'Como terminou' });
  await sensacao.getByRole('button').nth(2).click();
  await expect(sensacao.getByRole('button').nth(2)).toHaveAttribute('aria-pressed', 'true');
- await expect(page.getByRole('list', { name: 'Semana' }).getByRole('listitem').nth(3)).toContainText('feito');
+ await expect(page.getByRole('region', { name: 'Sua semana' })).toContainText('3 de 5');
+ await expect(page.getByRole('region', { name: 'Sua semana' }).getByRole('list', { name: 'Atividades da semana' }).getByRole('listitem').nth(2)).toContainText('Quinta: Jiu-jitsu');
 });
 
 test('Barra de abas flutuante do desenho em todas as abas', async ({ page }) => {

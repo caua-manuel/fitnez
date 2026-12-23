@@ -7,7 +7,6 @@ import { lista, pedirConclusao } from './acoes-execucao-r1';
 
 const TERCA = '2026-12-08', SABADO = '2026-12-12', DOMINGO = '2026-12-13';
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
-const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 
 /** Responde o primeiro acesso (Boas-vindas já abertas) e começa o plano hoje ("Começa em: Hoje"). */
 async function montarPlano(page: Page, antes?: (tela: string) => Promise<void>) {
@@ -24,7 +23,6 @@ async function comecarEm(page: Page, dia: string, antes?: (tela: string) => Prom
  await page.goto('./');
  await montarPlano(page, antes);
 }
-const estadoDoDia = (page: Page, i: number) => page.locator('.ini-semana li').nth(i).locator('.visually-hidden');
 
 /** Treino de hoje com 1 série feita, concluído pela confirmação. */
 async function fazerTreinoDeHoje(page: Page) {
@@ -48,35 +46,31 @@ async function fazerTreinoDeHoje(page: Page) {
 test.describe('390 × 844', () => {
  test.use({ viewport: { width: 390, height: 844 }, locale: 'pt-BR' });
 
- for (const [nome, dia, antes] of [['terça', TERCA, 1], ['sábado', SABADO, 5], ['domingo', DOMINGO, 6]] as const) {
-  test(`1. começo no ${nome}: os dias antes do início ficam neutros e o escudo da semana continua`, async ({ page }) => {
+ for (const [nome, dia] of [['terça', TERCA], ['sábado', SABADO], ['domingo', DOMINGO]] as const) {
+  test(`1. começo no ${nome}: os dias antes do início não aparecem como falta`, async ({ page }) => {
    test.setTimeout(120_000);
    await comecarEm(page, dia);
-   for (let i = 0; i < antes; i++) await expect(estadoDoDia(page, i)).toHaveText(`${DIAS[i]}: livre`);
-   await expect(page.locator('.ini-semana')).not.toContainText('protegido pelo escudo');
-   await expect(page.locator('.ini-semana')).not.toContainText('perdido');
-   await page.goto('#evolucao/frango');
-   await expect(page.locator('.ev2-numero').filter({ hasText: 'escudo esta semana' }).locator('dd')).toHaveText('1');
+   await expect(page.getByRole('region', { name: 'Sua semana' })).toContainText('0 de 5');
+   await expect(page.getByRole('region', { name: 'Sua semana' }).getByRole('list', { name: 'Atividades da semana' }).getByRole('listitem')).toHaveCount(0);
+   await expect(page.locator('main')).not.toContainText(/perdido|protegido|pendente/i);
   });
  }
 
- test('1, 2, 3 e 5. terça: Concluído com a segunda neutra; Início com o círculo de hoje preenchido; aba Treino com "Feito" e "na próxima segunda"', async ({ page }) => {
+ test('1, 2, 3 e 5. terça: Concluído e Início mostram a mesma semana; aba Treino com "Feito" e "na próxima segunda"', async ({ page }) => {
   test.setTimeout(120_000);
   await comecarEm(page, TERCA);
   await fazerTreinoDeHoje(page);
-  // 1. Concluído: a segunda (antes do início) fica neutra, não "pendente".
-  const faixa = page.getByRole('list', { name: 'Sua semana' }).getByRole('listitem');
-  await expect(faixa.nth(0)).toHaveAttribute('class', /in-sem-livre/);
-  await expect(faixa.nth(1)).toHaveAttribute('class', /in-sem-feito/);
+  // 1. Concluído: só o dia feito aparece; a segunda, antes do início, não é falta.
+  const semana = page.getByRole('region', { name: 'Sua semana' });
+  await expect(semana).toContainText('1 de 5');
+  await expect(semana.getByRole('list', { name: 'Atividades da semana' }).getByRole('listitem')).toHaveText([/Terça: Academia/]);
   // 8. O convite para instalar fica no cartão do Treino concluído.
   await expect(page.getByRole('region', { name: 'Deixe o Fitnez na tela inicial' })).toBeVisible();
-  // 3. Início: o círculo do dia feito é preenchido com a cor da marca, igual ao Concluído.
-  const corConcluido = await faixa.nth(1).locator('.in-sem-bola').evaluate(e => getComputedStyle(e).backgroundColor);
+  // 3. Início: a mesma conta do Concluído.
   await page.goto('#inicio');
-  await expect(estadoDoDia(page, 1)).toHaveText('Terça, hoje: feito');
-  const bola = page.locator('.ini-semana li').nth(1).locator('.ini-bola');
-  await expect(bola).toHaveClass(/e-feito/);
-  expect(await bola.evaluate(e => getComputedStyle(e).backgroundColor)).toBe(corConcluido);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(semana).toContainText('1 de 5');
+  await expect(semana.getByRole('list', { name: 'Atividades da semana' }).getByRole('listitem')).toHaveText([/Terça: Academia/]);
   // 2. Aba Treino: o treino feito hoje troca "Hoje" por "Feito".
   await page.goto('#treino');
   await expect(page.locator('.tm-card.hoje .tm-hoje')).toHaveText('Feito');

@@ -57,7 +57,7 @@
 .ev2-recordes svg{color:var(--fz-ink-muted)}
 
 /* 02 · Evolução do Frango */
-.ev2-numeros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
+.ev2-numeros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
 .ev2-numero{border-radius:20px;padding:12px;display:flex;flex-direction:column-reverse;justify-content:flex-end;align-items:center;gap:2px;margin:0}
 .ev2-numero dt{text-align:center}
 .ev2-numero dd{margin:0;font-size:22px;font-weight:800}

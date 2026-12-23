@@ -27,7 +27,7 @@ type ComInicio = { start: string; startConfirmed?: boolean; firstDay?: string };
 
 /**
  * T5.5: primeiro dia que conta do plano. As semanas do plano contam da segunda (`start`), mas quem começa numa terça não
- * faltou na segunda: os dias antes de `firstDay` não gastam escudo, não aparecem como perdidos nem como protegidos.
+ * faltou na segunda: os dias antes de `firstDay` não contam como falta.
  * `firstDay` só vale dentro da semana de `start` (um valor antigo, de outra data de início, é ignorado).
  */
 export function primeiroDiaDoPlano(settings: ComInicio): DayIso {
@@ -49,8 +49,8 @@ export function gravarInicio(settings: ComInicio, monday: DayIso, today: DayIso)
 }
 
 /**
- * Dia a partir do qual a ofensiva, o escudo e as semanas contam (Início, Concluído, Evolução e Perfil). Sem data de
- * início confirmada (primeira abertura), conta a partir de hoje: não gasta escudo em dias antes de a pessoa chegar.
+ * Dia a partir do qual as semanas do Frango contam (Evolução e Perfil). Sem data de
+ * início confirmada (primeira abertura), conta a partir de hoje.
  */
 export function inicioQueConta(settings: ComInicio, hoje: DayIso): DayIso {
  const primeiro = primeiroDiaDoPlano(settings);
