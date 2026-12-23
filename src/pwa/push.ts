@@ -1,4 +1,6 @@
 import type { ReminderTimes } from '../application/repository';
+import { localDayOf } from '../domain/planStart';
+import { lojaDoAparelho } from './renovarLembrete';
 
 const url = import.meta.env.VITE_PUSH_URL;
 const publicKey = import.meta.env.VITE_PUSH_PUBLIC_KEY;
@@ -45,6 +47,7 @@ export async function savePush(code: string, times: ReminderTimes, wasActive: bo
    tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
    ...times,
   });
+  lojaDoAparelho.gravar(localDayOf(Date.now())); // qualquer gravação aceita já conta como a renovação do dia (issue #31)
  } catch (error) {
   if (!wasActive) await subscription.unsubscribe().catch(() => undefined);
   throw error;
