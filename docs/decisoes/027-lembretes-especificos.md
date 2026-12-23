@@ -1,6 +1,6 @@
 # ADR 027 — Lembretes específicos e pausa
 
-Data: 23/12/2026. Status: implementada; **os textos e o aviso de privacidade esperam a aprovação do dono**. Altera a ADR 017. Issues: #31 e #32.
+Data: 23/12/2026. Status: implementada; textos e aviso de privacidade aprovados pelo dono em 23/12/2026. Altera a ADR 017. Issues: #31 e #32.
 
 ## Decisão
 
@@ -20,7 +20,7 @@ Data: 23/12/2026. Status: implementada; **os textos e o aviso de privacidade esp
 | Última atualização | Já existia; agora mostra o último dia em que o app foi aberto |
 | `treinoQuietoAte` | **Novo.** Só uma data |
 
-Texto do Perfil e do README, **pendente da aprovação do dono**: “Se você ligar os lembretes, o servidor guarda só o endereço de notificação, os horários, o último dia em que o app foi aberto e até que dia ficar em silêncio.” Substitui o da ADR 017.
+Texto do Perfil e do README, aprovado pelo dono em 23/12/2026: “Se você ligar os lembretes, o servidor guarda só o endereço de notificação, os horários, o último dia em que o app foi aberto e até que dia ficar em silêncio.” Substitui o da ADR 017.
 
 ## Ordem de publicação
 
