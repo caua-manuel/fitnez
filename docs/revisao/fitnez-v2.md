@@ -81,7 +81,7 @@ Responde a uma pergunta: **o que faço agora?**
 
 As séries e cargas continuam vindo da semana do plano em que você está, como hoje.
 
-**Tempo e cansaço ficam para depois.** Cortar sempre pelo fim da lista faria os últimos exercícios nunca acontecerem. A regra precisa de quem cuida do conteúdo de treino. Até lá, "Trocar" resolve.
+**Tempo e cansaço: o dono decidiu não fazer (23/12/2026).** Cortar sempre pelo fim da lista faria os últimos exercícios nunca acontecerem. A regra precisa de quem cuida do conteúdo de treino. "Trocar" e "Terminar" resolvem.
 
 **Tocar numa refeição** registra e é opcional. Nada diz "falta".
 
@@ -247,7 +247,7 @@ Toques contados com o Início aberto. Tamanho: P, M ou G.
 | 11 | Lembretes específicos, com pausa | G | 4, 10 | "Hoje não" com internet evita o aviso do dia |
 | 12 | Frango por semanas alcançadas | M | 1 | Nenhum estágio diminui na troca |
 | 13 | Primeiro acesso em duas telas | G | 1 | Semana pronta em cerca de 5 toques |
-| 14 | Tempo e cansaço na sugestão | M | 3 | A definir com a regra de treino |
+| 14 | Tempo e cansaço na sugestão | M | 3 | **Não será feita** (decisão do dono, 23/12/2026) |
 
 **O que pesa no código:** `ultimoFeito` conta treino só aberto como feito, e a sugestão não pode herdar isso. `toggle`, em `Executar.tsx`, grava uma série, abre o descanso e encerra o treino na última. Mudar o Início exige novas imagens de referência no teste visual.
 
