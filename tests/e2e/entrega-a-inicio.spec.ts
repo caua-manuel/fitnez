@@ -270,16 +270,13 @@ test('Início: Desmarcar aula oferece Desfazer e devolve a aula e a nota', async
  await expect.poll(async () => { const d = (await state(page)).history.days['2026-11-12']; return [d?.acts?.bjj, d?.feel]; }).toEqual([true, 4]);
 });
 
-test('Início: o cartão de calorias mostra o consumido, a meta e as refeições que faltam', async ({ page }) => {
- // Substitui a linha da dieta (próxima refeição e kcal restantes) pelo cartão de calorias do desenho (html/r2/01).
+test('Início: mostra as opções da próxima refeição, sem calorias nem cobrança (issue #30)', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
  await page.goto('./'); await seed(page, START_SEMANA_4);
- const cal = page.locator('a.ini-calorias');
- await expect(cal).toContainText('Calorias de hoje');
- await expect(cal).toContainText(/0 de \d/);
- await expect(cal).toContainText(/Falta/);
- await expect(cal).toHaveAttribute('href', /#dieta$/);
- await expect(page.locator('a.in-dieta')).toHaveCount(0);
+ const ref = page.getByRole('region', { name: 'Próxima refeição: Almoço' });
+ await expect(ref.getByRole('button', { name: 'Macarrão com carne moída' })).toBeVisible();
+ await expect(page.locator('main')).not.toContainText(/kcal|calorias|falta/i);
+ await expect(ref.getByRole('link', { name: 'Registrar o dia todo' })).toHaveAttribute('href', '#dieta/fim-do-dia');
  await expect(page.getByRole('link', { name: 'Começar treino' })).toBeVisible();
 });
 

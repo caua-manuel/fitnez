@@ -156,7 +156,7 @@ test('8. Fim do dia registra o jantar com um toque', async ({ page }) => {
  await semear(page, DATA_FIM_DO_DIA, { copos: 4 });
  await page.goto('#dieta/fim-do-dia');
  await expect(page.getByRole('heading', { level: 1, name: 'Faltam 2 refeições' })).toBeVisible();
- await expect(page.getByText('Lembrete das 20h30')).toBeVisible();
+ await expect(page.getByText('Lembrete das 20h30')).toHaveCount(0); // issue #30: aparecia mesmo sem lembrete ligado
  const jantar = page.getByRole('region', { name: 'Jantar' });
  await jantar.getByRole('button', { name: 'Omelete' }).click();
  await expect(jantar.getByRole('button', { name: 'Omelete' })).toHaveAttribute('aria-pressed', 'true');

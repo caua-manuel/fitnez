@@ -40,22 +40,9 @@
 .ini-sensacao-botoes button{width:40px;height:40px;padding:0;border-radius:999px;border:2px solid var(--fz-lavender);background:transparent;color:var(--fz-brand);font-size:15px;font-weight:800}
 .ini-sensacao-botoes button[aria-pressed=true]{background:var(--fz-brand);border-color:var(--fz-brand);color:var(--fz-on-brand)}
 
-.ini-resumos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.ini-resumo{padding:16px;display:flex;flex-direction:column;gap:6px;min-width:0}
-.ini-resumo svg{color:var(--fz-brand)}
 .ini-resumo-k{font-size:13px;line-height:18px;font-weight:700;color:var(--fz-ink-muted)}
-.ini-resumo-v{font-size:26px;line-height:35px;font-weight:800;font-variant-numeric:tabular-nums}
 .ini-resumo-s{font-size:13px;line-height:18px;font-weight:600;color:var(--fz-ink-muted)}
 .ini-agua-topo{display:flex;justify-content:space-between;align-items:center}
-.ini-agua-mais{width:32px;height:32px;padding:0;border-radius:999px;border:0;background:var(--fz-pink);color:var(--fz-on-pink);font-size:18px;font-weight:800;line-height:1}
-.ini-agua-mais:disabled{background:var(--fz-field);color:var(--fz-ink-muted)}
-.ini-agua-barra{height:8px;border-radius:999px;background:var(--fz-field);overflow:hidden}
-.ini-agua-barra div{height:8px;border-radius:999px;background:var(--fz-pink)}
-.ini-calorias{grid-column:span 2;padding:16px;display:flex;align-items:center;gap:14px}
-.ini-calorias svg:first-child{flex-shrink:0}
-.ini-calorias>svg:last-child{color:var(--fz-ink-muted);flex-shrink:0}
-.ini-calorias-texto{flex:1;display:flex;flex-direction:column;min-width:0}
-.ini-calorias-v{font-size:20px;line-height:27px;font-weight:800;font-variant-numeric:tabular-nums}
 
 .ini-descanso{border-radius:32px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .ini-descanso-arte{width:100%;height:150px;border-radius:24px;background:var(--fz-peach);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
@@ -73,9 +60,15 @@
 .ini-respostas{display:flex;gap:8px;margin-top:4px}
 .ini .ini-hoje .ini-respostas button{flex:1 1 auto;justify-content:center;padding:0 10px;white-space:nowrap}
 .ini-descanso .ini-respostas{justify-content:center}
-.ini .ini-respostas button,.ini .ini-outra-botoes button{min-height:48px;display:flex;align-items:center;gap:6px;padding:0 18px;border-radius:999px;border:2px solid var(--fz-lavender);background:var(--fz-card);color:var(--fz-ink);font-size:15px;font-weight:800;cursor:pointer}
+.ini .ini-respostas button,.ini .ini-outra-botoes button{min-height:48px;display:flex;align-items:center;gap:6px;padding:0 14px;border-radius:999px;border:2px solid var(--fz-lavender);background:var(--fz-card);color:var(--fz-ink);font-size:15px;font-weight:800;cursor:pointer}
 .ini .ini-outra-botoes button[aria-pressed=true]{border-color:var(--fz-lime);background:var(--fz-lime);color:var(--fz-on-lime)}
 .ini button.ini-fechado{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:72px;padding:10px 16px;border:0;text-align:left;color:var(--fz-ink);cursor:pointer}
+.ini-refeicao{padding:16px;display:flex;flex-direction:column;gap:12px}
+.ini .ini-refeicao h2{line-height:22px}
+.ini button.ini-esconder{min-height:48px;margin:-12px -8px -12px 0;padding:0 8px;border:0;background:none;color:var(--fz-ink-muted);font-size:14px;font-weight:700}
+.ini-refeicao-ops{display:flex;flex-direction:column;gap:8px}
+.ini .ini-refeicao-ops :is(button,a){display:flex;align-items:center;min-height:48px;padding:6px 16px;box-sizing:border-box;border:0;border-radius:18px;background:var(--fz-field);color:var(--fz-ink);font-size:15px;line-height:20px;font-weight:800;text-align:left}
+.ini .ini-refeicao-ops button:last-child{background:transparent;box-shadow:inset 0 0 0 2px var(--fz-lavender)}
 .ini-escolha{display:flex;flex-direction:column;gap:10px}
 .ini-escolha-item{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:20px;background:var(--fz-field);color:var(--fz-ink);text-decoration:none;font-family:'Nunito',system-ui,sans-serif}
 button.ini-escolha-item{justify-content:space-between;min-height:52px;border:0;text-align:left;cursor:pointer}

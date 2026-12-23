@@ -101,7 +101,7 @@ test('4. "Concluir série" fica preso no rodapé, visível, e o conteúdo termin
  expect(r.y + r.height).toBeLessThanOrEqual(rodape.y + 1);
 });
 
-test('Início, dia de treino: topo, sua semana, cartão Hoje e resumos', async ({ page }) => {
+test('Início, dia de treino: topo, sua semana, cartão Hoje e próxima refeição', async ({ page }) => {
  await semear(page);
  await expect(page.getByText('Quinta, 4 de dezembro')).toBeVisible();
  const semana = page.getByRole('region', { name: 'Sua semana' });
@@ -119,23 +119,18 @@ test('Início, dia de treino: topo, sua semana, cartão Hoje e resumos', async (
  await expect(hoje(page).locator('img')).toHaveCount(1);
  await expect(frango).toHaveAttribute('src', /img\/frango\/frango-estagio-2\.webp$/);
  await expect.poll(() => frango.evaluate(e => (e as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
- await expect(page.getByText('70,0 kg')).toBeVisible();
- await expect(page.getByRole('img', { name: 'Calorias: 1.180 de 2.300' })).toBeVisible();
- await expect(page.getByText('Faltam o lanche e o jantar')).toBeVisible();
- // Saíram (Funções sem lugar): logo, segunda faixa, próxima refeição.
+ // Issue #30: peso, água e calorias saíram do Início; ficam em Evolução e Dieta. Almoço registrado: aparece o lanche.
+ await expect(page.getByText('70,0 kg')).toHaveCount(0);
+ await expect(page.getByRole('region', { name: 'Próxima refeição: Lanche' })).toBeVisible();
+ await expect(page.locator('main')).not.toContainText(/kcal|calorias|falta/i);
+ // Saíram (Funções sem lugar): logo, segunda faixa.
  await expect(page.getByLabel(/Fitnez, ir para o início/)).toHaveCount(0);
- await expect(page.getByText('Próxima refeição')).toHaveCount(0);
 });
 
-test('Início: "+" da água soma 500 ml e aparece na Dieta', async ({ page }) => {
+test('Dieta: a água, que saiu do Início, soma 500 ml por toque', async ({ page }) => {
  await semear(page);
- const agua = page.locator('.ini-resumo').filter({ hasText: 'Água' });
- await expect(agua).toContainText('1,5 L');
- await page.getByRole('button', { name: 'Adicionar 500 ml de água' }).click();
- await expect(agua).toContainText('2 L de'); // T5.2: água no mesmo formato da Dieta ("2 L", não "2,0 L")
- await page.getByRole('link', { name: /Calorias de hoje/ }).click();
- await expect(page).toHaveURL(/#dieta/);
- // T4: a água da Dieta fica no cartão "Água" (html/r3/01).
+ await page.goto('#dieta');
+ await page.getByRole('region', { name: 'Água' }).getByRole('button', { name: '+ 500 ml' }).click();
  await expect(page.getByRole('region', { name: 'Água' })).toContainText('2 de 2,5 L');
 });
 
@@ -164,7 +159,6 @@ test('Início, dia de descanso: Frango, texto do dono, "Treinar hoje" abre a esc
  await expect(cartao).toContainText('Recuperar também faz parte do plano.');
  await expect(page.getByRole('button', { name: 'Alongar 10 min' })).toHaveCount(0);
  await expect(page.getByRole('link', { name: /Segunda Superior A · 6 exercícios/ })).toBeVisible();
- await expect(page.locator('.ini-resumos')).toHaveCount(0);
  await cartao.getByRole('button', { name: 'Treinar hoje', exact: true }).click();
  const folha = page.getByRole('dialog', { name: 'Treinar hoje' });
  await expect(folha.getByRole('link')).toHaveCount(5);

@@ -20,23 +20,17 @@ async function planoPronto(page: Page) {
  await responderT3(page);
 }
 
-/** Meta do dia no Início ("Calorias: 0 de 2.000") e na Dieta (anel "0 de 2.000 quilocalorias"). */
-async function metasDoDia(page: Page) {
+/** Meta do dia na Dieta (anel "0 de 2.000 calorias"). O Início não mostra mais calorias (issue #30). */
+async function metaDoDia(page: Page) {
  await page.goto('#inicio');
- // T5.9: espera o Início (e não o h1 da tela anterior) antes de contar o cartão.
  await expect(page.locator('.ini-pagina')).toBeVisible();
- await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
- // Dia de descanso (html/r2/02) não tem o cartão de calorias.
- const cartao = page.locator('.ini-calorias svg[role=img]');
- const inicio = await cartao.count() ? numero((await cartao.getAttribute('aria-label'))!.split(' de ')[1]) : null;
+ await expect(page.locator('main')).not.toContainText(/kcal|calorias/i);
  await page.goto('#dieta');
  await expect(page.getByRole('heading', { level: 1, name: 'Dieta', exact: true })).toBeVisible();
- // T4: a meta da Dieta é lida no anel ("0 de 2.200 calorias").
- const dieta = numero((await page.getByRole('img', { name: / calorias$/ }).getAttribute('aria-label'))!.split(' de ')[1]);
- return { inicio, dieta };
+ return numero((await page.getByRole('img', { name: / calorias$/ }).getAttribute('aria-label'))!.split(' de ')[1]);
 }
 
-test('a) calorias: o número do Plano pronto (um só) é a meta do dia de academia no Início e na Dieta', async ({ page }) => {
+test('a) calorias: o número do Plano pronto (um só) é a meta do dia de academia na Dieta', async ({ page }) => {
  test.setTimeout(150_000);
  await page.setViewportSize({ width: 390, height: 844 });
  await planoPronto(page);
@@ -59,10 +53,9 @@ test('a) calorias: o número do Plano pronto (um só) é a meta do dia de academ
  for (let n = 0; n < 8; n++) {
   const dia = new Date(DOMINGO.getTime() + n * 86_400_000);
   await page.clock.setSystemTime(dia);
-  const { inicio, dieta } = await metasDoDia(page);
-  if (inicio !== null) expect(inicio, `dia ${dia.toDateString()}`).toBe(dieta);
+  const dieta = await metaDoDia(page);
   const semana = (dia.getDay() + 6) % 7;
-  if (treino.includes(semana) && dieta === cal) { expect(inicio, `academia em ${dia.toDateString()}`).toBe(cal); conferidos++; }
+  if (treino.includes(semana) && dieta === cal) conferidos++;
  }
  expect(conferidos).toBeGreaterThanOrEqual(2);
 });

@@ -6,10 +6,8 @@ import type { DayRecord, StateV3 } from '../../../application/repository';
 import { addDays, mondayOf, phaseOf, rirSequence, type DayIso } from '../../../domain/calendar';
 import { activityFor, sportLabelOf, type Activity } from '../../../domain/dayActivity';
 import { treinoDaRotina } from '../../../domain/divisoes';
-import { visibleMeals } from '../../../domain/diet';
-import { parseMeasure } from '../../../domain/evolution';
 import { adiadoTexto, motivoDaSugestao, esporteDeHoje, sugerirTreino, sugestaoDeHoje, type Adiado } from '../../../domain/sugestao';
-import { dataDoTopo, faltamRefeicoes, gruposDoTreino, litros, saudacao } from '../../../domain/inicioV2';
+import { dataDoTopo, gruposDoTreino, saudacao } from '../../../domain/inicioV2';
 import { marcarEsporte, restaurarMarcacao, type EsporteKey } from '../../../domain/marcarAtividade';
 import { inicioQueConta } from '../../../domain/planStart';
 import { combinadoPara, diaFechado, responder, type Resposta } from '../../../domain/respostaDoDia';
@@ -23,10 +21,9 @@ import { atividadesDoDia } from '../../../domain/semanaAtividades';
 import { SuaSemana } from '../semana/SuaSemana';
 import { FizOutraCoisa } from './FizOutraCoisa';
 import { Amanha } from './Amanha';
+import { ProximaRefeicao } from './ProximaRefeicao';
 import { showToast } from '../../../ui/UndoToast';
 import { Folha, Miniatura } from '../../../ui/v2/v2';
-import { useDietDay } from '../../dieta/useDietDay';
-import { catalogOf } from '../../dieta/dietData';
 import { DataInicioSheet, useSetPlanStart } from '../../perfil/DataInicioSheet';
 import { matchingOpen } from '../../treino/execucao/sessaoAberta';
 import { freeExercises, todayIso } from '../../treino/util';
@@ -101,47 +98,6 @@ function CartaoTreino({ state, id, dia, primeiroDoPlano, onComecarPlano, sugesta
  </Cartao>;
 }
 
-// ---------- resumos ----------
-function Resumos({ state, dia }: { state: StateV3; dia: DayIso }) {
- const { dd, target, totals, update } = useDietDay(dia);
- const medidas = (state.history.measurements ?? {}) as Record<string, { p?: unknown } | undefined>;
- const pesos = Object.keys(medidas).sort().map(d => parseMeasure(medidas[d]?.p)).filter((n): n is number => n !== null).slice(-8);
- const peso = pesos.at(-1);
- const min = Math.min(...pesos), max = Math.max(...pesos);
- const pontos = pesos.length > 1 ? pesos.map((kg, i) => `${Math.round((i * 140) / (pesos.length - 1))},${Math.round(20 - ((kg - min) / (max - min || 1)) * 12)}`).join(' ') : null;
- const agua = dd.water * 0.5;
- const metaAgua = target.waterL;
- const esconder = state.settings.onboarding?.hideDietNumbers === true || target.kcal <= 0;
- const refeicoes = visibleMeals(catalogOf(state));
- const faltam = refeicoes.filter(m => !dd.eaten[m] && !dd.skip?.[m]);
- const parte = esconder ? (refeicoes.length - faltam.length) / (refeicoes.length || 1) : totals.kcal / target.kcal;
- const nf = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
- const kg = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
- const valorCal = esconder ? `${refeicoes.length - faltam.length} de ${refeicoes.length} refeições` : `${nf.format(Math.round(totals.kcal))} de ${nf.format(Math.round(target.kcal))}`;
- return <div className="ini-resumos">
-  <a className="ini-card ini-resumo" href={hrefFor({ tab: 'evolucao' })}>
-   <span className="ini-resumo-k">Peso</span>
-   <span className="ini-resumo-v num">{peso !== undefined ? `${kg.format(peso)} kg` : '–'}</span>
-   {pontos ? <svg width="100%" height="24" viewBox="0 0 140 24" preserveAspectRatio="none" aria-hidden="true"><polyline points={pontos} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></svg>
-    : <span className="ini-resumo-s">{peso !== undefined ? 'Uma medida até agora' : 'Sem medida ainda'}</span>}
-  </a>
-  <div className="ini-card ini-resumo">
-   <div className="ini-agua-topo"><span className="ini-resumo-k">Água</span>
-    <button type="button" className="ini-agua-mais" aria-label="Adicionar 500 ml de água" disabled={dd.water >= 12} onClick={() => update(d => ({ ...d, water: Math.min(12, d.water + 1) }))}>+</button></div>
-   <span className="ini-resumo-v num" aria-live="polite">{litros(agua)}<span className="visually-hidden"> de {litros(metaAgua)}</span></span>
-   <div className="ini-agua-barra" aria-hidden="true"><div style={{ width: `${Math.min(100, Math.round((agua / (metaAgua || 1)) * 100))}%` }} /></div>
-  </div>
-  <a className="ini-card ini-calorias" href={hrefFor({ tab: 'dieta' })}>
-   <svg width="60" height="60" viewBox="0 0 64 64" role="img" aria-label={esconder ? `Refeições: ${valorCal}` : `Calorias: ${valorCal}`}>
-    <circle cx="32" cy="32" r="26" fill="none" stroke="var(--fz-field)" strokeWidth="8" />
-    {parte > 0 ? <circle cx="32" cy="32" r="26" fill="none" stroke="var(--fz-brand)" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${Math.round(Math.min(1, parte) * 163)} 164`} transform="rotate(-90 32 32)" /> : null}
-   </svg>
-   <span className="ini-calorias-texto"><span className="ini-resumo-k">{esconder ? 'Dieta de hoje' : 'Calorias de hoje'}</span><span className="ini-calorias-v num">{valorCal}</span><span className="ini-resumo-s">{faltamRefeicoes(faltam)}</span></span>
-   {SETA}
-  </a>
- </div>;
-}
-
 // ---------- tela ----------
 export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | null }) {
  const { state, commit } = useData();
@@ -174,8 +130,6 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
  const outros = (exceto: string | null) => treinosHoje.filter(w => w.sessionId !== exceto).map(w => <CartaoTreino key={w.sessionId} state={state} id={w.sessionId} dia={hoje} />);
 
  let titulo = saudacao(nome);
- // Dia de descanso (html/r2/02): sem os cartões de resumo, como no desenho.
- let descanso = false;
  let noCartao: EsporteKey | null = null; // o esporte do cartão do dia não se repete em "Fiz outra coisa"
  let conteudo: ReactNode;
  if (phase.kind === 'pre') {
@@ -211,7 +165,6 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
     <div className="ini-respostas"><button type="button" aria-haspopup="dialog" onClick={() => setEscolher(true)}>Treinar hoje</button>{naoHoje}</div></div><div className="ini-arte"><Frango pose="descansando" size={118} /></div></section>;
    else {
     titulo = 'Dia de recarregar';
-    descanso = true;
     let proximo: { dia: number; id: string } | null = null;
     for (let n = 1; n <= 7 && !proximo; n++) { const d = addDays(hoje, n); const id = gymAt(diaDaSemana(d)); if (id && phaseOf(state.settings.start, d, rirSequence(plan)).kind === 'week') { const s = sugerirTreino({ plan, sched: state.settings.sched, days: state.history.days, today: d, inicio: inicioQueConta(state.settings, hoje) }); proximo = { dia: diaDaSemana(d), id: s.tipo === 'treino' ? s.id : id }; } }
     const prox = proximo ? plan.sess[proximo.id]! : null;
@@ -265,7 +218,7 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
    {conteudo}
    <FizOutraCoisa state={state} hoje={hoje} noCartao={noCartao} />
    <Amanha state={state} hoje={hoje} />
-   {descanso ? null : <Resumos state={state} dia={hoje} />}
+   <ProximaRefeicao state={state} hoje={hoje} />
   </div>
   {escolher ? <Folha titulo="Treinar hoje" onClose={() => setEscolher(false)}>
    <div className="ini-escolha">

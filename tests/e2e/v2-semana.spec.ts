@@ -231,3 +231,35 @@ test('#29: com a Dieta aberta, "Comi fora" registra em 1 toque, sem 0 kcal, e d�
  await page.getByRole('button', { name: 'Desfazer' }).click();
  await expect(page.getByRole('button', { name: 'Comi fora: jantar' })).toBeVisible();
 });
+
+// ---------- #30: próxima refeição ----------
+const refeicao = (page: Page, nome: string) => page.getByRole('region', { name: `Próxima refeição: ${nome}` });
+
+test('#30: as opções aparecem em 0 toque com nome de prato; registrar custa 1 e dá lugar à próxima', async ({ page }) => {
+ await semear(page);
+ const lanche = refeicao(page, 'Lanche'); // o almoço dos dados já está registrado
+ await expect(lanche.getByRole('button')).toHaveText(['Esconder', 'Panqueca de banana e aveia', 'Sanduíche de peru e queijo', 'Iogurte com aveia e whey', 'Comi fora']);
+ await expect(page.locator('main')).not.toContainText(/Opção [A-Z]\b|falta|kcal|calorias/i);
+ await lanche.getByRole('button', { name: 'Iogurte com aveia e whey' }).click();
+ await expect(refeicao(page, 'Jantar')).toBeVisible();
+ await expect.poll(async () => (await dia(page, '2025-12-04')).diet.consumed.lanche.name).toBe('Iogurte com aveia e whey');
+ await page.getByRole('button', { name: 'Desfazer' }).click();
+ await expect(lanche).toBeVisible();
+ await lanche.getByRole('button', { name: 'Comi fora' }).click();
+ await refeicao(page, 'Jantar').getByRole('button', { name: 'Comi fora' }).click();
+ await expect(page.getByRole('region', { name: /^Próxima refeição/ })).toHaveCount(0);
+});
+
+test('#30: esconder vale ao reabrir e volta pelo Perfil', async ({ page }) => {
+ await semear(page);
+ await refeicao(page, 'Lanche').getByRole('button', { name: 'Esconder' }).click();
+ await page.reload();
+ await expect(semana(page)).toBeVisible();
+ await expect(page.getByRole('region', { name: /^Próxima refeição/ })).toHaveCount(0);
+ await page.goto('#perfil');
+ const chave = page.getByRole('switch', { name: 'Próxima refeição no Início' });
+ await expect(chave).toHaveAttribute('aria-checked', 'false');
+ await chave.click();
+ await page.goto('#inicio');
+ await expect(refeicao(page, 'Lanche')).toBeVisible();
+});

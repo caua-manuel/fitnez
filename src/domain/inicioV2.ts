@@ -43,13 +43,7 @@ export function gruposDoTreino(plan: Plan, sessionId: string): string {
  return texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : '';
 }
 
-const REFEICAO: Record<MealKey, string> = { cafe: 'o café', almoco: 'o almoço', lanche: 'o lanche', pos: 'o pós-treino', jantar: 'o jantar' };
 
-/** "Faltam o lanche e o jantar", "Falta o jantar" ou "Todas as refeições marcadas". */
-export function faltamRefeicoes(faltam: readonly MealKey[]): string {
- if (!faltam.length) return 'Todas as refeições marcadas';
- return `${faltam.length === 1 ? 'Falta' : 'Faltam'} ${emLista(faltam.map(m => REFEICAO[m]))}`;
-}
 
 /** Água no mesmo formato em todo o app (T5.2): litros com vírgula, até uma casa, sem ",0": "2,5", "2", "0". */
 export const litrosTexto = (l: number): string => (Math.round(l * 10) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 });

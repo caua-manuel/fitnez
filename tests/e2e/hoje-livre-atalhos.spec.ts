@@ -89,13 +89,9 @@ test('Hoje: dia de aula mostra a aula e a semana; Fiz a aula registra e pede a s
 test('Hoje: com hideDietNumbers, o cartão da dieta e as opções da refeição não mostram kcal', async ({ page }) => {
  await page.clock.setFixedTime(new Date('2026-11-11T12:00:00'));
  await seed(page, backupFull({}, { onboarding: { v: 1, appliedOn: '2026-10-18', dietTargetsDisabled: false, hideDietNumbers: true, answers: { goal: 'saude', experience: 'nunca', daysPerWeek: 3, duration: 'medio', place: 'academia', activities: [] } } }));
- // T2: a linha da dieta virou o cartão de calorias (html/r2/01); com hideDietNumbers ele conta refeições.
- const line = page.locator('a.ini-calorias');
- await expect(line).toContainText('0 de 5 refeições');
- await expect(line).not.toContainText('kcal');
- await expect(page.getByRole('img', { name: /^Refeições: / })).toBeVisible();
- await line.click();
- await expect(page).toHaveURL(/#dieta$/);
+ // Issue #30: o Início mostra a próxima refeição, sem número nenhum.
+ await expect(page.getByRole('region', { name: 'Próxima refeição: Almoço' })).toBeVisible();
+ await expect(page.locator('main')).not.toContainText(/kcal|\d g\b/);
  await page.goto('#dieta/cafe');
  // T4: as opções da refeição são o grupo "Escolha uma opção" (html/r3/02).
  const opcoes = page.getByRole('radiogroup', { name: 'Escolha uma opção' });
