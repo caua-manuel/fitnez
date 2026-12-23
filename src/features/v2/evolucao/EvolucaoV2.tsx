@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useData } from '../../../app/DataProvider';
 import { hrefFor, type Route } from '../../../app/router';
+import { resumoAberturas } from '../../../domain/aberturas';
 import { addDays, mondayOf, phaseOf } from '../../../domain/calendar';
 import { DIAS_DO_PERIODO, PERIODOS, STATUS_CURTO, datasDoGrafico, faixaDoPeriodo, kgTexto, linhaDosRecordes, linhasDosGrupos, pesoDoPeriodo, pontosDoGrafico, recordesDoPeriodo, type Periodo } from '../../../domain/evolucaoV2';
 import { SEMANAS_DO_PLANO, linhaDoEstagio, textoDoProximo } from '../../../domain/frango';
@@ -50,6 +51,8 @@ function Evolucao() {
  const deload = fase.kind === 'week' && fase.deload;
  const { linhas, escala } = linhasDosGrupos(weeklySetsByGroup(state.history.days, plan, segunda), semanaDoPlano !== null ? plannedSetsByGroup(plan, state.settings.sched, semanaDoPlano) : {},
   { experiencia: state.settings.onboarding?.answers?.experience ?? null, deload });
+ const uso = (janela: number) => resumoAberturas({ aberturas: state.meta.aberturas, days: state.history.days, today: hoje, janela });
+ const uso7 = uso(7), uso28 = uso(28);
  const pct = (n: number) => `${Math.min(100, (n / escala) * 100)}%`;
  const rotuloGrafico = peso.serie.length >= 2 ? `Peso de ${kgTexto(peso.serie[0]!.kg)} para ${kgTexto(peso.serie[peso.serie.length - 1]!.kg)} ${PERIODO_NOME[periodo]}` : `Peso ${PERIODO_NOME[periodo]}`;
 
@@ -105,6 +108,11 @@ function Evolucao() {
     <span className="ev2-col ev2-cresce"><span className="ev2-15">Recordes</span><span className="ev2-mudo ev2-12">{linhaDosRecordes(novos, periodo)}</span></span>
     <IconeV2 nome="direita" />
    </a>
+   <section className="ev2-card ev2-uso" aria-labelledby="ev2-uso-t">
+    <h2 className="ev2-15" id="ev2-uso-t">Dias no app</h2>
+    <p className="ev2-15">Últimos 7 dias: <strong>{uso7.sozinho} de 7</strong> por conta própria, com resposta ao “E hoje?”.</p>
+    <p className="ev2-mudo ev2-12">Últimos 28 dias: abriu em {uso28.abertos}{uso28.porAviso ? `, ${uso28.porAviso} por lembrete` : ''}. Fica só neste aparelho.</p>
+   </section>
   </div>
  </div>;
 }

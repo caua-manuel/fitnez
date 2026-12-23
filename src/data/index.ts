@@ -1,4 +1,5 @@
 ﻿import { RepositoryError } from '../application/repository';
+import { registrarAbertura, type Via } from '../domain/aberturas';
 import type { ImportPreview, Initialization, MigrationSource, Payload, Protection, Repository, RepositoryEvent, RepositoryOptions, StateV3 } from '../application/repository';
 import { asError, completed, open, request } from './idb';
 import { decode, foundation, migrate, summary } from './migration';
@@ -111,7 +112,9 @@ export function createRepository(options: InternalRepositoryOptions = {}): Repos
  function prompts(expectedRevision:number,change:(p:NonNullable<StateV3['meta']['prompts']>)=>void) { return enqueue(()=>commit(expectedRevision,current=>{if(!current)throw new RepositoryError('unavailable','Banco vazio.');ensureSelected(current);const p={...(current.meta.prompts??{})};change(p);current.meta.prompts=p;return bumped(current);})); }
  function snoozeBackup(input:{expectedRevision:number}) { return prompts(input.expectedRevision,p=>{p.backupSnoozedOn=today();}); }
  function markPrompt(input:{prompt:'persist'|'install';expectedRevision:number}) { if(input.prompt!=='persist'&&input.prompt!=='install')return Promise.reject(new RepositoryError('validation','Pedido desconhecido.')); return prompts(input.expectedRevision,p=>{if(input.prompt==='persist')p.persistAskedAt=now();else p.installShownAt=now();}); }
- return {initialize,read,save,subscribe(fn){listeners.add(fn);return()=>{listeners.delete(fn);};},export:exportBackup,prepareImport,confirmImport,selectMigration,confirmBackup,protection,snoozeBackup,markPrompt,close(){closed=true;channel?.close();if(typeof window!=='undefined')window.removeEventListener('focus',focus);dbPromise?.then(x=>x.close()).catch(()=>undefined);listeners.clear();previews.clear();}};
+ // Issue #26: a leitura e a gravação vão juntas na fila, então a revisão é sempre a atual.
+ function markOpening(input:{via:Via}) { return enqueue(async()=>{const current=await read();ensureSelected(current);const next=registrarAbertura(current.meta.aberturas,today(),input.via);if(next===current.meta.aberturas)return current;return commit(current.revision,s=>{s!.meta.aberturas=next;return bumped(s!);});}); }
+ return {initialize,read,save,subscribe(fn){listeners.add(fn);return()=>{listeners.delete(fn);};},export:exportBackup,prepareImport,confirmImport,selectMigration,confirmBackup,protection,snoozeBackup,markPrompt,markOpening,close(){closed=true;channel?.close();if(typeof window!=='undefined')window.removeEventListener('focus',focus);dbPromise?.then(x=>x.close()).catch(()=>undefined);listeners.clear();previews.clear();}};
 }
 
 

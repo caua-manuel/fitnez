@@ -94,7 +94,7 @@ self.addEventListener('push', event => {
   const now = new Date();
   const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(part => String(part).padStart(2, '0')).join('-');
   const { body, route, tag } = notificationForPush(type, summary, day);
-  await self.registration.showNotification('Fitnez', { body, tag, data: { url: BASE + route } });
+  await self.registration.showNotification('Fitnez', { body, tag, data: { url: BASE + (type === 'teste' ? '' : '?via=aviso') + route } }); // o app conta a abertura por lembrete à parte (ADR 026)
  })());
 });
 

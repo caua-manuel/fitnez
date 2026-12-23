@@ -1,6 +1,7 @@
 // V2 da semana (issues #22 em diante). Relógio e dados do desenho da T2: quinta, 4/12/2025, com segunda e terça feitas.
 import { expect, test, type Page } from '@playwright/test';
 import { DATA_QUINTA, backupT2 } from '../fixtures/desenho/t2';
+import { responderT3 } from '../fixtures/desenho/t3';
 import { readDb } from './support/adr011';
 import { abrirImportacao } from './support/importacao';
 
@@ -172,4 +173,67 @@ test('#25: em dia de descanso também dá para responder "Hoje não"', async ({ 
  const cartaoDescanso = page.getByRole('region', { name: 'Hoje é dia de descanso' });
  await cartaoDescanso.getByRole('button', { name: 'Hoje não', exact: true }).click();
  await expect(page.getByRole('button', { name: /Fechado\. Até amanhã\./ })).toBeVisible();
+});
+
+// ---------- #26: dias de abertura ----------
+const uso = (page: Page) => page.getByRole('region', { name: 'Dias no app' });
+const aberturas = async (page: Page) => (await readDb(page)).meta.aberturas;
+
+test('#26: abrir duas vezes no dia conta 1; o total aparece em 1 toque; só conta com resposta e sem rede', async ({ page }) => {
+ const fora: string[] = [];
+ page.on('request', r => { if (new URL(r.url()).hostname !== '127.0.0.1' && r.url().startsWith('http')) fora.push(r.url()); });
+ await semear(page);
+ await expect.poll(() => aberturas(page)).toEqual({ '2025-12-04': 'icone' });
+ await page.reload();
+ await expect(semana(page)).toBeVisible();
+ await page.getByRole('link', { name: 'Evolução' }).click();
+ await expect(uso(page)).toContainText('0 de 7');
+ await expect(uso(page)).toContainText('abriu em 1.');
+ await page.goto('#inicio');
+ await page.getByRole('button', { name: 'Hoje não', exact: true }).click();
+ await page.goto('#evolucao');
+ await expect(uso(page)).toContainText('1 de 7');
+ expect(await aberturas(page)).toEqual({ '2025-12-04': 'icone' });
+ expect(fora).toEqual([]);
+});
+
+test('#26: abertura por lembrete aparece separada e o endereço fica limpo', async ({ page }) => {
+ await semear(page);
+ await expect.poll(() => aberturas(page)).toEqual({ '2025-12-04': 'icone' });
+ await page.clock.setFixedTime(SEXTA);
+ await page.goto('?via=aviso#dieta/fim-do-dia');
+ await expect.poll(async () => (await aberturas(page))['2025-12-05']).toBe('aviso');
+ expect(page.url()).not.toContain('via=');
+ await page.goto('#evolucao');
+ await expect(uso(page)).toContainText('abriu em 2, 1 por lembrete');
+});
+
+test('#26: app vazio continua nas Boas-vindas e não registra nada', async ({ page }) => {
+ await page.goto('./');
+ await expect(page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' })).toBeVisible();
+ await page.reload();
+ await expect(page.getByRole('dialog', { name: 'Oi! Eu sou o Frango.' })).toBeVisible();
+ expect((await readDb(page)).meta.aberturas).toBeUndefined();
+});
+
+// Regressão: o registro de abertura gravava entre o plano e o cardápio do primeiro acesso. Com a máquina lenta, as leituras
+// se cruzavam e o cardápio era recusado por conflito. A ordem certa é plano, cardápio e só então a abertura.
+test('#26: no primeiro acesso, a abertura só é gravada depois do plano e do cardápio', async ({ page }) => {
+ await page.addInitScript(() => {
+  const w = window as unknown as { __ordem: { abertura: boolean; cardapio: boolean }[] }, orig = IDBObjectStore.prototype.put;
+  w.__ordem = [];
+  IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...a: Parameters<typeof orig>) {
+   if (this.name === 'state') w.__ordem.push({ abertura: Boolean(a[0].meta.aberturas), cardapio: Boolean(a[0].catalog.diet.jantar?.[0]?.foods) });
+   return orig.apply(this, a);
+  };
+ });
+ await page.goto('./');
+ await page.getByRole('button', { name: /^Montar meu plano/ }).click();
+ await responderT3(page);
+ await page.getByRole('button', { name: 'Começar', exact: true }).click();
+ await expect(page).toHaveURL(/#inicio$/);
+ await expect.poll(async () => Object.values((await readDb(page)).meta.aberturas ?? {})).toEqual(['icone']);
+ const ordem = await page.evaluate(() => (window as unknown as { __ordem: { abertura: boolean; cardapio: boolean }[] }).__ordem);
+ expect(ordem.filter(g => g.abertura && !g.cardapio)).toEqual([]);
+ await expect(page.getByRole('alert')).toHaveCount(0);
 });

@@ -1,3 +1,4 @@
+import { juntarAberturas } from '../domain/aberturas';
 import type { StateV3 } from '../application/repository';
 import { RepositoryError } from '../application/repository';
 import { clone, parse, validateState } from './validation';
@@ -42,6 +43,8 @@ export function restoredState(current: StateV3, imported: StateV3, raw: string, 
  const localPush = current.settings.notifications?.push;
  if (localPush) next.settings.notifications = { enabled: false, restEnd: true, ...next.settings.notifications, push: clone(localPush) };
  next.meta={...clone(current.meta),migrationCompleted:true,migrationStatus:'completed',migrationSources:[]};
+ // Dias de abertura (ADR 026): os do backup voltam, junto com os que este aparelho já tem.
+ const aberturas=juntarAberturas(imported.meta.aberturas,current.meta.aberturas);if(aberturas)next.meta.aberturas=aberturas;
  next.revision=current.revision+1;next.meta.updatedAt=time;
  const id=`r${current.revision}:${time}`;
  next.recovery={...next.recovery,...clone(current.recovery),[`before-import:${id}`]:{kind:'before-import',createdAt:time,state:clone(current)},[`import:${id}`]:{source:'import',raw:scrubRaw(raw)}};

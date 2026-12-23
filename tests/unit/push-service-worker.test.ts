@@ -47,19 +47,19 @@ describe('notificações do service worker', () => {
   const { handlers, match, showNotification, openWindow } = worker(new Response('incompleto'));
   await event(handlers.push, { data: { text: () => 'treino' } });
   expect(match).toHaveBeenCalledWith(base + '__push-summary', { cacheName: 'fitnez:push-summary:' + base });
-  expect(showNotification).toHaveBeenLastCalledWith('Fitnez', { body: 'Hora do treino de hoje.', tag: 'lembrete-treino', data: { url: base + '#treino/_/hoje' } });
+  expect(showNotification).toHaveBeenLastCalledWith('Fitnez', { body: 'Hora do treino de hoje.', tag: 'lembrete-treino', data: { url: base + '?via=aviso#treino/_/hoje' } });
 
   match.mockRejectedValue(new Error('cache indisponível'));
   await event(handlers.push, { data: { text: () => 'dieta' } });
   const [, diet] = showNotification.mock.lastCall!;
   await event(handlers.notificationclick, { notification: { ...diet, close() {} } });
   // T4: o lembrete da dieta abre o Fim do dia.
- expect(openWindow).toHaveBeenLastCalledWith(origin + base + '#dieta/fim-do-dia');
+ expect(openWindow).toHaveBeenLastCalledWith(origin + base + '?via=aviso#dieta/fim-do-dia');
 
   await event(handlers.push, { data: { text: () => JSON.stringify({ type: 'treino', url: 'https://outro.test/' }) } });
   const [, invalid] = showNotification.mock.lastCall!;
   await event(handlers.notificationclick, { notification: { ...invalid, close() {} } });
-  expect(openWindow).toHaveBeenLastCalledWith(origin + base + '#inicio');
+  expect(openWindow).toHaveBeenLastCalledWith(origin + base + '?via=aviso#inicio');
 
   const current = origin + base + '#treino/UA/executar';
   await event(handlers.notificationclick, { notification: { close() {}, data: { url: current } } });
