@@ -62,7 +62,8 @@
 .ini-descanso .ini-respostas{justify-content:center}
 .ini .ini-respostas button,.ini .ini-outra-botoes button{min-height:48px;display:flex;align-items:center;gap:6px;padding:0 14px;border-radius:999px;border:2px solid var(--fz-lavender);background:var(--fz-card);color:var(--fz-ink);font-size:15px;font-weight:800;cursor:pointer}
 .ini .ini-outra-botoes button[aria-pressed=true]{border-color:var(--fz-lime);background:var(--fz-lime);color:var(--fz-on-lime)}
-.ini button.ini-fechado{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:72px;padding:10px 16px;border:0;text-align:left;color:var(--fz-ink);cursor:pointer}
+.ini .ini-fechado{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;min-height:72px;padding:10px 16px;border:0;text-align:left;color:var(--fz-ink)}
+.ini button.ini-fechado{cursor:pointer}
 .ini-refeicao{padding:16px;display:flex;flex-direction:column;gap:12px}
 .ini .ini-refeicao h2{line-height:22px}
 .ini button.ini-esconder{min-height:48px;margin:-12px -8px -12px 0;padding:0 8px;border:0;background:none;color:var(--fz-ink-muted);font-size:14px;font-weight:700}

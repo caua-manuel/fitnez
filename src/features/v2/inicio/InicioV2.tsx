@@ -8,7 +8,7 @@ import { activityFor, type Activity } from '../../../domain/dayActivity';
 import { treinoDaRotina } from '../../../domain/divisoes';
 import { adiadoTexto, motivoDaSugestao, esporteDeHoje, sugerirTreino, sugestaoDeHoje, type Adiado } from '../../../domain/sugestao';
 import { dataDoTopo, gruposDoTreino, saudacao } from '../../../domain/inicioV2';
-import { marcarEsporte, restaurarMarcacao, type EsporteKey } from '../../../domain/marcarAtividade';
+import { academiaMarcada, marcarEsporte, restaurarMarcacao, type EsporteKey } from '../../../domain/marcarAtividade';
 import { semanasTexto } from '../../../domain/frango';
 import { nomeDoEsporte, semPlanoMontado } from '../../../domain/metaSemana';
 import { openAssistant } from '../../assistente/store';
@@ -160,7 +160,9 @@ export default function InicioV2({ atualizacao }: { atualizacao: Atualizacao | n
   else if (act.kind === 'gym' || act.kind === 'rest') {
    // Issue #24: o treino não vem mais do dia da semana. O que já foi aberto ou feito hoje vem antes de qualquer sugestão.
    const sug = sugestaoDeHoje(state, hoje);
-   if (treinosHoje.length) conteudo = outros(null);
+   if (semTreinos && academiaMarcada(rec)) conteudo = <section className="ini-card ini-fechado" aria-label="Hoje">
+    <span className="ini-proximo-texto"><span className="ini-proximo-nome">Dia feito.</span><span className="ini-resumo-s">Academia marcada.</span></span><Frango pose="comemorando" size={56} /></section>;
+   else if (treinosHoje.length) conteudo = outros(null);
    else if (atividadesDoDia(rec).length) conteudo = <button type="button" className="ini-card ini-fechado" aria-haspopup="dialog" onClick={() => setEscolher(true)}>
     <span className="ini-proximo-texto"><span className="ini-proximo-nome">Dia feito.</span><span className="ini-resumo-s">Quer treinar também? Toque para escolher.</span></span><Frango pose="comemorando" size={56} /></button>;
    else if (rec.over && plan.sess[rec.over]) conteudo = <CartaoTreino state={state} id={rec.over} dia={hoje} />;

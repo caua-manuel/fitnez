@@ -335,6 +335,9 @@ test('#34: semana pronta em 5 toques, sem digitar; a primeira atividade custa 1'
  expect(await comecarLeve(page)).toBe(5);
  await fiz(page).getByRole('button', { name: 'Academia' }).click();
  await expect(semana(page)).toContainText('1 de 4');
+ // Sem plano, a academia é só uma marca: nada de "0 exercícios" nem de resultado vazio.
+ await expect(page.locator('main')).toContainText('Dia feito.');
+ await expect(page.locator('main')).not.toContainText(/0 exercícios|Treino livre|Ver resultado/);
  await fiz(page).getByRole('button', { name: 'Academia' }).click();
  await expect(semana(page)).toContainText('0 de 4');
  await fiz(page).getByRole('button', { name: 'Jiu-jitsu' }).click();
