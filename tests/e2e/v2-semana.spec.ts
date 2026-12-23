@@ -287,6 +287,18 @@ test('#30: esconder vale ao reabrir e volta pelo Perfil', async ({ page }) => {
  await expect(refeicao(page, 'Lanche')).toBeVisible();
 });
 
+test('#30: com alergia marcada, o aviso dos rótulos fica junto das opções e nada tem o alimento', async ({ page }) => {
+ await page.clock.install({ time: DATA_QUINTA });
+ await page.goto('./');
+ await page.getByRole('button', { name: /^Montar meu plano/ }).click();
+ await responderT3(page, async tela => { if (tela === 'Q8') await page.getByRole('button', { name: 'Amendoim', exact: true }).click(); });
+ await page.getByRole('button', { name: 'Começar', exact: true }).click();
+ const cartao = page.getByRole('region', { name: /^Próxima refeição/ });
+ await expect(cartao.getByRole('note')).toContainText('Confira os rótulos.');
+ await expect(cartao.getByRole('note')).toContainText('siga a orientação do seu médico');
+ expect(JSON.stringify((await readDb(page)).catalog.diet)).not.toMatch(/amendoim/i);
+});
+
 // ---------- #33: Frango por semanas alcançadas ----------
 test('#33: no fim do plano, a mensagem é a do que foi feito; sem treinar, não diz que completou', async ({ page }) => {
  await semear(page, backupT2('quinta'), new Date('2026-03-02T12:00:00'));
