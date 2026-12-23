@@ -169,7 +169,7 @@ test('8. Fim do dia registra o jantar com um toque', async ({ page }) => {
  await expect(refeicoes(page)).toContainText('Omelete');
 });
 
-test('9. a rota abre pela notificação: o lembrete da dieta leva ao Fim do dia', async ({ page, context }) => {
+test('9. a rota abre pela notificação: o lembrete de comida, sem texto do dia, leva à Dieta (issue #32)', async ({ page, context }) => {
  await semear(page, DATA_FIM_DO_DIA);
  await page.goto('#inicio');
  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
@@ -197,7 +197,7 @@ test('9. a rota abre pela notificação: o lembrete da dieta leva ao Fim do dia'
    scope.registration.showNotification = original;
   }
  });
- expect(url).toMatch(/#dieta\/fim-do-dia$/);
- await expect(page).toHaveURL(/#dieta\/fim-do-dia$/);
- await expect(page.getByRole('heading', { level: 1, name: 'Faltam 2 refeições' })).toBeVisible();
+ expect(url).toMatch(/#dieta$/);
+ await expect(page).toHaveURL(/#dieta$/);
+ await expect(page.getByRole('heading', { level: 1, name: 'Dieta', exact: true })).toBeVisible();
 });
