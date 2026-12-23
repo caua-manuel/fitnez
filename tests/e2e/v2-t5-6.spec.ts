@@ -23,7 +23,7 @@ test.describe('1. app vazio', () => {
   // Contexto novo do Playwright: IndexedDB, localStorage e sessionStorage vazios.
   await page.goto(RAIZ);
   expect(new URL(page.url()).hash).toBe('');
-  expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter(k => !k.endsWith('modo-treino')).length + sessionStorage.length)).toBe(0); // a marca do "série por série" vem da configuração dos testes (issue #27)
   await expect(boasVindas(page)).toBeVisible();
   await expect(boasVindas(page).getByRole('heading', { level: 1, name: 'Oi! Eu sou o Frango.' })).toBeFocused();
   await semPlanoDeExemplo(page);
