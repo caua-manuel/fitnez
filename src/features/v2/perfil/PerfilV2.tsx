@@ -135,7 +135,7 @@ export default function PerfilV2({ offlineStatus }: { offlineStatus: string }) {
    </Grupo>
 
    <Grupo id="pv2-dados" titulo="Seus dados">
-    <button type="button" className="pv2-linha" aria-haspopup="dialog" disabled={demo} onClick={() => setFolha('backup')}><Texto titulo="Fazer backup" sub={demo ? 'Indisponível na demonstração' : ultimoBackup(protection?.lastBackupGeneratedAt, hoje)} /><Seta /></button>
+    <button type="button" className="pv2-linha" aria-haspopup="dialog" disabled={demo} onClick={() => setFolha('backup')}><Texto titulo="Fazer backup" sub={demo ? 'Indisponível na demonstração. Saia para usar com seus dados.' : ultimoBackup(protection?.lastBackupGeneratedAt, hoje)} /><Seta /></button>
     {demo ? null : <RestaurarBackup />}
     <button type="button" className="pv2-linha" aria-haspopup="dialog" onClick={() => setFolha('csv')}><Texto titulo="Exportar planilha (CSV)" /><Seta /></button>
     {demo ? null : <ApagarDados onDownloadBackup={() => exportBackup(false)} gatilho={(abrir, ocupado) =>
